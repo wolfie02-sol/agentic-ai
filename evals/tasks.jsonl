@@ -1,0 +1,10 @@
+{"id": "coffee-pricing", "brief": "A pricing page for a small specialty coffee subscription with three plans (monthly bag sizes and prices), a comparison of what each includes, and an FAQ with four questions."}
+{"id": "dentist-landing", "brief": "A landing page for a family dental clinic: hero with a booking call to action, list of services, opening hours, and a short contact form (name, phone, preferred day)."}
+{"id": "portfolio-photographer", "brief": "A one-page portfolio for a wedding photographer: intro, a gallery grid of six shots (draw them as stylized CSS/SVG placeholders with captions), three testimonials, and a contact section."}
+{"id": "saas-changelog", "brief": "A changelog page for a project-management app showing five releases, newest first, each with a version, date, and tagged items (New, Improved, Fixed)."}
+{"id": "restaurant-menu", "brief": "A menu page for a neighborhood Italian restaurant, with starters, pastas, mains and desserts, prices, dietary markers (vegetarian, gluten-free) and a legend explaining them."}
+{"id": "event-conference", "brief": "A page for a one-day frontend developer conference: date and venue, a schedule of eight talks with times and speakers, and a ticket section with two ticket types."}
+{"id": "signup-form", "brief": "A sign-up page for a language-learning app with a form (name, email, password, the language to learn as a select, a terms checkbox) and client-side validation that shows inline error messages."}
+{"id": "dashboard-mock", "brief": "A static analytics dashboard for an online shop: four stat cards (revenue, orders, conversion, average order value), a bar chart of sales for the last 7 days drawn in SVG, and a table of the 5 top products."}
+{"id": "nonprofit-donate", "brief": "A donation page for an animal shelter: the shelter's story, three suggested donation amounts plus a custom amount, a progress bar toward this month's goal, and what each amount pays for."}
+{"id": "docs-page", "brief": "A documentation page for a fictional command-line tool called 'tidy': sidebar navigation, an installation section, a usage section with code blocks, and a table of command-line options."}

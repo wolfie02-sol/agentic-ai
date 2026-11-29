@@ -86,7 +86,7 @@ function el(tag, cls, text) {
 }
 function link(href, text, cls) {
   const url = safeUrl(href);
-  const a = el(url ? "a" : "span", cls, text);
+  const a = el(url ? "a" : "span", cls, text ?? null);
   if (url) {
     a.href = url;
     a.target = "_blank";
@@ -149,11 +149,31 @@ function makeCard(t) {
   return card;
 }
 
+const ICONS = {
+  x: '<path d="M4 4l16 16M20 4L4 20"/>',
+  telegram: '<path d="M21 4L3 11l6 2 2 6 3-4 5 4 2-15z"/><path d="M9 13l8-6"/>',
+  website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>',
+};
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = ICONS[name]; // fixed markup from this file, never data
+  return svg;
+}
+function iconLink(href, name, label) {
+  const a = link(href, null, "ico");
+  a.setAttribute("aria-label", label);
+  a.title = label;
+  a.append(icon(name));
+  return a;
+}
+
 function gauge(label, value, warnAt, dangerAt, extra) {
-  const g = el("span", "gauge");
+  const g = el("span", "rk");
   g.append(label + " ");
-  const b = el("b", null, value == null ? "—" : pct(value));
-  g.append(b);
+  g.append(el("b", null, value == null ? "—" : pct(value)));
   if (extra) g.append(" " + extra);
   if (value != null) {
     if (value >= dangerAt) g.classList.add("danger");
@@ -189,63 +209,55 @@ function updateCard(card, t, now) {
   const badge = $(".badge", card);
   badge.className = "badge";
   badge.textContent = "";
-  if (t.complete && !t.migrated) { badge.textContent = "Completing"; badge.classList.add("complete"); }
-  else if (t.mayhem) { badge.textContent = "Mayhem"; badge.classList.add("mayhem"); }
-  const ageEl = $(".age", card);
-  const since = now - (t.migrated || t.created);
-  ageEl.textContent = (t.migrated ? "migrated " : "") + age(since);
-  ageEl.classList.toggle("just", !t.migrated && since < 60);
-
+  if (t.live) { badge.textContent = "Live"; badge.classList.add("live"); }
+  else if (t.complete && !t.migrated) { badge.textContent = "Completing"; badge.classList.add("good"); }
+  else if (t.mayhem) { badge.textContent = "Mayhem"; badge.classList.add("warn"); }
   $(".mc", card).textContent = money(t.mcap);
-  const volStat = $(".vol", card);
-  if (t.vol5m != null) { volStat.textContent = money(t.vol5m); volStat.previousElementSibling.textContent = "V5m"; }
-  else { volStat.textContent = money(t.vol1h); volStat.previousElementSibling.textContent = "V1h"; }
+
+  const since = now - (t.migrated || t.created);
+  const ageEl = $(".age", card);
+  ageEl.textContent = age(since);
+  ageEl.classList.toggle("just", !t.migrated && since < 60);
+  $(".vol", card).textContent = money(t.vol5m != null ? t.vol5m : t.vol1h);
   $(".hold", card).textContent = t.holders == null ? "—" : count(t.holders) + (t.holdersCapped ? "+" : "");
   $(".tx", card).textContent = t.tx1h == null ? "—" : count(t.tx1h);
+  const vel = $(".vel", card);
+  const change = t.migrated ? t.ch1h : t.vel5m;
+  if (change != null && Math.abs(change) >= 0.5) {
+    vel.textContent = signed(change) + (t.migrated ? " 1h" : " 5m");
+    vel.className = "vel " + (change >= 0 ? "up" : "down");
+  } else {
+    vel.textContent = "";
+    vel.className = "vel";
+  }
 
   const track = $(".track", card);
   const pctEl = $(".pct", card);
   if (t.migrated) {
     track.className = "track done";
     track.firstElementChild.style.width = "100%";
-    pctEl.textContent = t.ch1h == null ? "" : "1h " + signed(t.ch1h);
-    pctEl.className = "pct " + (t.ch1h == null ? "" : t.ch1h >= 0 ? "up" : "down");
+    pctEl.textContent = "Migrated";
   } else if (t.progress == null) {
     track.className = "track";
     track.firstElementChild.style.width = "0";
-    pctEl.textContent = "curve ?";
-    pctEl.className = "pct dim";
+    pctEl.textContent = "Curve unknown";
   } else {
     const p = Math.min(100, t.progress * 100);
-    track.className = "track" + (p >= 99.9 ? " done" : p >= 80 ? " hot" : "");
+    track.className = "track" + (p >= 80 ? " hot" : "");
     track.firstElementChild.style.width = p.toFixed(1) + "%";
-    pctEl.textContent = p.toFixed(0) + "%";
-    pctEl.className = "pct";
-  }
-  const vel = $(".vel", card);
-  if (t.vel5m != null && Math.abs(t.vel5m) >= 0.5) {
-    vel.textContent = (t.vel5m >= 0 ? "▲ " : "▼ ") + signed(t.vel5m).slice(1) + " 5m";
-    vel.className = "vel " + (t.vel5m >= 0 ? "up" : "down");
-  } else {
-    vel.textContent = "";
+    pctEl.textContent = p.toFixed(0) + "% of curve";
   }
 
-  const risk = $(".risk", card);
-  const gauges = [];
-  gauges.push(gauge("Top 10", t.top10, 30, 50));
-  if (t.devSold) { const g = el("span", "gauge warn", "Dev sold"); gauges.push(g); }
-  else gauges.push(gauge("Dev", t.dev, 10, 25));
-  if (t.bundle != null) gauges.push(gauge("Bundle", t.bundle, 10, 20, t.bundleW ? `(${t.bundleW}w)` : ""));
-  if (t.snipers != null) gauges.push(gauge("Snipers", t.snipers, 20, 35, t.snipersW ? `(${t.snipersW}w)` : ""));
-  for (const [name, net] of t.tracked || []) {
-    const g = el("span", "gauge " + (net >= 0 ? "good" : "warn"));
-    g.append("★ " + name + " ");
-    g.append(el("b", null, (net >= 0 ? "+" : "") + net.toFixed(1) + " SOL"));
-    gauges.push(g);
-  }
-  if (t.devMigrated) gauges.push(el("span", "gauge good", `Dev has ${t.devMigrated} migrated`));
-  if (t.devLaunches >= 2) gauges.push(el("span", "gauge" + (t.devLaunches >= 3 ? " warn" : ""), `Dev launch #${t.devLaunches}`));
-  risk.replaceChildren(...gauges);
+  const items = [];
+  items.push(gauge("Top 10", t.top10, 30, 50));
+  if (t.devSold) items.push(el("span", "rk warn", "Dev sold"));
+  else items.push(gauge("Dev", t.dev, 10, 25));
+  if (t.bundle != null && t.bundle >= 5) items.push(gauge("Bundle", t.bundle, 10, 20));
+  if (t.snipers != null && t.snipers >= 5) items.push(gauge("Snipers", t.snipers, 20, 35));
+  for (const [name, net] of t.tracked || []) items.push(el("span", "rk " + (net >= 0 ? "good" : "warn"), `★ ${name} ${net >= 0 ? "+" : ""}${net.toFixed(1)} SOL`));
+  if (t.devMigrated) items.push(el("span", "rk good", `Dev has ${t.devMigrated} migrated`));
+  if (t.devLaunches >= 3) items.push(el("span", "rk warn", `Dev launch #${t.devLaunches}`));
+  $(".risk", card).replaceChildren(...items);
 
   const tw = $(".tweet", card);
   if (t.x) {
@@ -256,10 +268,10 @@ function updateCard(card, t, now) {
     av.hidden = !src;
     $(".who", tw).textContent = "@" + t.x.handle;
     let said = "";
-    if (!t.x.loaded) said = t.x.kind === "tweet" ? "loading the tweet…" : "loading the profile…";
-    else if (t.x.kind === "tweet") said = t.x.text || "couldn't load the tweet";
-    else if (t.x.followers != null) said = count(t.x.followers) + " followers" + (joinedYear(t.x.joined) ? ", joined " + joinedYear(t.x.joined) : "");
-    else said = "couldn't load the profile";
+    if (!t.x.loaded) said = "loading…";
+    else if (t.x.kind === "tweet") said = t.x.text || "tweet unavailable";
+    else if (t.x.followers != null) said = count(t.x.followers) + " followers" + (joinedYear(t.x.joined) ? ", since " + joinedYear(t.x.joined) : "");
+    else said = "profile unavailable";
     $(".said", tw).textContent = said;
   } else {
     tw.hidden = true;
@@ -271,28 +283,22 @@ function updateCard(card, t, now) {
   $(".line", spark).setAttribute("d", line);
   $(".area", spark).setAttribute("d", area);
 
-  const flow = $(".flow", card);
-  if (t.buyRatio == null) { flow.firstElementChild.style.width = "0"; flow.lastElementChild.style.width = "0"; }
-  else {
-    flow.firstElementChild.style.width = (t.buyRatio * 100).toFixed(0) + "%";
-    flow.lastElementChild.style.width = ((1 - t.buyRatio) * 100).toFixed(0) + "%";
-  }
-  flow.title = t.buyRatio == null ? "No trades yet" : `${Math.round(t.buyRatio * 100)}% buys`;
-
   const sig = JSON.stringify(t.socials || {});
   const acts = $(".acts", card);
   if (acts.dataset.sig !== sig) {
     acts.dataset.sig = sig;
-    const chips = [];
-    if (t.socials.x) chips.push(link(t.socials.x, "X", "chip x"));
-    if (t.socials.telegram) chips.push(link(t.socials.telegram, "TG", "chip"));
-    if (t.socials.website) chips.push(link(t.socials.website, "Web", "chip"));
-    const copy = el("button", "chip", "Copy");
+    const btns = [];
+    if (t.socials.x) btns.push(iconLink(t.socials.x, "x", "Open on X"));
+    if (t.socials.telegram) btns.push(iconLink(t.socials.telegram, "telegram", "Open Telegram"));
+    if (t.socials.website) btns.push(iconLink(t.socials.website, "website", "Open website"));
+    const copy = el("button", "ico");
     copy.type = "button";
-    copy.title = "Copy the contract address";
+    copy.title = "Copy contract address";
+    copy.setAttribute("aria-label", "Copy contract address");
+    copy.append(icon("copy"));
     copy.addEventListener("click", () => copyAddress(t.mint, card.querySelector(".sym").textContent));
-    chips.push(copy);
-    acts.replaceChildren(...chips);
+    btns.push(copy);
+    acts.replaceChildren(...btns);
   }
 }
 
@@ -351,7 +357,7 @@ function renderStatus(h) {
     const parts = !on ? ["Live trades " + h.stream.status]
       : h.stream.live === 0 ? ["Live trades start when a token reaches Final Stretch"]
       : ["Following ", el("b", null, String(h.stream.live)), h.stream.live === 1 ? " token trade by trade" : " tokens trade by trade"];
-    if (on && h.stream.creditsPerHour != null) parts.push(" (≈" + count(h.stream.creditsPerHour) + " credits/h)");
+    if (on && h.stream.live && h.stream.creditsPerHour != null) parts.push(" (≈" + count(h.stream.creditsPerHour) + " credits/h)");
     out.push(pill("dotted" + (on ? " live" : " warn"), parts));
   }
   if (h.rpc) {

@@ -60,7 +60,10 @@ def split(rows: list[Row], cols: Columns) -> tuple[list[Row], list[Row], list[Ro
 
 def _pct(x: float) -> Text:
     color = UP if x >= 0 else DOWN
-    return Text(f"{'+' if x >= 0 else ''}{x:.0f}%" if abs(x) >= 100 else f"{'+' if x >= 0 else ''}{x:.1f}%", style=color)
+    sign = "+" if x >= 0 else ""
+    if abs(x) >= 10_000:
+        return Text(f"{sign}{x / 1000:.0f}K%", style=color)
+    return Text(f"{sign}{x:.0f}%" if abs(x) >= 100 else f"{sign}{x:.1f}%", style=color)
 
 
 def _pressure_bar(buy_share: float, width: int = 10) -> Text:

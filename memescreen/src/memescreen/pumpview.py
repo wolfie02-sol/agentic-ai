@@ -18,6 +18,7 @@ from .pumpfun import PumpState, PumpToken
 from .report import money
 
 CARD_LINES = 5  # 3 lines of content + top and bottom border
+TRACK = "#343845"  # empty part of the progress bar
 
 
 @dataclass
@@ -74,7 +75,7 @@ def _socials(t: PumpToken) -> Text:
     if t.socials is None:
         return out
     if not t.socials:
-        out.append("no socials", style=MUTED)
+        out.append(" no socials", style=MUTED)
         return out
     for key, label in (("x", "X"), ("telegram", "TG"), ("website", "W")):
         if key in t.socials:
@@ -106,7 +107,7 @@ def _progress_bar(p: float | None, width: int = 14) -> Text:
     filled = round(p * width)
     color = UP if p >= 0.999 else GOLD if p >= 0.8 else ACCENT
     out.append("█" * filled, style=color)
-    out.append("░" * (width - filled), style=LINE)
+    out.append("░" * (width - filled), style=TRACK)
     out.append(f" {p * 100:.0f}%", style=f"bold {color}")
     return out
 
@@ -157,21 +158,20 @@ def card(t: PumpToken, now: float, sol_usd: float | None) -> Panel:
     if m and m.buys_h1 + m.sells_h1:
         flow.append_text(_pressure_bar(m.buys_h1 / (m.buys_h1 + m.sells_h1), width=8))
 
+    worst = next((msg for lvl, msg in t.flags() if lvl == "danger"), None) if t.migrated else None
     bottom_left = Text()
     if t.migrated:
         if m:
             bottom_left.append("1h ", style=MUTED)
             bottom_left.append_text(_pct(m.change_h1))
-            bottom_left.append("  24h ", style=MUTED)
-            bottom_left.append_text(_pct(m.change_h24))
+            if not worst:  # leave room for the warning
+                bottom_left.append("  24h ", style=MUTED)
+                bottom_left.append_text(_pct(m.change_h24))
         else:
             bottom_left.append("loading market data…", style=MUTED)
     else:
         bottom_left.append_text(_progress_bar(t.progress))
-    bottom_right = _dev(t)
-    worst = next((msg for lvl, msg in t.flags() if lvl == "danger"), None)
-    if worst and t.migrated:
-        bottom_right = Text(worst[:34], style=DOWN)
+    bottom_right = Text(worst[:34], style=DOWN) if worst else _dev(t)
 
     return Panel(Group(_row(head, when), _row(stats, flow), _row(bottom_left, bottom_right)),
                  border_style=LINE, style=f"on {CARD}", padding=(0, 1))

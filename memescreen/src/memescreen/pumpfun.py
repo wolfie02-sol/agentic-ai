@@ -26,7 +26,7 @@ from datetime import datetime
 from . import market, safety
 from .http import FetchError, get_json
 from .market import Token
-from .rpc import Rpc, RpcError, token_balance, top_holders
+from .rpc import Rpc, RpcError, launch_forensics, token_balance, top_holders
 from .safety import DANGER, WARN, Safety
 
 # --- pump.fun bonding curve -------------------------------------------------
@@ -60,6 +60,15 @@ GRADUATION_MCAP_SOL = K / (V_TOKENS_START - TOKENS_FOR_SALE) ** 2 * TOTAL_SUPPLY
 # --- token state ------------------------------------------------------------
 
 @dataclass
+class Alert:
+    at: float
+    level: str  # "ok", "warn", "danger" or "info"
+    mint: str
+    symbol: str
+    text: str
+
+
+@dataclass
 class PumpToken:
     mint: str
     name: str = ""
@@ -87,12 +96,30 @@ class PumpToken:
     top10_pct: float | None = None  # % of supply in the 10 biggest wallets (curve and pools excluded)
     top1_pct: float | None = None
     holders_at: float = 0.0
+    # live trades (only while the stream follows this token)
+    trades: deque | None = None  # (time, is_buy, sol, tokens, user, mcap_sol) per trade
+    last_trade_at: float = 0.0
+    curve_complete: bool = False
+    stretch_alerted: bool = False
+    # launch forensics: who bought in the first blocks
+    bundle_pct: float | None = None  # % of supply bought in the launch block by wallets other than the dev
+    bundle_wallets: int = 0
+    sniper_pct: float | None = None  # % bought in the next few blocks by other wallets
+    sniper_wallets: int = 0
+    forensics_at: float = 0.0
+    forensics_tries: int = 0
+    # the creator's record while we've been watching
+    dev_launches: int = 0  # tokens this creator launched (this one included)
+    dev_migrated: int = 0  # how many of their earlier tokens migrated
+    tracked: dict = field(default_factory=dict)  # tracked wallet name -> net SOL in (+) / out (-)
 
     @property
     def migrated(self) -> bool:
         return self.migrated_at is not None
 
     def mcap_usd(self, sol_usd: float | None) -> float | None:
+        if self.trades and self.last_trade_at >= self.market_at and sol_usd and self.mcap_sol:
+            return self.mcap_sol * sol_usd  # live trade is newer than DexScreener's number
         if self.market and (self.market.market_cap or self.market.fdv):
             return self.market.market_cap or self.market.fdv
         if sol_usd and self.mcap_sol:
@@ -116,20 +143,34 @@ class PumpToken:
                 out.append((DANGER, f"Top 10 wallets hold {self.top10_pct:.0f}%"))
             elif self.top10_pct >= 30:
                 out.append((WARN, f"Top 10 wallets hold {self.top10_pct:.0f}%"))
+        if self.bundle_pct is not None:
+            msg = f"Bundled: {self.bundle_pct:.0f}% bought in the launch block by {self.bundle_wallets} wallets"
+            if self.bundle_pct >= 20:
+                out.append((DANGER, msg))
+            elif self.bundle_pct >= 10:
+                out.append((WARN, msg))
+        if self.sniper_pct is not None:
+            msg = f"Snipers: {self.sniper_pct:.0f}% bought in the first seconds by {self.sniper_wallets} wallets"
+            if self.sniper_pct >= 35:
+                out.append((DANGER, msg))
+            elif self.sniper_pct >= 20:
+                out.append((WARN, msg))
+        if self.dev_launches >= 3:
+            out.append((WARN, f"Dev launched {self.dev_launches} tokens while we watched"))
         if self.safety and self.safety.checked:
             out.extend(self.safety.flags)
         return out
 
     def grade(self) -> str:
         if (self.dev_buy_pct is None and self.dev_now_pct is None and self.top10_pct is None
-                and not (self.safety and self.safety.checked)):
+                and self.bundle_pct is None and not (self.safety and self.safety.checked)):
             return "unknown"
         levels = {lvl for lvl, _ in self.flags()}
         return DANGER if DANGER in levels else WARN if WARN in levels else "ok"
 
     def active(self, now: float) -> bool:
-        """Traded in the last 5 minutes (per DexScreener), or brand new."""
-        if now - (self.migrated_at or self.created_at) < 300:
+        """Traded in the last 5 minutes (live, or per DexScreener), or brand new."""
+        if now - (self.migrated_at or self.created_at) < 300 or now - self.last_trade_at < 300:
             return True
         m = self.market
         return bool(m and (m.buys_m5 + m.sells_m5 > 0))
@@ -151,6 +192,30 @@ class PumpState:
         self.migrations_seen = 0
         self.rpc: Rpc | None = None  # set by the Enricher, shown in the header
         self.holders_enabled = False
+        self.stretch = 0.5  # curve progress where Final Stretch starts
+        self.whale_sol = 5.0  # alert on single buys at least this big (followed tokens)
+        self.wallet_names: dict[str, str] = {}  # tracked wallets: address -> name
+        self.followed: set[str] = set()  # mints the live stream is following right now
+        self.stream_status = ""  # "" = no live stream
+        self.stream_bytes = 0
+        self.stream_started = 0.0
+        self.stream_connections = 0
+        self.alerts: deque[Alert] = deque(maxlen=200)
+        self.bells = 0  # count of alerts that asked for a sound
+        self.creator_launches: dict[str, list[str]] = {}
+        self.creator_migrated: dict[str, int] = {}
+
+    def _alert(self, t: "PumpToken", text: str, level: str = "info", bell: bool = False) -> None:
+        """Record an alert. Call with the lock held."""
+        self.alerts.appendleft(Alert(time.time(), level, t.mint, t.symbol, text))
+        if bell:
+            self.bells += 1
+
+    def stream_credits_per_hour(self, now: float) -> float | None:
+        """Helius bills streamed data at about 20 credits per MB."""
+        if not self.stream_started or now - self.stream_started < 30:
+            return None
+        return self.stream_bytes / (now - self.stream_started) * 3600 / 1e6 * 20
 
     # -- feed messages --
     def on_message(self, msg: dict, now: float | None = None) -> None:
@@ -191,6 +256,14 @@ class PumpState:
             pass
         self.tokens[mint] = t
         self.launch_times.append(now)
+        if t.creator:
+            launches = self.creator_launches.setdefault(t.creator, [])
+            if mint not in launches:
+                launches.append(mint)
+            t.dev_launches = len(launches)
+            t.dev_migrated = self.creator_migrated.get(t.creator, 0)
+            if t.dev_migrated:
+                self._alert(t, f"new launch by a dev with {t.dev_migrated} migrated token(s)", "ok", bell=True)
 
     def _on_migrate(self, msg: dict, now: float) -> None:
         mint = msg.get("mint")
@@ -201,12 +274,81 @@ class PumpState:
             if msg.get("pool", "pump-amm") != "pump-amm":
                 return  # another launchpad's migration
             t = self.tokens[mint] = PumpToken(mint=mint, created_at=now, last_active_at=now)
+        self._mark_migrated(t, now)
+
+    def _mark_migrated(self, t: PumpToken, now: float, pool: str = "") -> None:
+        if pool:
+            t.pair_addresses.add(pool)
         if t.migrated:
-            return  # duplicate event
+            return  # duplicate event (PumpPortal and the live stream both report it)
         t.migrated_at = now
         t.progress = 1.0
         t.market_at = 0.0  # refresh soon: it now trades on an AMM
         self.migrations_seen += 1
+        if t.creator:
+            self.creator_migrated[t.creator] = self.creator_migrated.get(t.creator, 0) + 1
+        self._alert(t, "migrated", "ok")
+
+    # -- live stream events --
+    def on_trade(self, ev, now: float) -> None:
+        with self.lock:
+            t = self.tokens.get(ev.mint)
+            wallet = self.wallet_names.get(ev.user)
+            if t is None:
+                if not wallet:
+                    return  # a token we aren't showing, traded by someone we don't track
+                t = self.tokens[ev.mint] = PumpToken(mint=ev.mint, created_at=now, last_active_at=now)
+            t.creator = t.creator or ev.creator
+            t.last_trade_at = t.last_active_at = now
+            if ev.v_sol > 0 and ev.v_tokens > 0:
+                t.mcap_sol = ev.v_sol / ev.v_tokens * TOTAL_SUPPLY
+            before = t.progress
+            t.progress = max(0.0, min(1.0, 1 - ev.real_tokens / TOKENS_FOR_SALE))
+            if t.trades is None:
+                t.trades = deque(maxlen=3000)
+            t.trades.append((now, ev.is_buy, ev.sol, ev.tokens, ev.user, t.mcap_sol))
+            if ev.user == t.creator and not ev.is_buy:
+                self._alert(t, f"dev sold {ev.tokens / TOTAL_SUPPLY * 100:.1f}% of supply", "warn", bell=True)
+                t.dev_at = 0.0  # re-check their balance now
+            if wallet:
+                t.tracked[wallet] = t.tracked.get(wallet, 0.0) + (ev.sol if ev.is_buy else -ev.sol)
+                verb = "bought" if ev.is_buy else "sold"
+                self._alert(t, f"{wallet} {verb} {ev.sol:.2f} SOL", "ok" if ev.is_buy else "warn", bell=True)
+            elif ev.is_buy and ev.sol >= self.whale_sol:
+                self._alert(t, f"whale buy {ev.sol:.1f} SOL", "info")
+            self._check_stretch(t, before)
+
+    def on_complete(self, mint: str, now: float) -> None:
+        with self.lock:
+            t = self.tokens.get(mint)
+            if t and not t.curve_complete:
+                t.curve_complete = True
+                t.progress = 1.0
+                self._alert(t, "curve complete: migrating now", "ok", bell=True)
+
+    def on_migrated(self, mint: str, pool: str, now: float) -> None:
+        with self.lock:
+            t = self.tokens.get(mint)
+            if t:
+                self._mark_migrated(t, now, pool)
+
+    def _check_stretch(self, t: PumpToken, before: float | None) -> None:
+        # Only a crossing we actually saw: tokens first seen half-way up the curve don't count.
+        if (not t.stretch_alerted and not t.migrated and t.progress is not None and before is not None
+                and before < self.stretch <= t.progress):
+            t.stretch_alerted = True
+            self._alert(t, f"entered Final Stretch ({t.progress * 100:.0f}%)", "info")
+
+    def live_targets(self, n: int) -> list[str]:
+        """The tokens worth following trade by trade: active, on the curve, closest to migrating."""
+        if n <= 0:
+            return []
+        now = time.time()
+        with self.lock:
+            cands = [t for t in self.tokens.values()
+                     if not t.migrated and t.progress is not None and t.progress >= self.stretch and t.active(now)]
+            cands.sort(key=lambda t: -(t.progress or 0))
+            return [t.mint for t in cands[:n]]
 
     # -- enrichment --
     def apply_market(self, mint: str, tok: Token, now: float) -> None:
@@ -224,6 +366,7 @@ class PumpState:
                 t.last_active_at = now
             elif tok.buys_h1 + tok.sells_h1 > 0:
                 t.last_active_at = max(t.last_active_at, now - 1800)
+            before = t.progress
             if tok.symbol and tok.symbol != "?":
                 t.symbol = t.symbol if t.symbol not in ("", "?") else tok.symbol
                 t.name = t.name or tok.name
@@ -235,10 +378,12 @@ class PumpState:
                     t.progress = None  # curve priced in another token: our math doesn't apply
             elif tok.dex in MIGRATION_DEXES and not t.migrated:
                 # Trading on pump.fun's AMM means it graduated, even if we missed the event.
-                t.migrated_at = (tok.pair_created_ms / 1000) if tok.pair_created_ms else now
-                t.progress = 1.0
+                self._mark_migrated(t, now)
+                if tok.pair_created_ms:
+                    t.migrated_at = tok.pair_created_ms / 1000
             if not t.created_at:
                 t.created_at = (tok.pair_created_ms / 1000) if tok.pair_created_ms else now
+            self._check_stretch(t, before)
 
     def mark_checked(self, mints: list[str], now: float) -> None:
         with self.lock:
@@ -310,8 +455,21 @@ class PumpState:
             return sum(1 for ts in self.launch_times if now - ts <= 60)
 
     def snapshot(self) -> list[PumpToken]:
+        """Copies safe to read while the background threads keep updating."""
         with self.lock:
-            return [copy.copy(t) for t in self.tokens.values()]
+            out = []
+            for t in self.tokens.values():
+                c = copy.copy(t)
+                if t.trades is not None:
+                    c.trades = deque(t.trades)
+                c.tracked = dict(t.tracked)
+                c.pair_addresses = set(t.pair_addresses)
+                out.append(c)
+            return out
+
+    def recent_alerts(self, n: int) -> list[Alert]:
+        with self.lock:
+            return list(self.alerts)[:n]
 
 
 # --- live feed ----------------------------------------------------------------
@@ -402,7 +560,7 @@ def pick_pairs(pairs: list[dict]) -> dict[str, dict]:
 
 def holders_due(t: PumpToken, now: float) -> bool:
     """Whether to look up this token's biggest holders now. Only tokens with some
-    traction: most launches never trade, and each lookup costs two RPC calls."""
+    traction: most launches never trade, and each lookup costs three RPC calls."""
     if now - t.created_at < 20:
         return False
     hot = t.migrated or (t.progress or 0) >= 0.3
@@ -410,8 +568,24 @@ def holders_due(t: PumpToken, now: float) -> bool:
         return False
     if t.migrated:
         return True
+    return has_traction(t)
+
+
+def has_traction(t: PumpToken) -> bool:
     m = t.market
-    return (t.progress or 0) >= 0.1 or bool(m and m.buys_h1 + m.sells_h1 >= 5)
+    return ((t.progress or 0) >= 0.1 or bool(m and m.buys_h1 + m.sells_h1 >= 5)
+            or bool(t.trades and len(t.trades) >= 5) or bool(t.tracked))
+
+
+def forensics_due(t: PumpToken, now: float) -> bool:
+    """Whether to reconstruct this token's launch (bundles, snipers) now: once per token
+    with some traction, after the launch blocks have settled. Costs about 5-25 RPC calls."""
+    if t.bundle_pct is not None or t.forensics_tries >= 2 or now - t.forensics_at < 60:
+        return False
+    age = now - t.created_at
+    if age < 30 or age > 6 * 3600:  # too fresh to be final, or too much history to page through
+        return False
+    return t.migrated or has_traction(t)
 
 
 def _seed_time(iso: str | None) -> float | None:
@@ -427,7 +601,7 @@ class Enricher:
     """Background threads that fill in market data, dev holdings, socials and safety."""
 
     def __init__(self, state: PumpState, seed: bool = True, dev_check: bool = True, holders: bool = True,
-                 socials: bool = True, rpc: Rpc | None = None) -> None:
+                 socials: bool = True, forensics: bool = True, rpc: Rpc | None = None) -> None:
         self.state = state
         self.seed = seed
         self.rpc = rpc or Rpc.from_env()
@@ -439,6 +613,9 @@ class Enricher:
             self.threads.append(threading.Thread(target=self._dev_loop, daemon=True, name="pump-dev"))
         if state.holders_enabled:
             self.threads.append(threading.Thread(target=self._holders_loop, daemon=True, name="pump-holders"))
+        # Reading old transactions also needs more than the public RPC allows.
+        if forensics and not self.rpc.is_public:
+            self.threads.append(threading.Thread(target=self._forensics_loop, daemon=True, name="pump-forensics"))
         if socials:
             self.threads.append(threading.Thread(target=self._meta_loop, daemon=True, name="pump-meta"))
         if seed:
@@ -548,6 +725,32 @@ class Enricher:
                     if found:
                         live.top10_pct, live.top1_pct = found.top10_pct, found.top1_pct
 
+    # -- launch forensics: bundles and snipers (needs Helius or another full RPC provider) --
+    def _forensics_loop(self) -> None:
+        while True:
+            now = time.time()
+            if now < self.rpc.paused_until:
+                time.sleep(min(5.0, self.rpc.paused_until - now))
+                continue
+            target = next((t for t in self.state.watch_list(now) if forensics_due(t, now)), None)
+            if target is None:
+                time.sleep(3)
+                continue
+            try:
+                found = launch_forensics(self.rpc, target.mint)
+            except RpcError:
+                found = None
+            with self.state.lock:
+                live = self.state.tokens.get(target.mint)
+                if live:
+                    live.forensics_at = time.time()
+                    if found:
+                        live.bundle_pct, live.bundle_wallets = found.bundle_pct, found.bundle_wallets
+                        live.sniper_pct, live.sniper_wallets = found.sniper_pct, found.sniper_wallets
+                        live.creator = live.creator or found.creator
+                    else:
+                        live.forensics_tries += 1
+
     # -- socials from token metadata --
     def _meta_loop(self) -> None:
         while True:
@@ -617,3 +820,20 @@ class Enricher:
                     added += 1
             time.sleep(3)
         self.state.seed_status = f"loaded {added} recent tokens" if added else "startup list unavailable"
+
+
+def load_wallets(path: str) -> dict[str, str]:
+    """Tracked wallets file: one wallet per line as `address name` (or `name address`,
+    comma or space separated). Lines starting with # are ignored."""
+    out: dict[str, str] = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.split("#", 1)[0].replace(",", " ").strip()
+            if not line:
+                continue
+            parts = line.split()
+            addr = next((p for p in parts if 32 <= len(p) <= 44 and re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]+", p)), None)
+            if addr:
+                name = " ".join(p for p in parts if p != addr) or addr[:4] + "…" + addr[-4:]
+                out[addr] = name[:16]
+    return out

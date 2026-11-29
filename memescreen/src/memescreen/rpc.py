@@ -73,6 +73,11 @@ class Rpc:
     def __repr__(self) -> str:  # never show the URL: it may contain a key
         return f"Rpc({self.label})"
 
+    def ws_url(self) -> str:
+        """The matching websocket address (same host and key). For internal use only: never print it."""
+        from .stream import ws_url_for
+        return ws_url_for(self._url)
+
     def call(self, method: str, params: list, timeout: float = 15):
         with self._lock:
             now = time.time()
@@ -176,3 +181,60 @@ def top_holders(rpc: Rpc, mint: str, exclude: set[str]) -> Holders:
         top1_pct=(amounts[0] / supply * 100) if amounts else 0.0,
         supply=supply,
     )
+
+
+@dataclass
+class Forensics:
+    bundle_pct: float  # % of supply bought in the launch block by wallets other than the creator
+    bundle_wallets: int
+    sniper_pct: float  # % bought in the next SNIPER_SLOTS blocks (about a second) by other wallets
+    sniper_wallets: int
+    launch_slot: int
+    creator: str
+
+
+SNIPER_SLOTS = 3
+
+
+def launch_forensics(rpc: Rpc, mint: str, supply: float = 1e9, max_pages: int = 3, max_tx: int = 25) -> Forensics:
+    """Reconstruct who bought at launch. The token's oldest transaction is its creation;
+    buys by other wallets in that same block are bundles (usually the dev's own wallets
+    or block-0 snipers), buys in the next few blocks are snipers."""
+    from .stream import Trade, events_from_logs
+
+    sigs: list[dict] = []
+    before = None
+    for _ in range(max_pages):
+        opts: dict = {"limit": 1000, "commitment": "confirmed"}
+        if before:
+            opts["before"] = before
+        page = rpc.call("getSignaturesForAddress", [mint, opts]) or []
+        sigs.extend(page)
+        if len(page) < 1000:
+            break
+        before = page[-1]["signature"]
+    else:
+        raise RpcError("too much history to find the launch")
+    if not sigs:
+        raise RpcError("no transactions yet")
+    sigs.sort(key=lambda s: s.get("slot", 0))
+    launch_slot = sigs[0]["slot"]
+    early = [s for s in sigs if s.get("err") is None and s["slot"] <= launch_slot + SNIPER_SLOTS][:max_tx]
+
+    bundle: dict[str, float] = {}
+    snipe: dict[str, float] = {}
+    creator = ""
+    for s in early:
+        tx = rpc.call("getTransaction", [s["signature"], {"encoding": "json", "commitment": "confirmed",
+                                                         "maxSupportedTransactionVersion": 0}])
+        for ev in events_from_logs(((tx or {}).get("meta") or {}).get("logMessages") or []):
+            if not isinstance(ev, Trade) or ev.mint != mint:
+                continue
+            creator = creator or ev.creator
+            if not ev.is_buy or ev.user == ev.creator:
+                continue
+            bucket = bundle if s["slot"] == launch_slot else snipe
+            bucket[ev.user] = bucket.get(ev.user, 0.0) + ev.tokens
+    return Forensics(bundle_pct=sum(bundle.values()) / supply * 100, bundle_wallets=len(bundle),
+                     sniper_pct=sum(snipe.values()) / supply * 100, sniper_wallets=len(snipe),
+                     launch_slot=launch_slot, creator=creator)

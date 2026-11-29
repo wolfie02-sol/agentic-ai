@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from dataclasses import dataclass
 
@@ -14,10 +15,11 @@ from rich.table import Table
 from rich.text import Text
 
 from .pulse import ACCENT, BG, CARD, DOWN, GOLD, LINE, MUTED, SAFETY_STYLE, TEXT, UP, _pct, _pressure_bar
+from .keys import LABELS, KeyReader, copy_to_clipboard, open_chart
 from .pumpfun import PumpState, PumpToken
 from .report import money
 
-CARD_LINES = 5  # 3 lines of content + top and bottom border
+CARD_LINES = 6  # 4 lines of content + top and bottom border
 TRACK = "#343845"  # empty part of the progress bar
 
 
@@ -135,12 +137,85 @@ def _row(left: Text, right: Text) -> Table:
     return g
 
 
-def card(t: PumpToken, now: float, sol_usd: float | None) -> Panel:
+def live_stats(t: PumpToken, now: float, window: float = 300) -> tuple[int, int, float, int]:
+    """Buys, sells, SOL volume and distinct traders in the last `window` seconds of live trades."""
+    buys = sells = 0
+    vol = 0.0
+    traders = set()
+    for ts, is_buy, sol, _tokens, user, _mc in reversed(t.trades or ()):
+        if now - ts > window:
+            break
+        buys += is_buy
+        sells += not is_buy
+        vol += sol
+        traders.add(user)
+    return buys, sells, vol, len(traders)
+
+
+def velocity(t: PumpToken, now: float, window: float = 300) -> float | None:
+    """Market cap change over the last 5 minutes: from live trades when the stream follows
+    the token, otherwise DexScreener's 5-minute price change."""
+    if t.trades and now - t.last_trade_at < window:
+        start = next((mc for ts, *_rest, mc in t.trades if now - ts <= window), None)
+        end = t.trades[-1][5]
+        if start and end:
+            return (end / start - 1) * 100
+    if t.market:
+        return t.market.change_m5
+    return None
+
+
+def _velocity(v: float | None) -> Text:
+    out = Text()
+    if v is None or abs(v) < 0.5:
+        return out
+    out.append(f"  {'▲' if v > 0 else '▼'}", style=UP if v > 0 else DOWN)
+    out.append_text(_pct(abs(v)) if v > 0 else _pct(v))
+    return out
+
+
+def _launch(t: PumpToken) -> Text:
+    out = Text()
+    if t.bundle_pct is None:
+        out.append("launch: —", style=MUTED)
+        return out
+    color = DOWN if t.bundle_pct >= 20 else GOLD if t.bundle_pct >= 10 else MUTED
+    out.append("bundle ", style=MUTED)
+    out.append(f"{t.bundle_pct:.0f}%", style=color)
+    if t.bundle_wallets:
+        out.append(f"/{t.bundle_wallets}w", style=MUTED)
+    color = DOWN if (t.sniper_pct or 0) >= 35 else GOLD if (t.sniper_pct or 0) >= 20 else MUTED
+    out.append("  snipers ", style=MUTED)
+    out.append(f"{t.sniper_pct or 0:.0f}%", style=color)
+    if t.sniper_wallets:
+        out.append(f"/{t.sniper_wallets}w", style=MUTED)
+    return out
+
+
+def _tags(t: PumpToken) -> Text:
+    out = Text()
+    for name, net in list(t.tracked.items())[:2]:
+        out.append(f"★ {name} ", style=f"bold {UP if net >= 0 else GOLD}")
+        out.append(f"{net:+.1f}  ", style=UP if net >= 0 else GOLD)
+    if t.curve_complete and not t.migrated:
+        out.append("COMPLETE  ", style=f"bold {UP}")
+    if t.dev_migrated:
+        out.append(f"dev mig {t.dev_migrated}  ", style=UP)
+    if t.dev_launches >= 2:
+        out.append(f"dev#{t.dev_launches}", style=GOLD if t.dev_launches >= 3 else MUTED)
+    return out
+
+
+def card(t: PumpToken, now: float, sol_usd: float | None, followed: set | None = None,
+         label: str | None = None) -> Panel:
     grade = t.grade()
     color, mark = SAFETY_STYLE[grade]
     m = t.market
+    is_live = bool(followed and t.mint in followed)
 
     head = Text()
+    if label:
+        head.append(f"{label} ", style=f"bold {ACCENT}")
     head.append(f"{mark} ", style=f"bold {color}")
     head.append(t.symbol[:12], style=f"bold {TEXT}")
     if t.name and t.name != t.symbol:
@@ -148,6 +223,8 @@ def card(t: PumpToken, now: float, sol_usd: float | None) -> Panel:
     if t.mayhem:
         head.append("  MAYHEM", style=f"bold {GOLD}")
     when = Text()
+    if is_live:
+        when.append("◉ ", style=f"bold {ACCENT}")
     if t.migrated:
         when.append(f"mig {age_short(now - (t.migrated_at or now))}", style=UP)
     else:
@@ -159,7 +236,18 @@ def card(t: PumpToken, now: float, sol_usd: float | None) -> Panel:
     mc = t.mcap_usd(sol_usd)
     stats.append("MC ", style=MUTED)
     stats.append(money(mc) if mc is not None else "—", style=TEXT)
-    if m:
+    flow = Text()
+    if is_live and t.trades:
+        buys, sells, vol, traders = live_stats(t, now)
+        stats.append("  5m V ", style=MUTED)
+        stats.append(money(vol * sol_usd) if sol_usd else f"{vol:.1f} SOL", style=TEXT)
+        stats.append("  TX ", style=MUTED)
+        stats.append(str(buys + sells), style=TEXT)
+        stats.append("  W ", style=MUTED)
+        stats.append(str(traders), style=TEXT)
+        if buys + sells:
+            flow.append_text(_pressure_bar(buys / (buys + sells), width=8))
+    elif m:
         stats.append("  V ", style=MUTED)
         stats.append(money(m.volume_h1 if not t.migrated else m.volume_h24), style=TEXT)
         if t.migrated and m.liquidity_usd:
@@ -167,11 +255,10 @@ def card(t: PumpToken, now: float, sol_usd: float | None) -> Panel:
             stats.append(money(m.liquidity_usd), style=TEXT)
         stats.append("  TX ", style=MUTED)
         stats.append(str(m.buys_h1 + m.sells_h1), style=TEXT)
+        if m.buys_h1 + m.sells_h1:
+            flow.append_text(_pressure_bar(m.buys_h1 / (m.buys_h1 + m.sells_h1), width=8))
     else:
         stats.append("  no market data yet", style=MUTED)
-    flow = Text()
-    if m and m.buys_h1 + m.sells_h1:
-        flow.append_text(_pressure_bar(m.buys_h1 / (m.buys_h1 + m.sells_h1), width=8))
 
     worst = next((msg for lvl, msg in t.flags() if lvl == "danger"), None) if t.migrated else None
     bottom_left = Text()
@@ -186,43 +273,64 @@ def card(t: PumpToken, now: float, sol_usd: float | None) -> Panel:
             bottom_left.append("loading market data…", style=MUTED)
     else:
         bottom_left.append_text(_progress_bar(t.progress))
+        bottom_left.append_text(_velocity(velocity(t, now)))
     if worst:
         bottom_right = Text(worst[:34], style=DOWN)
     else:
         bottom_right = _top10(t)
         bottom_right.append_text(_dev(t))
 
-    return Panel(Group(_row(head, when), _row(stats, flow), _row(bottom_left, bottom_right)),
-                 border_style=LINE, style=f"on {CARD}", padding=(0, 1))
+    rows = [_row(head, when), _row(stats, flow), _row(bottom_left, bottom_right), _row(_launch(t), _tags(t))]
+    return Panel(Group(*rows), border_style=ACCENT if is_live else LINE, style=f"on {CARD}", padding=(0, 1))
 
 
-def column(title: str, hint: str, tokens: list[PumpToken], height: int, now: float, sol_usd) -> Panel:
+def column(title: str, hint: str, tokens: list[PumpToken], height: int, now: float, sol_usd,
+           followed: set | None = None, labels: dict | None = None, pool: list | None = None) -> Panel:
     n = max(1, (height - 2) // CARD_LINES)
     shown = tokens[:n]
-    body = Group(*[card(t, now, sol_usd) for t in shown]) if shown else Text(f"\n  {hint}", style=MUTED)
+    cards = []
+    for t in shown:
+        label = pool.pop(0) if pool else None
+        if label and labels is not None:
+            labels[label] = t
+        cards.append(card(t, now, sol_usd, followed, label))
+    body = Group(*cards) if cards else Text(f"\n  {hint}", style=MUTED)
     head = Text()
     head.append(title, style=f"bold {TEXT}")
     head.append(f"  {len(tokens)}", style=MUTED)
     return Panel(body, title=head, title_align="left", border_style=LINE, style=f"on {BG}", padding=(0, 0))
 
 
-def header(state: PumpState, now: float) -> Panel:
+def header(state: PumpState, now: float, ui: dict | None = None) -> Panel:
     left = Text()
     left.append("◆ PULSE", style=f"bold {ACCENT}")
     left.append("  pump.fun live", style=TEXT)
     if state.sol_usd:
         left.append(f"   SOL ${state.sol_usd:,.2f}", style=MUTED)
+    if ui and ui.get("paused"):
+        left.append("   PAUSED (space resumes)", style=f"bold {GOLD}")
+    if ui and ui.get("toast") and now < ui.get("toast_until", 0):
+        left.append(f"   {ui['toast']}", style=f"bold {UP}")
     right = Text()
     live = state.feed_status == "live"
     right.append("● " if live else "○ ", style=UP if live else GOLD)
     right.append(f"feed {state.feed_status}", style=MUTED)
     right.append(f"   {state.launches_per_minute(now)} launches/min", style=MUTED)
     right.append(f"   {state.migrations_seen} migrated", style=MUTED)
-    if state.seed_status:
+    if state.seed_status and not state.seed_status.startswith("loaded"):
         right.append(f"   {state.seed_status}", style=MUTED)
+    if state.stream_status:
+        on = state.stream_status == "live"
+        right.append("   ◉ " if on else "   ○ ", style=ACCENT if on else GOLD)
+        right.append(f"live {len(state.followed)}" if on else f"stream {state.stream_status}", style=MUTED)
+        cr = state.stream_credits_per_hour(now)
+        if cr is not None:
+            right.append(f" ≈{_calls(int(cr))} cr/h", style=MUTED)
+    if state.wallet_names:
+        right.append(f"   ★ {len(state.wallet_names)} wallets", style=MUTED)
     if state.rpc is not None:
         if state.holders_enabled:
-            right.append(f"   {state.rpc.label} RPC {_calls(state.rpc.calls)} calls", style=MUTED)
+            right.append(f"   {state.rpc.label} {_calls(state.rpc.calls)} calls", style=MUTED)
         else:
             right.append("   holders off: set HELIUS_API_KEY", style=GOLD)
     if state.feed_note and "ubscribed" not in state.feed_note:
@@ -230,36 +338,101 @@ def header(state: PumpState, now: float) -> Panel:
     return Panel(_row(left, right), border_style=LINE, style=f"on {BG}", padding=(0, 1))
 
 
+ALERT_COLORS = {"ok": UP, "warn": GOLD, "danger": DOWN, "info": ACCENT}
+
+
+def alerts_panel(state: PumpState, lines: int) -> Panel:
+    body = Text()
+    alerts = state.recent_alerts(lines)
+    if not alerts:
+        body.append("alerts appear here: tracked wallets, dev sells, Final Stretch entries, curve completes, migrations",
+                    style=MUTED)
+    for i, a in enumerate(alerts):
+        if i:
+            body.append("\n")
+        body.append(time.strftime("%H:%M:%S  ", time.localtime(a.at)), style=MUTED)
+        body.append(f"{a.symbol[:12]:<13}", style=f"bold {TEXT}")
+        body.append(a.text, style=ALERT_COLORS.get(a.level, MUTED))
+        body.append(f"   {a.mint}", style=LINE)
+    return Panel(body, title=Text("Alerts", style=f"bold {TEXT}"), title_align="left", border_style=LINE,
+                 style=f"on {BG}", padding=(0, 1))
+
+
 def footer() -> Padding:
-    return Padding(Text(" bar = curve progress · top10 = share of supply in the 10 biggest wallets · "
-                        "dev = creator's share · X TG W = socials · ● ok ▲ warn ✖ danger · "
-                        "not financial advice · Ctrl+C quit", style=MUTED), style=f"on {BG}", expand=True)
+    return Padding(Text(" a-z copy address · A-Z open chart · space pause · q quit  │  bar = curve · ▲▼ = 5m change · "
+                        "top10 = 10 biggest wallets · dev = creator · bundle/snipers = bought at launch by others · "
+                        "◉ live · ★ tracked · not financial advice", style=MUTED), style=f"on {BG}", expand=True)
 
 
-def render(state: PumpState, view: PumpView, height: int, now: float | None = None) -> Layout:
+ALERT_LINES = 5
+
+
+def render(state: PumpState, view: PumpView, height: int, now: float | None = None,
+           labels: dict | None = None, ui: dict | None = None, tokens: list | None = None) -> Layout:
+    """labels, if given, is filled with {letter: token} for the cards on screen."""
     now = time.time() if now is None else now
-    tokens = state.snapshot()
+    tokens = state.snapshot() if tokens is None else tokens
+    followed = set(state.followed)
     new, stretch, migrated = columns(tokens, view, now, state.sol_usd)
+    pool = list(LABELS) if labels is not None else None
     layout = Layout()
-    layout.split_column(Layout(name="head", size=3), Layout(name="body"), Layout(name="foot", size=1))
-    layout["head"].update(header(state, now))
-    body_h = max(8, height - 4)
+    layout.split_column(Layout(name="head", size=3), Layout(name="body"),
+                        Layout(name="alerts", size=ALERT_LINES + 2), Layout(name="foot", size=1))
+    layout["head"].update(header(state, now, ui))
+    body_h = max(8, height - 6 - ALERT_LINES)
     layout["body"].split_row(
-        Layout(column("New Pairs", "waiting for launches…", new, body_h, now, state.sol_usd)),
+        Layout(column("New Pairs", "waiting for launches…", new, body_h, now, state.sol_usd, followed, labels, pool)),
         Layout(column(f"Final Stretch  ≥{view.stretch * 100:.0f}%", "no tokens near migration yet",
-                      stretch, body_h, now, state.sol_usd)),
-        Layout(column("Migrated", "no migrations yet", migrated, body_h, now, state.sol_usd)),
+                      stretch, body_h, now, state.sol_usd, followed, labels, pool)),
+        Layout(column("Migrated", "no migrations yet", migrated, body_h, now, state.sol_usd, followed, labels, pool)),
     )
+    layout["alerts"].update(alerts_panel(state, ALERT_LINES))
     layout["foot"].update(footer())
     return layout
 
 
-def run(state: PumpState, view: PumpView) -> int:
+def run(state: PumpState, view: PumpView, bell: bool = False) -> int:
     console = Console()
+    rang = state.bells
+    lock = threading.Lock()
+    ui: dict = {"paused": False, "quit": False, "toast": "", "toast_until": 0.0, "labels": {}}
+
+    def on_key(ch: str) -> None:
+        with lock:
+            if ch == "q":
+                ui["quit"] = True
+            elif ch == " ":
+                ui["paused"] = not ui["paused"]
+            elif ch.lower() in ui["labels"]:
+                t = ui["labels"][ch.lower()]
+                if ch.isupper():
+                    open_chart(t.mint, t.migrated)
+                    ui["toast"] = f"opened {t.symbol}"
+                else:
+                    copied = copy_to_clipboard(t.mint)
+                    ui["toast"] = f"{'copied ' if copied else ''}{t.symbol}: {t.mint}"
+                ui["toast_until"] = time.time() + 5
+
+    keys = KeyReader(on_key)
+    keys.start()
+    frozen = None
     try:
         with Live(console=console, screen=True, auto_refresh=False) as live:
-            while True:
-                live.update(render(state, view, console.size.height), refresh=True)
-                time.sleep(1)
+            while not ui["quit"]:
+                with lock:
+                    paused = ui["paused"]
+                frozen = (frozen or state.snapshot()) if paused else None
+                labels: dict = {}
+                layout = render(state, view, console.size.height, labels=labels, ui=ui, tokens=frozen)
+                with lock:
+                    ui["labels"] = labels
+                live.update(layout, refresh=True)
+                if bell and state.bells > rang:
+                    console.bell()
+                rang = state.bells
+                time.sleep(0.25 if paused else 0.5)
     except KeyboardInterrupt:
-        return 0
+        pass
+    finally:
+        keys.stop()
+    return 0

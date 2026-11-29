@@ -90,18 +90,35 @@ def cmd_trending(args) -> int:
 
 
 def cmd_pulse(args) -> int:
-    from .pumpfun import Enricher, PumpFeed, PumpState
+    import os
+
+    from .pumpfun import Enricher, PumpFeed, PumpState, load_wallets
     from .pumpview import PumpView, run
     from .rpc import Rpc
+    from .stream import HeliusStream
 
     http.QUIET = True
     state = PumpState(keep_hours=args.keep_hours)
+    state.stretch = args.stretch / 100
+    state.whale_sol = args.whale
+    wallets_file = args.wallets or ("wallets.txt" if os.path.exists("wallets.txt") else None)
+    if wallets_file:
+        try:
+            state.wallet_names = load_wallets(wallets_file)
+        except OSError as e:
+            print(f"Can't read {wallets_file}: {e.strerror}", file=sys.stderr)
+            return 1
+    rpc = Rpc.from_env(args.rpc_url)
     PumpFeed(state).start()
     Enricher(state, seed=not args.no_seed, dev_check=not args.no_dev_check, holders=not args.no_holders,
-             socials=not args.no_socials, rpc=Rpc.from_env(args.rpc_url)).start()
+             socials=not args.no_socials, forensics=not args.no_forensics, rpc=rpc).start()
+    if not rpc.is_public and (args.live > 0 or state.wallet_names):
+        state.stream_started = time.time()
+        state.stream_status = "connecting"
+        HeliusStream(state, rpc.ws_url(), max_live=args.live).start()
     view = PumpView(stretch=args.stretch / 100, max_dev=args.max_dev, min_mcap=args.min_mcap,
                     hide_no_socials=args.hide_no_socials)
-    return run(state, view)
+    return run(state, view, bell=args.bell)
 
 
 def cmd_feed(args) -> int:
@@ -208,6 +225,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-seed", action="store_true", help="don't load recent tokens from GeckoTerminal at startup")
     p.add_argument("--no-dev-check", action="store_true", help="don't look up creator wallets on Solana")
     p.add_argument("--no-holders", action="store_true", help="don't look up top-10 holders")
+    p.add_argument("--no-forensics", action="store_true", help="don't reconstruct launches (bundles, snipers)")
+    p.add_argument("--live", type=int, default=3,
+                   help="follow this many Final Stretch tokens trade by trade (needs Helius; 0 = off; default 3)")
+    p.add_argument("--wallets", help="file of wallets to track, one `address name` per line (default: wallets.txt)")
+    p.add_argument("--whale", type=float, default=5.0, help="alert on single buys of at least this many SOL (default 5)")
+    p.add_argument("--bell", action="store_true", help="beep on important alerts (tracked wallets, dev sells)")
     p.add_argument("--rpc-url", help="Solana RPC URL (default: Helius if HELIUS_API_KEY is set, else public)")
     p.add_argument("--no-socials", action="store_true", help="don't load token metadata for socials")
     p.set_defaults(func=cmd_pulse)

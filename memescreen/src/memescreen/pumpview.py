@@ -99,6 +99,21 @@ def _dev(t: PumpToken) -> Text:
     return out
 
 
+def _top10(t: PumpToken) -> Text:
+    out = Text()
+    if t.top10_pct is None:
+        return out
+    color = DOWN if t.top10_pct >= 50 else GOLD if t.top10_pct >= 30 else MUTED
+    out.append("top10 ", style=MUTED)
+    out.append(f"{t.top10_pct:.0f}%", style=color)
+    out.append("  ")
+    return out
+
+
+def _calls(n: int) -> str:
+    return f"{n / 1000:.1f}K" if n >= 1000 else str(n)
+
+
 def _progress_bar(p: float | None, width: int = 14) -> Text:
     out = Text()
     if p is None:
@@ -171,7 +186,11 @@ def card(t: PumpToken, now: float, sol_usd: float | None) -> Panel:
             bottom_left.append("loading market data…", style=MUTED)
     else:
         bottom_left.append_text(_progress_bar(t.progress))
-    bottom_right = Text(worst[:34], style=DOWN) if worst else _dev(t)
+    if worst:
+        bottom_right = Text(worst[:34], style=DOWN)
+    else:
+        bottom_right = _top10(t)
+        bottom_right.append_text(_dev(t))
 
     return Panel(Group(_row(head, when), _row(stats, flow), _row(bottom_left, bottom_right)),
                  border_style=LINE, style=f"on {CARD}", padding=(0, 1))
@@ -201,15 +220,20 @@ def header(state: PumpState, now: float) -> Panel:
     right.append(f"   {state.migrations_seen} migrated", style=MUTED)
     if state.seed_status:
         right.append(f"   {state.seed_status}", style=MUTED)
+    if state.rpc is not None:
+        if state.holders_enabled:
+            right.append(f"   {state.rpc.label} RPC {_calls(state.rpc.calls)} calls", style=MUTED)
+        else:
+            right.append("   holders off: set HELIUS_API_KEY", style=GOLD)
     if state.feed_note and "ubscribed" not in state.feed_note:
         right.append(f"   {state.feed_note[:40]}", style=GOLD)
     return Panel(_row(left, right), border_style=LINE, style=f"on {BG}", padding=(0, 1))
 
 
 def footer() -> Padding:
-    return Padding(Text(" bar = bonding curve progress to migration · dev = % of supply the creator holds · "
-                        "X TG W = socials · ● ok ▲ warn ✖ danger ? unknown · not financial advice · Ctrl+C quit",
-                        style=MUTED), style=f"on {BG}", expand=True)
+    return Padding(Text(" bar = curve progress · top10 = share of supply in the 10 biggest wallets · "
+                        "dev = creator's share · X TG W = socials · ● ok ▲ warn ✖ danger · "
+                        "not financial advice · Ctrl+C quit", style=MUTED), style=f"on {BG}", expand=True)
 
 
 def render(state: PumpState, view: PumpView, height: int, now: float | None = None) -> Layout:

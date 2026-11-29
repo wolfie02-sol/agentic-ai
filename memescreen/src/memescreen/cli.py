@@ -92,11 +92,13 @@ def cmd_trending(args) -> int:
 def cmd_pulse(args) -> int:
     from .pumpfun import Enricher, PumpFeed, PumpState
     from .pumpview import PumpView, run
+    from .rpc import Rpc
 
     http.QUIET = True
     state = PumpState(keep_hours=args.keep_hours)
     PumpFeed(state).start()
-    Enricher(state, seed=not args.no_seed, holders=not args.no_dev_check, socials=not args.no_socials).start()
+    Enricher(state, seed=not args.no_seed, dev_check=not args.no_dev_check, holders=not args.no_holders,
+             socials=not args.no_socials, rpc=Rpc.from_env(args.rpc_url)).start()
     view = PumpView(stretch=args.stretch / 100, max_dev=args.max_dev, min_mcap=args.min_mcap,
                     hide_no_socials=args.hide_no_socials)
     return run(state, view)
@@ -205,6 +207,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--keep-hours", type=float, default=3, help="forget tokens quiet for this long (default 3)")
     p.add_argument("--no-seed", action="store_true", help="don't load recent tokens from GeckoTerminal at startup")
     p.add_argument("--no-dev-check", action="store_true", help="don't look up creator wallets on Solana")
+    p.add_argument("--no-holders", action="store_true", help="don't look up top-10 holders")
+    p.add_argument("--rpc-url", help="Solana RPC URL (default: Helius if HELIUS_API_KEY is set, else public)")
     p.add_argument("--no-socials", action="store_true", help="don't load token metadata for socials")
     p.set_defaults(func=cmd_pulse)
 

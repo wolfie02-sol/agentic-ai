@@ -65,7 +65,8 @@ Options:
 | `--min-mcap 5000` | hide un-migrated tokens below this market cap (USD) |
 | `--hide-no-socials` | hide tokens with no X, Telegram or website |
 | `--keep-hours 3` | forget tokens that have been quiet this long |
-| `--no-seed` / `--no-dev-check` / `--no-socials` | turn off a data source (see below) |
+| `--rpc-url URL` | Solana RPC to use (default: Helius if `HELIUS_API_KEY` is set, else public) |
+| `--no-seed` / `--no-dev-check` / `--no-holders` / `--no-socials` | turn off a data source (see below) |
 
 **Where the data comes from (all free):**
 - **Launches and migrations:** the [PumpPortal](https://pumpportal.fun) websocket, the moment they happen.
@@ -75,7 +76,7 @@ Options:
   "waiting for trades…" for the first ~15 seconds until DexScreener lists them.
 - **Curve progress:** calculated from the token's price in SOL (pump.fun's curve formula is public).
   Tokens priced against something other than SOL show `curve ?`.
-- **Dev holdings:** the creator's wallet balance, from the public Solana network.
+- **Dev holdings:** the creator's wallet balance, from the Solana network (Helius if configured).
   "dev sold" means the creator's wallet now holds less than half of what they bought.
   They may have moved tokens to another wallet rather than selling.
 - **Socials:** the token's metadata file (usually on IPFS).
@@ -83,6 +84,24 @@ Options:
   when you start, so they aren't empty. Its free API is rate-limited; if it refuses, those columns
   fill up as tokens progress and migrate (several migrations happen per hour).
 - **Safety after migration:** [RugCheck](https://rugcheck.xyz).
+
+**Top-10 holders (needs a free Helius key):** the share of the supply held by
+the 10 biggest wallets. The bonding curve, trading pools and other
+program-controlled accounts (like pump.fun's Mayhem vault) are left out, since
+they aren't people. Traders commonly treat 30%+ as a warning; the dashboard flags
+30%+ ▲ and 50%+ ✖. To turn it on:
+
+1. Create a free account at [helius.dev](https://www.helius.dev) and copy your API key from the dashboard.
+2. Set it before starting the dashboard (never put it in a file you commit):
+
+```bash
+export HELIUS_API_KEY=your-key-here
+```
+
+On Windows PowerShell: `$env:HELIUS_API_KEY="your-key-here"`. Any other Solana
+RPC provider works too, with `--rpc-url` or `SOLANA_RPC_URL`. Each holder check
+costs 3 RPC calls, and only tokens with some traction are checked; the header
+shows how many calls the dashboard has made so far.
 
 **Flags:** ✖ danger if the creator bought or holds 25%+ of the supply, ▲ warning
 from 10%, or if the creator sold. After migration, RugCheck's findings count

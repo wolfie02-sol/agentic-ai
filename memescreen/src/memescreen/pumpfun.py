@@ -20,12 +20,13 @@ import re
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from . import market, safety
 from .http import FetchError, get_json
 from .market import Token
+from .rpc import Rpc, RpcError, token_balance, top_holders
 from .safety import DANGER, WARN, Safety
 
 # --- pump.fun bonding curve -------------------------------------------------
@@ -81,6 +82,11 @@ class PumpToken:
     meta_tries: int = 0
     meta_at: float = 0.0
     safety: Safety | None = None  # RugCheck, after migration
+    bonding_curve: str = ""  # curve account: from the launch message, or DexScreener's pump.fun pair
+    pair_addresses: set[str] = field(default_factory=set)  # every pool seen; not counted as holders
+    top10_pct: float | None = None  # % of supply in the 10 biggest wallets (curve and pools excluded)
+    top1_pct: float | None = None
+    holders_at: float = 0.0
 
     @property
     def migrated(self) -> bool:
@@ -105,12 +111,18 @@ class PumpToken:
                 out.append((WARN, "Dev sold or moved most of their tokens"))
             if self.dev_now_pct >= 25 and not (self.dev_buy_pct and self.dev_buy_pct >= 25):
                 out.append((DANGER, f"Dev holds {self.dev_now_pct:.0f}% of supply"))
+        if self.top10_pct is not None:
+            if self.top10_pct >= 50:
+                out.append((DANGER, f"Top 10 wallets hold {self.top10_pct:.0f}%"))
+            elif self.top10_pct >= 30:
+                out.append((WARN, f"Top 10 wallets hold {self.top10_pct:.0f}%"))
         if self.safety and self.safety.checked:
             out.extend(self.safety.flags)
         return out
 
     def grade(self) -> str:
-        if self.dev_buy_pct is None and self.dev_now_pct is None and not (self.safety and self.safety.checked):
+        if (self.dev_buy_pct is None and self.dev_now_pct is None and self.top10_pct is None
+                and not (self.safety and self.safety.checked)):
             return "unknown"
         levels = {lvl for lvl, _ in self.flags()}
         return DANGER if DANGER in levels else WARN if WARN in levels else "ok"
@@ -137,6 +149,8 @@ class PumpState:
         self.seed_status = ""
         self.launch_times: deque[float] = deque(maxlen=2000)
         self.migrations_seen = 0
+        self.rpc: Rpc | None = None  # set by the Enricher, shown in the header
+        self.holders_enabled = False
 
     # -- feed messages --
     def on_message(self, msg: dict, now: float | None = None) -> None:
@@ -163,6 +177,7 @@ class PumpState:
         t.symbol = msg.get("symbol") or t.symbol
         t.uri = msg.get("uri") or t.uri
         t.creator = msg.get("traderPublicKey") or t.creator
+        t.bonding_curve = msg.get("bondingCurveKey") or t.bonding_curve
         t.created_at = now
         t.seen_live = True
         t.last_active_at = now
@@ -201,6 +216,10 @@ class PumpState:
                 return
             t.market = tok
             t.market_at = now
+            if tok.pair_address:
+                t.pair_addresses.add(tok.pair_address)
+                if tok.dex == "pumpfun" and not t.bonding_curve:
+                    t.bonding_curve = tok.pair_address  # DexScreener's pump.fun pair is the curve account
             if tok.buys_m5 + tok.sells_m5 > 0:
                 t.last_active_at = now
             elif tok.buys_h1 + tok.sells_h1 > 0:
@@ -339,7 +358,6 @@ class PumpFeed(threading.Thread):
 
 # --- enrichment workers -------------------------------------------------------
 
-RPC_URL = "https://api.mainnet-beta.solana.com"
 GECKO = "https://api.geckoterminal.com/api/v2/networks/solana/dexes/{dex}/pools?page=1&sort={sort}"
 GATEWAYS = ("https://4everland.io/ipfs/", "https://gateway.pinata.cloud/ipfs/", "https://ipfs.io/ipfs/")
 
@@ -382,6 +400,20 @@ def pick_pairs(pairs: list[dict]) -> dict[str, dict]:
     return out
 
 
+def holders_due(t: PumpToken, now: float) -> bool:
+    """Whether to look up this token's biggest holders now. Only tokens with some
+    traction: most launches never trade, and each lookup costs two RPC calls."""
+    if now - t.created_at < 20:
+        return False
+    hot = t.migrated or (t.progress or 0) >= 0.3
+    if now - t.holders_at < (60 if hot else 120):
+        return False
+    if t.migrated:
+        return True
+    m = t.market
+    return (t.progress or 0) >= 0.1 or bool(m and m.buys_h1 + m.sells_h1 >= 5)
+
+
 def _seed_time(iso: str | None) -> float | None:
     if not iso:
         return None
@@ -394,14 +426,19 @@ def _seed_time(iso: str | None) -> float | None:
 class Enricher:
     """Background threads that fill in market data, dev holdings, socials and safety."""
 
-    def __init__(self, state: PumpState, seed: bool = True, holders: bool = True, socials: bool = True,
-                 seed_stretch: float = 0.5) -> None:
+    def __init__(self, state: PumpState, seed: bool = True, dev_check: bool = True, holders: bool = True,
+                 socials: bool = True, rpc: Rpc | None = None) -> None:
         self.state = state
         self.seed = seed
-        self.seed_stretch = seed_stretch
+        self.rpc = rpc or Rpc.from_env()
+        state.rpc = self.rpc
+        # The public RPC refuses holder lists, so only look them up with Helius or another provider.
+        state.holders_enabled = holders and not self.rpc.is_public
         self.threads = [threading.Thread(target=self._market_loop, daemon=True, name="pump-market")]
-        if holders:
+        if dev_check:
             self.threads.append(threading.Thread(target=self._dev_loop, daemon=True, name="pump-dev"))
+        if state.holders_enabled:
+            self.threads.append(threading.Thread(target=self._holders_loop, daemon=True, name="pump-holders"))
         if socials:
             self.threads.append(threading.Thread(target=self._meta_loop, daemon=True, name="pump-meta"))
         if seed:
@@ -456,11 +493,14 @@ class Enricher:
                 if m in self.state.tokens:
                     self.state.tokens[m].safety = results.get(("solana", m))
 
-    # -- dev wallet holdings via public Solana RPC --
+    # -- dev wallet holdings via Solana RPC --
     def _dev_loop(self) -> None:
         backoff = 1.0
         while True:
             now = time.time()
+            if now < self.rpc.paused_until:
+                time.sleep(min(5.0, self.rpc.paused_until - now))
+                continue
             target = None
             for t in self.state.watch_list(now):
                 if t.creator and now - t.dev_at > (30 if (t.progress or 0) >= 0.3 else 60) and now - t.created_at > 10:
@@ -469,7 +509,10 @@ class Enricher:
             if target is None:
                 time.sleep(2)
                 continue
-            pct = self._dev_balance_pct(target.creator, target.mint)
+            try:
+                pct = token_balance(self.rpc, target.creator, target.mint) / TOTAL_SUPPLY * 100
+            except RpcError:
+                pct = None
             with self.state.lock:
                 live = self.state.tokens.get(target.mint)
                 if live:
@@ -482,22 +525,28 @@ class Enricher:
                 backoff = 1.0
             time.sleep(max(0.7, backoff))
 
-    @staticmethod
-    def _dev_balance_pct(owner: str, mint: str) -> float | None:
-        import urllib.request
-
-        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "getTokenAccountsByOwner",
-                           "params": [owner, {"mint": mint}, {"encoding": "jsonParsed"}]}).encode()
-        req = urllib.request.Request(RPC_URL, data=body, headers={"Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                data = json.loads(resp.read())
-            accounts = data["result"]["value"]
-            amount = sum(float(a["account"]["data"]["parsed"]["info"]["tokenAmount"]["uiAmount"] or 0)
-                         for a in accounts)
-            return amount / TOTAL_SUPPLY * 100
-        except Exception:
-            return None
+    # -- top-10 holder concentration (needs Helius or another full RPC provider) --
+    def _holders_loop(self) -> None:
+        while True:
+            now = time.time()
+            if now < self.rpc.paused_until:
+                time.sleep(min(5.0, self.rpc.paused_until - now))
+                continue
+            target = next((t for t in self.state.watch_list(now) if holders_due(t, now)), None)
+            if target is None:
+                time.sleep(2)
+                continue
+            exclude = set(target.pair_addresses) | ({target.bonding_curve} if target.bonding_curve else set())
+            try:
+                found = top_holders(self.rpc, target.mint, exclude)
+            except RpcError:
+                found = None
+            with self.state.lock:
+                live = self.state.tokens.get(target.mint)
+                if live:
+                    live.holders_at = time.time()
+                    if found:
+                        live.top10_pct, live.top1_pct = found.top10_pct, found.top1_pct
 
     # -- socials from token metadata --
     def _meta_loop(self) -> None:

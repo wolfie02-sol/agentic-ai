@@ -359,9 +359,9 @@ def alerts_panel(state: PumpState, lines: int) -> Panel:
 
 
 def footer() -> Padding:
-    return Padding(Text(" a-z copy address · A-Z open chart · space pause · q quit  │  bar = curve · ▲▼ = 5m change · "
-                        "top10 = 10 biggest wallets · dev = creator · bundle/snipers = bought at launch by others · "
-                        "◉ live · ★ tracked · not financial advice", style=MUTED), style=f"on {BG}", expand=True)
+    return Padding(Text(" a-z copy address · A-Z open chart · space pause · q quit  │  ◉ live · ★ tracked wallet · "
+                        "bundle/snipers = bought at launch by other wallets · not financial advice",
+                        style=MUTED), style=f"on {BG}", expand=True)
 
 
 ALERT_LINES = 5

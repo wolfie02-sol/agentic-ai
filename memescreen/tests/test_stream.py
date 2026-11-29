@@ -200,3 +200,18 @@ def test_old_migrations_are_not_news():
     s.on_message({"txType": "migrate", "mint": "anon", "pool": "pump-amm"}, now=NOW)
     s.tokens["anon"].symbol = "ANON"
     assert s.recent_alerts(1)[0].symbol == "ANON"
+
+
+def test_mayhem_tokens_have_unknown_progress():
+    from memescreen.market import token_from_pair
+
+    s = PumpState()
+    s.on_message({"txType": "create", "mint": b58encode(MINT), "pool": "pump", "is_mayhem_mode": True,
+                  "vTokensInBondingCurve": 1.0e9, "traderPublicKey": b58encode(CREATOR)}, now=NOW)
+    t = s.tokens[b58encode(MINT)]
+    assert t.mayhem and t.progress is None
+    pair = {"chainId": "solana", "dexId": "pumpfun", "priceNative": "1e-7", "baseToken": {"address": b58encode(MINT)},
+            "quoteToken": {"address": "So11111111111111111111111111111111111111112"}}
+    s.apply_market(b58encode(MINT), token_from_pair(pair, NOW * 1000), NOW + 30)
+    s.on_trade(decode_event(trade_bytes(real_tokens=100_000_000)), NOW + 31)
+    assert t.progress is None and s.live_targets(3) == []

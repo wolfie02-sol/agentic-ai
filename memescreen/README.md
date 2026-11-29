@@ -98,7 +98,8 @@ Each card shows:
   10–60 seconds depending on how active a token is. Brand-new tokens show
   "no market data yet" for their first minute or so, until DexScreener lists them.
 - **Curve progress:** calculated from the token's price (pump.fun's curve formula is public).
-  Tokens priced against something other than SOL show `curve ?`.
+  Tokens priced against something other than SOL, and Mayhem-mode tokens (pump.fun's AI-agent mode,
+  2B supply, different curve settings), show `curve ?` and stay out of Final Stretch.
 - **Dev holdings:** the creator's wallet balance. "dev sold" means it now holds less than half of
   what they bought at launch. They may have moved tokens to another wallet rather than selling.
 - **Socials:** the token's metadata file (usually on IPFS).

@@ -250,7 +250,9 @@ class PumpState:
         try:
             t.dev_buy_pct = float(msg.get("initialBuy") or 0) / TOTAL_SUPPLY * 100
             t.mcap_sol = float(msg.get("marketCapSol") or 0)
-            if msg.get("vTokensInBondingCurve") is not None:
+            # Mayhem-mode tokens (pump.fun's AI-agent mode, 2B supply) use different curve
+            # settings, so the standard progress formula would be wrong for them.
+            if msg.get("vTokensInBondingCurve") is not None and not t.mayhem:
                 t.progress = progress_from_vtokens(float(msg["vTokensInBondingCurve"]))
         except (TypeError, ValueError):
             pass
@@ -306,7 +308,8 @@ class PumpState:
             if ev.v_sol > 0 and ev.v_tokens > 0:
                 t.mcap_sol = ev.v_sol / ev.v_tokens * TOTAL_SUPPLY
             before = t.progress
-            t.progress = max(0.0, min(1.0, 1 - ev.real_tokens / TOKENS_FOR_SALE))
+            if not t.mayhem:
+                t.progress = max(0.0, min(1.0, 1 - ev.real_tokens / TOKENS_FOR_SALE))
             if t.trades is None:
                 t.trades = deque(maxlen=3000)
             t.trades.append((now, ev.is_buy, ev.sol, ev.tokens, ev.user, t.mcap_sol))
@@ -374,7 +377,9 @@ class PumpState:
                 t.symbol = t.symbol if t.symbol not in ("", "?") else tok.symbol
                 t.name = t.name or tok.name
             if tok.dex == "pumpfun":
-                if tok.quote_address == WSOL and tok.price_native > 0:
+                if t.mayhem:
+                    t.progress = None  # different curve settings: our formula doesn't apply
+                elif tok.quote_address == WSOL and tok.price_native > 0:
                     t.progress = progress_from_price(tok.price_native)
                     t.mcap_sol = tok.price_native * TOTAL_SUPPLY
                 elif tok.quote_address and tok.quote_address != WSOL:

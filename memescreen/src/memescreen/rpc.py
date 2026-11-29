@@ -23,6 +23,7 @@ from typing import Callable
 from .http import USER_AGENT
 
 PUBLIC_RPC = "https://api.mainnet-beta.solana.com"
+DAS_METHODS = {"getTokenAccounts", "getAsset", "getAssetBatch", "getAssetsByOwner", "searchAssets"}  # 10 credits each
 SYSTEM_PROGRAM = "11111111111111111111111111111111"
 HELIUS_RPC = "https://mainnet.helius-rpc.com/?api-key={key}"
 
@@ -77,6 +78,7 @@ class Rpc:
         self._backoff = 0.0
         self.paused_until = 0.0
         self.calls = 0
+        self.credits = 0  # Helius bills most calls at 1 credit and DAS calls at 10
         self.errors = 0
 
     @classmethod
@@ -103,7 +105,7 @@ class Rpc:
         from .stream import ws_url_for
         return ws_url_for(self._url)
 
-    def call(self, method: str, params: list, timeout: float = 15):
+    def call(self, method: str, params: list | dict, timeout: float = 15):
         with self._lock:
             now = time.time()
             if now < self.paused_until:
@@ -113,6 +115,7 @@ class Rpc:
                 time.sleep(wait)
             self._last = time.time()
             self.calls += 1
+            self.credits += 10 if method in DAS_METHODS else 1
         body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
         try:
             data = self._transport(self._url, body, timeout)
@@ -264,3 +267,25 @@ def launch_forensics(rpc: Rpc, mint: str, supply: float = 1e9, max_pages: int = 
     return Forensics(bundle_pct=sum(bundle.values()) / supply * 100, bundle_wallets=len(bundle),
                      sniper_pct=sum(snipe.values()) / supply * 100, sniper_wallets=len(snipe),
                      launch_slot=launch_slot, creator=creator)
+
+
+def holder_count(rpc: Rpc, mint: str, max_pages: int = 2) -> tuple[int, bool]:
+    """Wallets holding the token (program accounts like the curve or pools not counted).
+    Uses Helius's DAS getTokenAccounts: 10 credits per page of 1,000 accounts.
+    Returns (count, capped): capped means there are more than max_pages pages."""
+    owners: set[str] = set()
+    for page in range(1, max_pages + 1):
+        result = rpc.call("getTokenAccounts", {"mint": mint, "limit": 1000, "page": page,
+                                               "options": {"showZeroBalance": False}})
+        accounts = (result or {}).get("token_accounts") or []
+        for a in accounts:
+            owner = a.get("owner")
+            try:
+                held = int(a.get("amount") or 0) > 0
+            except (TypeError, ValueError):
+                held = False
+            if held and owner and owner not in owners and is_on_curve(owner):
+                owners.add(owner)
+        if len(accounts) < 1000:
+            return len(owners), False
+    return len(owners), True

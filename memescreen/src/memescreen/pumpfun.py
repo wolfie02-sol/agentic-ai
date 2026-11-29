@@ -26,7 +26,7 @@ from datetime import datetime
 from . import market, safety
 from .http import FetchError, get_json
 from .market import Token
-from .rpc import Rpc, RpcError, launch_forensics, token_balance, top_holders
+from .rpc import Rpc, RpcError, holder_count, launch_forensics, token_balance, top_holders
 from .safety import DANGER, WARN, Safety
 
 # --- pump.fun bonding curve -------------------------------------------------
@@ -112,6 +112,23 @@ class PumpToken:
     dev_launches: int = 0  # tokens this creator launched (this one included)
     dev_migrated: int = 0  # how many of their earlier tokens migrated
     tracked: dict = field(default_factory=dict)  # tracked wallet name -> net SOL in (+) / out (-)
+    # for the web dashboard
+    image: str = ""  # logo URL from the token's metadata (or DexScreener)
+    hist: deque | None = None  # (time, market cap USD) points for the small chart
+    holders: int | None = None  # wallets holding the token (program accounts excluded)
+    holders_capped: bool = False  # more holders than we paged through
+    holders_count_at: float = 0.0
+
+    def add_point(self, now: float, mcap_usd: float | None) -> None:
+        """Record a market cap point for the chart (at most one every 2 seconds)."""
+        if not mcap_usd:
+            return
+        if self.hist is None:
+            self.hist = deque(maxlen=240)
+        if self.hist and now - self.hist[-1][0] < 2:
+            self.hist[-1] = (self.hist[-1][0], mcap_usd)
+        else:
+            self.hist.append((now, mcap_usd))
 
     @property
     def migrated(self) -> bool:
@@ -204,6 +221,7 @@ class PumpState:
         self.bells = 0  # count of alerts that asked for a sound
         self.creator_launches: dict[str, list[str]] = {}
         self.creator_migrated: dict[str, int] = {}
+        self.requested: set[str] = set()  # tokens someone opened: refresh their holder count first
 
     def _alert(self, t: "PumpToken", text: str, level: str = "info", bell: bool = False) -> None:
         """Record an alert. Call with the lock held."""
@@ -307,6 +325,8 @@ class PumpState:
             t.last_trade_at = t.last_active_at = now
             if ev.v_sol > 0 and ev.v_tokens > 0:
                 t.mcap_sol = ev.v_sol / ev.v_tokens * TOTAL_SUPPLY
+                if self.sol_usd:
+                    t.add_point(now, t.mcap_sol * self.sol_usd)
             before = t.progress
             if not t.mayhem:
                 t.progress = max(0.0, min(1.0, 1 - ev.real_tokens / TOKENS_FOR_SALE))
@@ -364,6 +384,9 @@ class PumpState:
                 return
             t.market = tok
             t.market_at = now
+            if tok.image_url and not t.image:
+                t.image = tok.image_url
+            t.add_point(now, tok.market_cap or tok.fdv)
             if tok.pair_address:
                 t.pair_addresses.add(tok.pair_address)
                 if tok.dex == "pumpfun" and not t.bonding_curve:
@@ -468,6 +491,8 @@ class PumpState:
                 c = copy.copy(t)
                 if t.trades is not None:
                     c.trades = deque(t.trades)
+                if t.hist is not None:
+                    c.hist = deque(t.hist)
                 c.tracked = dict(t.tracked)
                 c.pair_addresses = set(t.pair_addresses)
                 out.append(c)
@@ -571,6 +596,19 @@ def pick_pairs(pairs: list[dict]) -> dict[str, dict]:
     return out
 
 
+def holder_count_due(t: PumpToken, now: float, requested: bool = False) -> bool:
+    """Holder counts cost 10 Helius credits per lookup, so only for tokens with traction,
+    every 5 minutes near or after migration and every 10 otherwise (sooner if opened)."""
+    if requested:
+        return now - t.holders_count_at > 60
+    if now - t.created_at < 30:
+        return False
+    hot = t.migrated or (t.progress or 0) >= 0.3
+    if now - t.holders_count_at < (300 if hot else 600):
+        return False
+    return t.migrated or has_traction(t)
+
+
 def holders_due(t: PumpToken, now: float) -> bool:
     """Whether to look up this token's biggest holders now. Only tokens with some
     traction: most launches never trade, and each lookup costs three RPC calls."""
@@ -626,6 +664,7 @@ class Enricher:
             self.threads.append(threading.Thread(target=self._dev_loop, daemon=True, name="pump-dev"))
         if state.holders_enabled:
             self.threads.append(threading.Thread(target=self._holders_loop, daemon=True, name="pump-holders"))
+            self.threads.append(threading.Thread(target=self._holder_count_loop, daemon=True, name="pump-count"))
         # Reading old transactions also needs more than the public RPC allows.
         if forensics and not self.rpc.is_public:
             self.threads.append(threading.Thread(target=self._forensics_loop, daemon=True, name="pump-forensics"))
@@ -738,6 +777,33 @@ class Enricher:
                     if found:
                         live.top10_pct, live.top1_pct = found.top10_pct, found.top1_pct
 
+    # -- holder counts (Helius DAS; needs Helius) --
+    def _holder_count_loop(self) -> None:
+        while True:
+            now = time.time()
+            if now < self.rpc.paused_until:
+                time.sleep(min(5.0, self.rpc.paused_until - now))
+                continue
+            with self.state.lock:
+                asked = [self.state.tokens[m] for m in list(self.state.requested) if m in self.state.tokens]
+                self.state.requested.clear()
+            target = next((t for t in asked if holder_count_due(t, now, requested=True)), None)
+            if target is None:
+                target = next((t for t in self.state.watch_list(now) if holder_count_due(t, now)), None)
+            if target is None:
+                time.sleep(2)
+                continue
+            try:
+                found = holder_count(self.rpc, target.mint)
+            except RpcError:
+                found = None
+            with self.state.lock:
+                live = self.state.tokens.get(target.mint)
+                if live:
+                    live.holders_count_at = time.time()
+                    if found:
+                        live.holders, live.holders_capped = found
+
     # -- launch forensics: bundles and snipers (needs Helius or another full RPC provider) --
     def _forensics_loop(self) -> None:
         while True:
@@ -777,11 +843,13 @@ class Enricher:
                 time.sleep(2)
                 continue
             found = None
+            image = ""
             for url in metadata_urls(target.uri):
                 try:
                     meta = get_json(url, timeout=5, retries=0)
                     if isinstance(meta, dict):
                         found = socials_from_metadata(meta)
+                        image = meta.get("image") if isinstance(meta.get("image"), str) else ""
                         break
                 except FetchError:
                     continue
@@ -792,6 +860,8 @@ class Enricher:
                     live.meta_at = time.time()
                     if found is not None:
                         live.socials = found
+                    if image.startswith(("https://", "http://", "ipfs://")):
+                        live.image = image
             time.sleep(0.5)
 
     # -- startup seed from GeckoTerminal (best effort; rate-limited) --

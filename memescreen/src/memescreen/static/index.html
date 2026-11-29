@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memescreen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172036'/%3E%3Cpath d='M6 21l6-7 5 4 9-10' fill='none' stroke='%232dd4a3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22l6.5-7.5 5 4L27 7" /></svg><span>memescreen</span></div>
+  <label class="search"><span class="sr">Search tokens</span><input id="search" type="search" placeholder="Search name, symbol or address" autocomplete="off"></label>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="controls">
+    <button class="ctl" id="filtersBtn" aria-expanded="false" aria-controls="filters">Filters<span class="count" id="filterCount" hidden></span></button>
+    <button class="ctl" id="pauseBtn" aria-pressed="false" title="Pause the screen (space)">Pause</button>
+    <button class="ctl" id="soundBtn" aria-pressed="false" title="Play a sound on important alerts">Sound off</button>
+  </div>
+</header>
+
+<form class="filters" id="filters" hidden>
+  <label>Hide if dev holds over <span class="field"><input type="number" id="fMaxDev" min="0" max="100" step="1" placeholder="any"> %</span></label>
+  <label>Market cap at least <span class="field">$ <input type="number" id="fMinMcap" min="0" step="1000" placeholder="any"></span></label>
+  <label>Holders at least <span class="field"><input type="number" id="fMinHolders" min="0" step="10" placeholder="any"></span></label>
+  <label class="check"><input type="checkbox" id="fHideDanger"> Hide tokens with red flags</label>
+  <label class="check"><input type="checkbox" id="fSocials"> Only tokens with socials</label>
+  <label class="check"><input type="checkbox" id="fTweet"> Only tokens with a linked tweet</label>
+  <button type="button" class="ctl" id="fReset">Clear filters</button>
+</form>
+
+<nav class="tabs" aria-label="Columns">
+  <button data-tab="new" aria-pressed="true">New</button>
+  <button data-tab="stretch" aria-pressed="false">Final Stretch</button>
+  <button data-tab="migrated" aria-pressed="false">Migrated</button>
+  <button data-tab="alerts" aria-pressed="false">Alerts</button>
+</nav>
+
+<main class="board" id="board" data-tab="new">
+  <section class="col" data-col="new" aria-labelledby="h-new">
+    <h2 id="h-new">New pairs <span class="n" id="n-new">0</span></h2>
+    <div class="list" id="list-new"><p class="empty">Waiting for the next launch. pump.fun sees several a minute.</p></div>
+  </section>
+  <section class="col" data-col="stretch" aria-labelledby="h-stretch">
+    <h2 id="h-stretch">Final stretch <span class="n" id="n-stretch">0</span></h2>
+    <div class="list" id="list-stretch"><p class="empty">No tokens near migration right now. They show up here as they climb the curve.</p></div>
+  </section>
+  <section class="col" data-col="migrated" aria-labelledby="h-migrated">
+    <h2 id="h-migrated">Migrated <span class="n" id="n-migrated">0</span></h2>
+    <div class="list" id="list-migrated"><p class="empty">No migrations yet. Several happen every hour.</p></div>
+  </section>
+  <aside class="col alerts" data-col="alerts" aria-labelledby="h-alerts">
+    <h2 id="h-alerts">Alerts</h2>
+    <ol class="alert-list" id="alerts"><li class="empty">Tracked-wallet trades, dev sells, curve completions and migrations show up here.</li></ol>
+  </aside>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="d-symbol" tabindex="-1">
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="banner" id="banner" role="status" hidden>Connecting to memescreen…</div>
+
+<template id="cardTpl">
+  <article class="card" tabindex="0">
+    <div class="logo"><img alt="" decoding="async" hidden><span class="initials"></span></div>
+    <div class="main">
+      <div class="row head"><span class="sym"></span><span class="nm"></span><span class="badge"></span><span class="age"></span></div>
+      <div class="row stats">
+        <span class="stat"><em>MC</em><b class="mc"></b></span>
+        <span class="stat"><em>Vol</em><b class="vol"></b></span>
+        <span class="stat holders" title="Wallets holding it"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6"/><path d="M1.5 13.5c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4"/><path d="M10.5 3.2a2.4 2.4 0 010 4.4M12.2 9.8c1.2.6 2 1.8 2.3 3.7"/></svg><b class="hold"></b></span>
+        <span class="stat"><em>TX</em><b class="tx"></b></span>
+      </div>
+      <div class="row curve"><span class="track"><i></i></span><span class="pct"></span><span class="vel"></span></div>
+      <div class="row risk"></div>
+      <div class="row tweet" hidden><img class="avatar" alt="" hidden><span class="who"></span><span class="said"></span></div>
+    </div>
+    <div class="side">
+      <svg class="spark" viewBox="0 0 92 34" preserveAspectRatio="none" aria-hidden="true"><path class="area"/><path class="line"/></svg>
+      <div class="flow" title="Buys and sells"><i class="b"></i><i class="s"></i></div>
+      <div class="acts"></div>
+    </div>
+  </article>
+</template>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -21,7 +21,10 @@ pip install -e ".[dev]"
 ## Use
 
 ```bash
-# Live pump.fun dashboard: New Pairs | Final Stretch | Migrated
+# Live pump.fun dashboard in your browser: logos, charts, holders, linked tweets
+memescreen web
+
+# The same dashboard in the terminal
 memescreen pulse
 memescreen pulse --stretch 70 --max-dev 10 --hide-no-socials
 
@@ -40,6 +43,35 @@ memescreen watch --chains solana base --max-age 24
 # Everything about one token, including every safety flag
 memescreen check solana DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
 ```
+
+## The browser dashboard (`web`)
+
+`memescreen web` starts the live engine and opens `http://127.0.0.1:8787` in your
+browser. It only listens on your own computer. Use `--port` to pick another port
+and `--no-open` to skip opening the browser; it takes the same data options as
+`pulse` below (`--live`, `--wallets`, `--stretch`…).
+
+Each card shows the token's logo, market cap, volume (last 5 minutes when known,
+otherwise the last hour), holder count, trades, a small market cap chart, the
+buy/sell split, curve progress, the 5-minute change, and risk gauges (top 10,
+dev, bundle, snipers, tracked wallets). The coloured strip on a card's left edge
+is its risk grade: green no flags found, amber warnings, red red flags, grey not
+checked yet. If the token links a tweet, the card shows who posted it and what
+they said.
+
+Click a card for the details: a bigger chart, every risk check explained, the
+linked tweet in full (with the account's followers and age, likes, reposts and
+images) or the linked X account, the latest live trades, and links to pump.fun,
+DexScreener, Solscan and the creator's wallet. Tweets come from the free
+[FxTwitter](https://github.com/FxEmbed/FxEmbed) API, no X account or key needed.
+
+Filters (dev share, market cap, holders, red flags, socials, linked tweet) are
+remembered in your browser. Space pauses the screen, `/` jumps to search, and
+Sound plays a beep for tracked-wallet trades, dev sells and curve completions.
+
+Holder counts use Helius's token-account lookup, which costs 10 credits per
+1,000 holders, so they're refreshed every 5–10 minutes for tokens with traction,
+and straight away when you open a token.
 
 ## The pump.fun dashboard (`pulse`)
 

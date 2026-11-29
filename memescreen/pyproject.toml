@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "A free memecoin screener: momentum from DexScreener, scam flags from RugCheck and GoPlus."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["rich>=13", "websockets>=13"]
+dependencies = ["rich>=13", "websockets>=13", "aiohttp>=3.9"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
@@ -18,6 +18,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+memescreen = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

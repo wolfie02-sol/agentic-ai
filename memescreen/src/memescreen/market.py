@@ -56,6 +56,7 @@ class Token:
     pair_created_ms: float | None = None
     quote_address: str = ""
     pair_address: str = ""
+    image_url: str = ""
 
     @property
     def key(self) -> tuple[str, str]:
@@ -115,6 +116,7 @@ def token_from_pair(pair: dict, now_ms: float | None = None) -> Token:
         pair_created_ms=float(created) if created else None,
         quote_address=(pair.get("quoteToken") or {}).get("address", ""),
         pair_address=pair.get("pairAddress", ""),
+        image_url=info.get("imageUrl", "") or "",
     )
 
 

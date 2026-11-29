@@ -183,3 +183,20 @@ def test_stream_cost_estimate():
     s.stream_started = NOW - 3600
     s.stream_bytes = 100_000_000  # 100 MB in an hour
     assert abs(s.stream_credits_per_hour(NOW) - 2000) < 1e-6
+
+
+def test_old_migrations_are_not_news():
+    from memescreen.market import token_from_pair
+
+    s = PumpState()
+    s.tokens["old"] = PumpToken(mint="old", symbol="OLD", created_at=NOW - 90_000)
+    pair = {"chainId": "solana", "dexId": "pumpswap", "pairAddress": "Pool", "liquidity": {"usd": 5000},
+            "baseToken": {"address": "old", "symbol": "OLD"}, "quoteToken": {"address": "x"},
+            "pairCreatedAt": (NOW - 7200) * 1000}
+    s.apply_market("old", token_from_pair(pair, NOW * 1000), NOW)
+    t = s.tokens["old"]
+    assert t.migrated and t.migrated_at == NOW - 7200 and not s.alerts and s.migrations_seen == 0
+    # A nameless token's alert picks up its name once DexScreener supplies it.
+    s.on_message({"txType": "migrate", "mint": "anon", "pool": "pump-amm"}, now=NOW)
+    s.tokens["anon"].symbol = "ANON"
+    assert s.recent_alerts(1)[0].symbol == "ANON"

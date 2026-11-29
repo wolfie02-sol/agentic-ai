@@ -2,7 +2,9 @@
 
 A free memecoin screener for the terminal. It watches pump.fun launches live,
 tracks tokens up the bonding curve to migration, ranks promoted tokens on
-other chains by activity, and flags common scams. No API keys and no paid data.
+other chains by activity, and flags common scams. It works with no keys at all;
+a free Helius key adds holder concentration, bundle and sniper detection, live
+trades and wallet tracking.
 
 > **Not financial advice.** Most memecoins lose most of their value, and
 > scanners miss many scams. Activity and momentum say nothing about where the
@@ -50,13 +52,30 @@ of market cap) the token **migrates** to a normal trading pool.
 | **New Pairs** | launches seen live, newest first |
 | **Final Stretch** | tokens past `--stretch` % of the curve (default 50) that traded in the last hour |
 | **Migrated** | tokens that finished the curve, newest first |
+| **Alerts** (bottom) | tracked-wallet trades, dev sells, whale buys, Final Stretch entries, curve completes, migrations |
 
-Each card shows market cap (MC), volume (V, last hour; 24h once migrated),
-liquidity (L, after migration), trades in the last hour (TX), a buys-vs-sells
-bar, curve progress, how much of the supply the creator holds (dev), and
-links found in the token's metadata (X, TG = Telegram, W = website).
+Each card shows:
+- **Row 1:** safety mark, symbol, name, age (or time since migration), socials (X, TG = Telegram, W = website).
+  `◉` means the token is being followed live, trade by trade.
+- **Row 2:** market cap (MC), volume (V), trades (TX), and a buys-vs-sells bar.
+  Live tokens show the last 5 minutes, including distinct wallets trading (W). Others show the last hour.
+- **Row 3:** curve progress, 5-minute market cap change (▲▼), top-10 holders' share, and the creator's share (dev).
+- **Row 4:** launch forensics, tracked wallets in the token (★ name and net SOL), and the creator's record this session:
+  - **bundle:** supply bought in the launch block by other wallets;
+  - **snipers:** supply bought in the next few blocks by other wallets;
+  - **dev#3:** their third launch while you watched;
+  - **dev mig 1:** one of their earlier tokens migrated.
 
-Options:
+### Hotkeys
+
+| Key | Action |
+| --- | --- |
+| `a`–`z` | copy that card's contract address (the letter is shown on the card) |
+| `A`–`Z` (Shift) | open that card's chart: pump.fun on the curve, DexScreener after migration |
+| `space` | pause the screen so the letters stay put while you choose; again to resume |
+| `q` | quit |
+
+### Options
 
 | Option | Meaning |
 | --- | --- |
@@ -64,50 +83,67 @@ Options:
 | `--max-dev 10` | hide tokens whose creator bought or holds more than 10% of supply |
 | `--min-mcap 5000` | hide un-migrated tokens below this market cap (USD) |
 | `--hide-no-socials` | hide tokens with no X, Telegram or website |
+| `--live 3` | how many Final Stretch tokens to follow trade by trade (0 = off; needs Helius) |
+| `--wallets FILE` | wallets to track (default: `wallets.txt` if present; needs Helius) |
+| `--whale 5` | alert on single buys of at least this many SOL on live tokens |
+| `--bell` | beep on important alerts (tracked wallets, dev sells, curve completes) |
 | `--keep-hours 3` | forget tokens that have been quiet this long |
 | `--rpc-url URL` | Solana RPC to use (default: Helius if `HELIUS_API_KEY` is set, else public) |
-| `--no-seed` / `--no-dev-check` / `--no-holders` / `--no-socials` | turn off a data source (see below) |
+| `--no-seed` / `--no-dev-check` / `--no-holders` / `--no-forensics` / `--no-socials` | turn off a data source |
 
-**Where the data comes from (all free):**
+### Free without any key
+
 - **Launches and migrations:** the [PumpPortal](https://pumpportal.fun) websocket, the moment they happen.
-  Following each token's individual trades needs a paid PumpPortal key, so instead…
-- **Market cap, trades, volume, price:** [DexScreener](https://docs.dexscreener.com/api/reference),
-  refreshed every 10–60 seconds depending on how active a token is. Brand-new tokens show
-  "waiting for trades…" for the first ~15 seconds until DexScreener lists them.
-- **Curve progress:** calculated from the token's price in SOL (pump.fun's curve formula is public).
+- **Market data:** [DexScreener](https://docs.dexscreener.com/api/reference), refreshed every
+  10–60 seconds depending on how active a token is. Brand-new tokens show
+  "no market data yet" for their first minute or so, until DexScreener lists them.
+- **Curve progress:** calculated from the token's price (pump.fun's curve formula is public).
   Tokens priced against something other than SOL show `curve ?`.
-- **Dev holdings:** the creator's wallet balance, from the Solana network (Helius if configured).
-  "dev sold" means the creator's wallet now holds less than half of what they bought.
-  They may have moved tokens to another wallet rather than selling.
+- **Dev holdings:** the creator's wallet balance. "dev sold" means it now holds less than half of
+  what they bought at launch. They may have moved tokens to another wallet rather than selling.
 - **Socials:** the token's metadata file (usually on IPFS).
 - **Startup list:** [GeckoTerminal](https://www.geckoterminal.com) fills Final Stretch and Migrated
-  when you start, so they aren't empty. Its free API is rate-limited; if it refuses, those columns
-  fill up as tokens progress and migrate (several migrations happen per hour).
+  when you start. Its free API is rate-limited; if it refuses, those columns fill up as tokens progress.
 - **Safety after migration:** [RugCheck](https://rugcheck.xyz).
 
-**Top-10 holders (needs a free Helius key):** the share of the supply held by
-the 10 biggest wallets. The bonding curve, trading pools and other
-program-controlled accounts (like pump.fun's Mayhem vault) are left out, since
-they aren't people. Traders commonly treat 30%+ as a warning; the dashboard flags
-30%+ ▲ and 50%+ ✖. To turn it on:
+### With a free Helius key
 
-1. Create a free account at [helius.dev](https://www.helius.dev) and copy your API key from the dashboard.
-2. Set it before starting the dashboard (never put it in a file you commit):
+[Helius](https://www.helius.dev) is a Solana data provider with a free plan.
+Create an account, copy your API key from their dashboard, and set it before
+starting the dashboard (never put it in a file you commit):
 
 ```bash
 export HELIUS_API_KEY=your-key-here
 ```
 
-On Windows PowerShell: `$env:HELIUS_API_KEY="your-key-here"`. Any other Solana
-RPC provider works too, with `--rpc-url` or `SOLANA_RPC_URL`. Each holder check
-costs 3 RPC calls, and only tokens with some traction are checked; the header
-shows how many calls the dashboard has made so far.
+On Windows PowerShell: `$env:HELIUS_API_KEY="your-key-here"`. That unlocks:
 
-**Flags:** ✖ danger if the creator bought or holds 25%+ of the supply, ▲ warning
-from 10%, or if the creator sold. After migration, RugCheck's findings count
-too. pump.fun's own contract rules out the classic contract scams (minting more
-tokens, freezing wallets, sell taxes) while a token is on the curve. The usual
-risk is the creator or early buyers dumping on everyone else.
+- **Top-10 holders:** the share of supply held by the 10 biggest wallets. The bonding curve, pools
+  and other program-controlled accounts (like pump.fun's Mayhem vault) are left out, since they
+  aren't people. Flags at 30%+ ▲ and 50%+ ✖. Costs 3 calls per check, only for tokens with traction.
+- **Launch forensics:** rebuilds each token's launch from its transaction history to find
+  **bundles** (other wallets buying in the same block as the launch, usually the creator's own wallets)
+  and **snipers** (other wallets buying in the next ~second). Flags bundles at 10%+ ▲ / 20%+ ✖ and
+  snipers at 20%+ ▲ / 35%+ ✖. Costs about 5–25 calls, once per token with traction.
+- **Live trades (`--live`):** the tokens closest to migrating are followed trade by trade, about
+  one second behind the chain, instead of waiting for DexScreener. Market cap, curve progress,
+  5-minute volume and buyers update instantly, and the moment a creator sells you get an alert.
+- **Tracked wallets (`--wallets`):** list wallets you want to follow (KOLs, smart money, your own)
+  in `wallets.txt`, one per line as `address name`. Whenever one of them buys or sells a pump.fun
+  token you get an alert, and the token gets a ★ with their net SOL in it.
+
+**What it costs:** Helius bills plain calls at 1 credit and streamed data at about 20 credits per
+MB. The header shows both the calls made and the stream's estimated credits per hour. Following
+3 busy tokens has been measured at about 1,800 credits/hour; tracked wallets cost very little.
+Streaming everything pump.fun does would be about 46,000 credits/hour (mostly failed bot
+transactions), which is why only a few tokens are followed live. Check your plan's monthly
+allowance in the Helius dashboard.
+
+**Flags:** ✖ danger if the creator bought or holds 25%+ of the supply, ▲ warning from 10%, if the
+creator sold, or if they launched 3+ tokens while you watched. After migration, RugCheck's findings
+count too. pump.fun's own contract rules out the classic contract scams (minting more tokens,
+freezing wallets, sell taxes) while a token is on the curve; the usual risk is the creator or early
+buyers dumping on everyone else, which is what these flags look for.
 
 ## The trending dashboard and scans (`trending`, `scan`, `watch`)
 

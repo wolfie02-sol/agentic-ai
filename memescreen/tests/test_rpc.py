@@ -9,7 +9,9 @@ from memescreen.pumpfun import PumpState, holders_due
 from memescreen.rpc import HELIUS_RPC, PUBLIC_RPC, Rpc, RpcError, token_balance, top_holders
 
 SECRET = "00000000-test-key-0000-000000000000"
-CURVE, DEV, POOL = "CurveAcct111", "DevWallet111", "PoolAcct111"
+OTHER = "9LPqP4ZxcvvBYNMkNTPMPKTcvWn7oM7maMYTant7DFLN"
+MAYHEM_PDA = "89Fx1cA7VxFtBaDrRZar5tapKYzwruWgos1shRNDXaib"  # off-curve, even if system-owned
+CURVE, DEV, POOL = "A4HBTCv9PDVm7LRaV2h2ZPNZnAiZtqRTYEbXBp3JQ6wL", "TWffuR5UvPoVBFypsWJAr4KybNRfutTVNfrB96r28bk", "SDbHMXc8RcTaECfLR6LVGd6cXC6UPL9feed2KkWDJKt"
 
 
 def fake(replies):
@@ -49,10 +51,9 @@ def test_top_holders_excludes_curve_and_merges_wallets():
         ]}},
         "getMultipleAccounts": [
             {"result": {"value": [MINT_INFO, parsed_owner(CURVE), parsed_owner(DEV), parsed_owner(DEV),
-                                  parsed_owner("Other"), parsed_owner("MayhemPda")]}},
-            # owners sorted: DevWallet111, MayhemPda, Other -> system wallet, program PDA, unfunded wallet
-            {"result": {"value": [{"owner": "11111111111111111111111111111111"},
-                                  {"owner": "MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e"}, None]}},
+                                  parsed_owner(OTHER), parsed_owner(MAYHEM_PDA)]}},
+            # owners left after the curve check, sorted: OTHER (unfunded wallet), DEV (system wallet)
+            {"result": {"value": [None, {"owner": "11111111111111111111111111111111"}]}},
         ],
     })
     h = top_holders(Rpc("https://rpc.example", transport=transport, min_interval=0), "Mint", {CURVE, POOL})
@@ -129,3 +130,13 @@ def test_top10_flags():
     assert t.grade() == "warn"
     t.top10_pct = 99.6
     assert t.grade() == "danger" and "Top 10 wallets hold 100%" in t.flags()[0][1]
+
+
+def test_on_curve_tells_wallets_from_pdas():
+    from memescreen.rpc import is_on_curve
+
+    assert is_on_curve("TWffuR5UvPoVBFypsWJAr4KybNRfutTVNfrB96r28bk")  # a creator's wallet
+    assert is_on_curve("9LPqP4ZxcvvBYNMkNTPMPKTcvWn7oM7maMYTant7DFLN")  # a holder's wallet
+    assert not is_on_curve("A4HBTCv9PDVm7LRaV2h2ZPNZnAiZtqRTYEbXBp3JQ6wL")  # bonding curve PDA
+    assert not is_on_curve("SDbHMXc8RcTaECfLR6LVGd6cXC6UPL9feed2KkWDJKt")  # PumpSwap pool PDA
+    assert not is_on_curve("short") and not is_on_curve("0OIl")  # wrong length / not base58

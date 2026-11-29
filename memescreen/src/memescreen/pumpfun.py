@@ -276,14 +276,17 @@ class PumpState:
             t = self.tokens[mint] = PumpToken(mint=mint, created_at=now, last_active_at=now)
         self._mark_migrated(t, now)
 
-    def _mark_migrated(self, t: PumpToken, now: float, pool: str = "") -> None:
+    def _mark_migrated(self, t: PumpToken, now: float, pool: str = "", when: float | None = None) -> None:
+        """`when`: the migration time if it's known to be earlier than now (an old pool)."""
         if pool:
             t.pair_addresses.add(pool)
         if t.migrated:
             return  # duplicate event (PumpPortal and the live stream both report it)
-        t.migrated_at = now
+        t.migrated_at = when or now
         t.progress = 1.0
         t.market_at = 0.0  # refresh soon: it now trades on an AMM
+        if now - t.migrated_at > 600:
+            return  # an old migration we only just noticed: not news
         self.migrations_seen += 1
         if t.creator:
             self.creator_migrated[t.creator] = self.creator_migrated.get(t.creator, 0) + 1
@@ -378,9 +381,7 @@ class PumpState:
                     t.progress = None  # curve priced in another token: our math doesn't apply
             elif tok.dex in MIGRATION_DEXES and not t.migrated:
                 # Trading on pump.fun's AMM means it graduated, even if we missed the event.
-                self._mark_migrated(t, now)
-                if tok.pair_created_ms:
-                    t.migrated_at = tok.pair_created_ms / 1000
+                self._mark_migrated(t, now, when=(tok.pair_created_ms / 1000) if tok.pair_created_ms else None)
             if not t.created_at:
                 t.created_at = (tok.pair_created_ms / 1000) if tok.pair_created_ms else now
             self._check_stretch(t, before)
@@ -468,8 +469,15 @@ class PumpState:
             return out
 
     def recent_alerts(self, n: int) -> list[Alert]:
+        """Newest first, with symbols filled in for tokens that got their name after the alert."""
         with self.lock:
-            return list(self.alerts)[:n]
+            out = []
+            for a in list(self.alerts)[:n]:
+                t = self.tokens.get(a.mint)
+                if a.symbol in ("", "?") and t and t.symbol not in ("", "?"):
+                    a = Alert(a.at, a.level, a.mint, t.symbol, a.text)
+                out.append(a)
+            return out
 
 
 # --- live feed ----------------------------------------------------------------

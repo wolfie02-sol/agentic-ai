@@ -31,6 +31,31 @@ class RpcError(Exception):
     pass
 
 
+_P = 2**255 - 19
+_D = (-121665 * pow(121666, _P - 2, _P)) % _P
+
+
+def is_on_curve(address: str) -> bool:
+    """True for addresses that are ed25519 public keys, i.e. wallets someone holds a key for.
+    Program-derived addresses (bonding curves, pools, vaults) are deliberately off the curve."""
+    from .stream import b58decode
+
+    try:
+        raw = b58decode(address)
+    except ValueError:
+        return False
+    if len(raw) != 32:
+        return False
+    y = int.from_bytes(raw, "little") & ((1 << 255) - 1)
+    if y >= _P:
+        return False
+    y2 = y * y % _P
+    x2 = (y2 - 1) * pow((_D * y2 + 1) % _P, _P - 2, _P) % _P
+    if x2 == 0:
+        return not raw[31] >> 7
+    return pow(x2, (_P - 1) // 2, _P) == 1  # a point exists iff x² has a square root
+
+
 def _urllib_transport(url: str, body: bytes, timeout: float) -> dict:
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json",
                                                          "User-Agent": USER_AGENT})
@@ -165,8 +190,9 @@ def top_holders(rpc: Rpc, mint: str, exclude: set[str]) -> Holders:
             continue
         holdings.append((owner or acc.get("address"), float(acc.get("uiAmountString") or acc.get("uiAmount") or 0)))
 
-    # A person's wallet is a plain system account (or has no account data at all);
-    # program-owned owners are contracts and PDAs.
+    # A person's wallet is an on-curve key that's a plain system account (or has no account
+    # at all). Off-curve owners are PDAs (pools, vaults), even when the System Program owns them.
+    holdings = [(o, a) for o, a in holdings if is_on_curve(o)]
     owners = sorted({o for o, _ in holdings})
     kinds = rpc.call("getMultipleAccounts", [owners, {"encoding": "base64", "dataSlice": {"offset": 0, "length": 0}}]) if owners else {}
     programs = {o: (k or {}).get("owner") for o, k in zip(owners, (kinds or {}).get("value") or [])}
@@ -226,7 +252,7 @@ def launch_forensics(rpc: Rpc, mint: str, supply: float = 1e9, max_pages: int = 
     creator = ""
     for s in early:
         tx = rpc.call("getTransaction", [s["signature"], {"encoding": "json", "commitment": "confirmed",
-                                                         "maxSupportedTransactionVersion": 0}])
+                                                         "maxSupportedTransactionVersion": 1}])
         for ev in events_from_logs(((tx or {}).get("meta") or {}).get("logMessages") or []):
             if not isinstance(ev, Trade) or ev.mint != mint:
                 continue

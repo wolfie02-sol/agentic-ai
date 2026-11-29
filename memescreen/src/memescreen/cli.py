@@ -1,8 +1,10 @@
 """memescreen: find active memecoins and flag the obvious scams.
 
+  memescreen pulse                   live pump.fun dashboard (New Pairs / Final Stretch / Migrated)
+  memescreen feed                    pump.fun launches and migrations as plain text lines
+  memescreen trending                live dashboard of promoted tokens on all chains (DexScreener)
   memescreen scan                    one scan, table in the terminal
   memescreen scan --html report.html also write a sortable web page
-  memescreen pulse                   live three-column dashboard (New / Heating Up / Established)
   memescreen watch --interval 120    rescan forever, print tokens that newly pass
   memescreen check solana <address>  full details and safety flags for one token
 """
@@ -79,11 +81,53 @@ def cmd_watch(args) -> int:
             return 0
 
 
-def cmd_pulse(args) -> int:
+def cmd_trending(args) -> int:
     from .pulse import Columns, run
 
     http.QUIET = True
-    return run(lambda publish: run_scan(args, publish), _describe(args), args.interval, Columns(args.new_hours, args.heating_hours))
+    return run(lambda publish: run_scan(args, publish), _describe(args), args.interval,
+               Columns(args.new_hours, args.heating_hours))
+
+
+def cmd_pulse(args) -> int:
+    from .pumpfun import Enricher, PumpFeed, PumpState
+    from .pumpview import PumpView, run
+
+    http.QUIET = True
+    state = PumpState(keep_hours=args.keep_hours)
+    PumpFeed(state).start()
+    Enricher(state, seed=not args.no_seed, holders=not args.no_dev_check, socials=not args.no_socials).start()
+    view = PumpView(stretch=args.stretch / 100, max_dev=args.max_dev, min_mcap=args.min_mcap,
+                    hide_no_socials=args.hide_no_socials)
+    return run(state, view)
+
+
+def cmd_feed(args) -> int:
+    from .pumpfun import TOTAL_SUPPLY, PumpFeed, PumpState
+
+    state = PumpState()
+    print("Listening for pump.fun launches and migrations (Ctrl+C to stop)…", file=sys.stderr)
+
+    def show(msg: dict) -> None:
+        stamp = time.strftime("%H:%M:%S")
+        kind = msg.get("txType")
+        if kind == "create" and msg.get("pool", "pump") == "pump":
+            dev = float(msg.get("initialBuy") or 0) / TOTAL_SUPPLY * 100
+            if args.max_dev is not None and dev > args.max_dev:
+                return
+            print(f"{stamp}  NEW       {str(msg.get('symbol') or '?')[:12]:<13}{str(msg.get('name') or '')[:28]:<29}"
+                  f"dev {dev:5.1f}%   https://pump.fun/coin/{msg.get('mint')}", flush=True)
+        elif kind == "migrate" and msg.get("pool", "pump-amm") == "pump-amm":
+            print(f"{stamp}  MIGRATED  {msg.get('mint')}   https://dexscreener.com/solana/{msg.get('mint')}",
+                  flush=True)
+
+    feed = PumpFeed(state, on_event=show)
+    feed.start()
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        return 0
 
 
 def cmd_check(args) -> int:
@@ -152,12 +196,28 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--interval", type=int, default=120, help="seconds between scans (default 120, min 30)")
     p.set_defaults(func=cmd_watch)
 
-    p = sub.add_parser("pulse", help="live three-column dashboard in the terminal")
+    p = sub.add_parser("pulse", help="live pump.fun dashboard: New Pairs / Final Stretch / Migrated")
+    p.add_argument("--stretch", type=float, default=50,
+                   help="bonding-curve %% at which a token moves to Final Stretch (default 50)")
+    p.add_argument("--max-dev", type=float, help="hide tokens whose creator bought or holds more than this %% of supply")
+    p.add_argument("--min-mcap", type=float, help="hide un-migrated tokens below this market cap in USD")
+    p.add_argument("--hide-no-socials", action="store_true", help="hide tokens with no X/Telegram/website")
+    p.add_argument("--keep-hours", type=float, default=3, help="forget tokens quiet for this long (default 3)")
+    p.add_argument("--no-seed", action="store_true", help="don't load recent tokens from GeckoTerminal at startup")
+    p.add_argument("--no-dev-check", action="store_true", help="don't look up creator wallets on Solana")
+    p.add_argument("--no-socials", action="store_true", help="don't load token metadata for socials")
+    p.set_defaults(func=cmd_pulse)
+
+    p = sub.add_parser("feed", help="print pump.fun launches and migrations as they happen")
+    p.add_argument("--max-dev", type=float, help="skip launches where the creator bought more than this %%")
+    p.set_defaults(func=cmd_feed)
+
+    p = sub.add_parser("trending", help="live dashboard of promoted tokens on all chains (DexScreener)")
     screen_opts(p)
     p.add_argument("--interval", type=int, default=60, help="seconds between refreshes (default 60, min 30)")
     p.add_argument("--new-hours", type=float, default=1.0, help="'New Pairs' column: younger than this (default 1)")
     p.add_argument("--heating-hours", type=float, default=24.0, help="'Heating Up' column: younger than this (default 24)")
-    p.set_defaults(func=cmd_pulse, top=150)
+    p.set_defaults(func=cmd_trending, top=150)
 
     p = sub.add_parser("check", help="details and safety flags for one token")
     p.add_argument("chain", help="e.g. solana, base, bsc, ethereum")

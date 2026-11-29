@@ -49,6 +49,12 @@ class Token:
     socials: list[str] = field(default_factory=list)
     has_website: bool = False
     boosted: bool = False
+    buys_m5: int = 0
+    sells_m5: int = 0
+    volume_m5: float = 0.0
+    price_native: float = 0.0  # price in the quote token (SOL for most pump.fun pairs)
+    pair_created_ms: float | None = None
+    quote_address: str = ""
 
     @property
     def key(self) -> tuple[str, str]:
@@ -101,6 +107,12 @@ def token_from_pair(pair: dict, now_ms: float | None = None) -> Token:
         socials=sorted({s.get("type", "") for s in info.get("socials") or [] if s.get("type")}),
         has_website=bool(info.get("websites")),
         boosted=bool((pair.get("boosts") or {}).get("active")),
+        buys_m5=int(_num(pair, "txns", "m5", "buys")),
+        sells_m5=int(_num(pair, "txns", "m5", "sells")),
+        volume_m5=_num(pair, "volume", "m5"),
+        price_native=_num(pair, "priceNative"),
+        pair_created_ms=float(created) if created else None,
+        quote_address=(pair.get("quoteToken") or {}).get("address", ""),
     )
 
 

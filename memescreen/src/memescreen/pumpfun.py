@@ -1,0 +1,570 @@
+"""Live pump.fun data, from free sources only.
+
+- PumpPortal websocket: new launches and migrations, the moment they happen.
+  (Following each token's individual trades needs a paid PumpPortal key, so
+  we don't; market numbers come from DexScreener instead.)
+- DexScreener: market cap, trades, volume and price, refreshed on a schedule.
+- Solana public RPC: how many tokens the creator ("dev") still holds.
+- Token metadata (usually on IPFS): X / Telegram / website links.
+- GeckoTerminal: seeds the Final Stretch and Migrated lists at startup.
+- RugCheck: safety flags once a token has migrated.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import copy
+import json
+import math
+import re
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass
+from datetime import datetime
+
+from . import market, safety
+from .http import FetchError, get_json
+from .market import Token
+from .safety import DANGER, WARN, Safety
+
+# --- pump.fun bonding curve -------------------------------------------------
+# Every SOL-paired pump.fun token starts with the same virtual reserves and
+# follows x * y = k until 793.1M tokens are sold, then migrates to an AMM.
+TOTAL_SUPPLY = 1_000_000_000
+V_TOKENS_START = 1_073_000_000
+V_SOL_START = 30.0
+K = V_TOKENS_START * V_SOL_START
+TOKENS_FOR_SALE = 793_100_000
+WSOL = "So11111111111111111111111111111111111111112"
+# Where pump.fun tokens trade after finishing the curve (PumpSwap since 2025, Raydium before).
+MIGRATION_DEXES = {"pumpswap", "raydium"}
+
+
+def progress_from_vtokens(v_tokens: float) -> float:
+    """Share of the curve sold, 0..1, from the virtual token reserve."""
+    return max(0.0, min(1.0, (V_TOKENS_START - v_tokens) / TOKENS_FOR_SALE))
+
+
+def progress_from_price(price_sol: float) -> float:
+    """Curve progress from the token's price in SOL (price = vSol / vTokens, vSol * vTokens = K)."""
+    if price_sol <= 0:
+        return 0.0
+    return progress_from_vtokens(math.sqrt(K / price_sol))
+
+
+GRADUATION_MCAP_SOL = K / (V_TOKENS_START - TOKENS_FOR_SALE) ** 2 * TOTAL_SUPPLY  # ≈ 411 SOL
+
+
+# --- token state ------------------------------------------------------------
+
+@dataclass
+class PumpToken:
+    mint: str
+    name: str = ""
+    symbol: str = "?"
+    uri: str = ""
+    creator: str = ""
+    created_at: float = 0.0  # unix seconds
+    seen_live: bool = False  # True if we saw the launch ourselves (not seeded)
+    last_active_at: float = 0.0  # best estimate of the last trade, for cleanup
+    dev_buy_pct: float | None = None  # % of supply the creator bought at launch
+    mcap_sol: float = 0.0
+    progress: float | None = None  # bonding curve 0..1; None if unknown (e.g. not SOL-paired)
+    mayhem: bool = False
+    migrated_at: float | None = None
+    market: Token | None = None  # latest DexScreener data
+    market_at: float = 0.0
+    dev_now_pct: float | None = None  # % of supply the creator holds now
+    dev_at: float = 0.0
+    socials: dict | None = None  # {"x": url, "telegram": url, "website": url}; None = not loaded
+    meta_tries: int = 0
+    meta_at: float = 0.0
+    safety: Safety | None = None  # RugCheck, after migration
+
+    @property
+    def migrated(self) -> bool:
+        return self.migrated_at is not None
+
+    def mcap_usd(self, sol_usd: float | None) -> float | None:
+        if self.market and (self.market.market_cap or self.market.fdv):
+            return self.market.market_cap or self.market.fdv
+        if sol_usd and self.mcap_sol:
+            return self.mcap_sol * sol_usd
+        return None
+
+    def flags(self) -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
+        if self.dev_buy_pct is not None:
+            if self.dev_buy_pct >= 25:
+                out.append((DANGER, f"Dev bought {self.dev_buy_pct:.0f}% of supply at launch"))
+            elif self.dev_buy_pct >= 10:
+                out.append((WARN, f"Dev bought {self.dev_buy_pct:.0f}% of supply at launch"))
+        if self.dev_now_pct is not None:
+            if self.dev_buy_pct and self.dev_buy_pct >= 1 and self.dev_now_pct < self.dev_buy_pct * 0.5:
+                out.append((WARN, "Dev sold or moved most of their tokens"))
+            if self.dev_now_pct >= 25 and not (self.dev_buy_pct and self.dev_buy_pct >= 25):
+                out.append((DANGER, f"Dev holds {self.dev_now_pct:.0f}% of supply"))
+        if self.safety and self.safety.checked:
+            out.extend(self.safety.flags)
+        return out
+
+    def grade(self) -> str:
+        if self.dev_buy_pct is None and self.dev_now_pct is None and not (self.safety and self.safety.checked):
+            return "unknown"
+        levels = {lvl for lvl, _ in self.flags()}
+        return DANGER if DANGER in levels else WARN if WARN in levels else "ok"
+
+    def active(self, now: float) -> bool:
+        """Traded in the last 5 minutes (per DexScreener), or brand new."""
+        if now - (self.migrated_at or self.created_at) < 300:
+            return True
+        m = self.market
+        return bool(m and (m.buys_m5 + m.sells_m5 > 0))
+
+
+class PumpState:
+    """All tokens we're tracking. Shared between threads; every access holds the lock."""
+
+    def __init__(self, keep_hours: float = 3.0, max_tokens: int = 4000) -> None:
+        self.lock = threading.Lock()
+        self.tokens: dict[str, PumpToken] = {}
+        self.keep_seconds = keep_hours * 3600
+        self.max_tokens = max_tokens
+        self.sol_usd: float | None = None
+        self.feed_status = "connecting"
+        self.feed_note = ""  # last notice from the feed server
+        self.seed_status = ""
+        self.launch_times: deque[float] = deque(maxlen=2000)
+        self.migrations_seen = 0
+
+    # -- feed messages --
+    def on_message(self, msg: dict, now: float | None = None) -> None:
+        now = time.time() if now is None else now
+        kind = msg.get("txType")
+        with self.lock:
+            if kind == "create":
+                self._on_create(msg, now)
+            elif kind == "migrate":
+                self._on_migrate(msg, now)
+            elif "message" in msg:
+                self.feed_note = str(msg["message"])[:120]
+            elif "errors" in msg:
+                self.feed_note = str(msg["errors"])[:120]
+
+    def _on_create(self, msg: dict, now: float) -> None:
+        mint = msg.get("mint")
+        # The feed also carries other launchpads (e.g. "bonk" = LetsBonk.fun) with
+        # different curves; this view is pump.fun only.
+        if not mint or msg.get("pool", "pump") != "pump":
+            return
+        t = self.tokens.get(mint) or PumpToken(mint=mint)
+        t.name = msg.get("name") or t.name
+        t.symbol = msg.get("symbol") or t.symbol
+        t.uri = msg.get("uri") or t.uri
+        t.creator = msg.get("traderPublicKey") or t.creator
+        t.created_at = now
+        t.seen_live = True
+        t.last_active_at = now
+        t.mayhem = bool(msg.get("is_mayhem_mode"))
+        try:
+            t.dev_buy_pct = float(msg.get("initialBuy") or 0) / TOTAL_SUPPLY * 100
+            t.mcap_sol = float(msg.get("marketCapSol") or 0)
+            if msg.get("vTokensInBondingCurve") is not None:
+                t.progress = progress_from_vtokens(float(msg["vTokensInBondingCurve"]))
+        except (TypeError, ValueError):
+            pass
+        self.tokens[mint] = t
+        self.launch_times.append(now)
+
+    def _on_migrate(self, msg: dict, now: float) -> None:
+        mint = msg.get("mint")
+        if not mint:
+            return
+        t = self.tokens.get(mint)
+        if t is None:
+            if msg.get("pool", "pump-amm") != "pump-amm":
+                return  # another launchpad's migration
+            t = self.tokens[mint] = PumpToken(mint=mint, created_at=now, last_active_at=now)
+        if t.migrated:
+            return  # duplicate event
+        t.migrated_at = now
+        t.progress = 1.0
+        t.market_at = 0.0  # refresh soon: it now trades on an AMM
+        self.migrations_seen += 1
+
+    # -- enrichment --
+    def apply_market(self, mint: str, tok: Token, now: float) -> None:
+        with self.lock:
+            t = self.tokens.get(mint)
+            if t is None:
+                return
+            t.market = tok
+            t.market_at = now
+            if tok.buys_m5 + tok.sells_m5 > 0:
+                t.last_active_at = now
+            elif tok.buys_h1 + tok.sells_h1 > 0:
+                t.last_active_at = max(t.last_active_at, now - 1800)
+            if tok.symbol and tok.symbol != "?":
+                t.symbol = t.symbol if t.symbol not in ("", "?") else tok.symbol
+                t.name = t.name or tok.name
+            if tok.dex == "pumpfun":
+                if tok.quote_address == WSOL and tok.price_native > 0:
+                    t.progress = progress_from_price(tok.price_native)
+                    t.mcap_sol = tok.price_native * TOTAL_SUPPLY
+                elif tok.quote_address and tok.quote_address != WSOL:
+                    t.progress = None  # curve priced in another token: our math doesn't apply
+            elif tok.dex in MIGRATION_DEXES and not t.migrated:
+                # Trading on pump.fun's AMM means it graduated, even if we missed the event.
+                t.migrated_at = (tok.pair_created_ms / 1000) if tok.pair_created_ms else now
+                t.progress = 1.0
+            if not t.created_at:
+                t.created_at = (tok.pair_created_ms / 1000) if tok.pair_created_ms else now
+
+    def mark_checked(self, mints: list[str], now: float) -> None:
+        with self.lock:
+            for m in mints:
+                if m in self.tokens:
+                    self.tokens[m].market_at = now
+
+    def market_due(self, now: float, limit: int) -> list[str]:
+        """Which tokens to refresh from DexScreener now, most important first."""
+        due: list[tuple[int, float, str]] = []
+        with self.lock:
+            for t in self.tokens.values():
+                since = now - t.market_at
+                age = now - t.created_at
+                if t.migrated:
+                    ok, prio = since >= 20, 0
+                elif t.progress is not None and t.progress >= 0.25:
+                    ok, prio = since >= 10, 1
+                elif age < 15:
+                    ok, prio = False, 9  # DexScreener needs a moment to index brand-new tokens
+                elif age < 600:
+                    ok, prio = since >= 20, 2
+                elif age < 3600 and t.active(now):
+                    ok, prio = since >= 60, 3
+                else:
+                    ok, prio = t.market_at == 0, 4  # at least one look
+                if ok:
+                    due.append((prio, -t.created_at, t.mint))
+        due.sort()
+        return [m for _, _, m in due[:limit]]
+
+    def watch_list(self, now: float, n_new: int = 40) -> list[PumpToken]:
+        """Tokens worth extra lookups (dev wallet, socials): what's likely on screen."""
+        with self.lock:
+            live = sorted((t for t in self.tokens.values() if not t.migrated and t.seen_live),
+                          key=lambda t: -t.created_at)[:n_new]
+            stretch = [t for t in self.tokens.values()
+                       if not t.migrated and t.progress is not None and t.progress >= 0.3]
+            migrated = [t for t in self.tokens.values() if t.migrated and now - t.migrated_at < 3600]
+            seen, out = set(), []
+            for t in stretch + live + migrated:
+                if t.mint not in seen:
+                    seen.add(t.mint)
+                    out.append(t)
+            return out
+
+    def prune(self, now: float) -> None:
+        with self.lock:
+            drop = []
+            for m, t in self.tokens.items():
+                if t.migrated:
+                    stale = now - t.migrated_at > self.keep_seconds
+                else:
+                    stale = now - t.last_active_at > self.keep_seconds
+                    # Most launches never take off: forget them after 30 quiet minutes.
+                    stale = stale or (t.seen_live and now - t.created_at > 1800
+                                      and (t.progress or 0) < 0.05 and not t.active(now))
+                if stale:
+                    drop.append(m)
+            for m in drop:
+                del self.tokens[m]
+            if len(self.tokens) > self.max_tokens:
+                oldest = sorted(self.tokens.values(), key=lambda t: (t.migrated, (t.progress or 0), t.created_at))
+                for t in oldest[: len(self.tokens) - self.max_tokens]:
+                    del self.tokens[t.mint]
+
+    def launches_per_minute(self, now: float) -> int:
+        with self.lock:
+            return sum(1 for ts in self.launch_times if now - ts <= 60)
+
+    def snapshot(self) -> list[PumpToken]:
+        with self.lock:
+            return [copy.copy(t) for t in self.tokens.values()]
+
+
+# --- live feed ----------------------------------------------------------------
+
+FEED_URL = "wss://pumpportal.fun/api/data"
+
+
+class PumpFeed(threading.Thread):
+    """One websocket connection to PumpPortal (their rules: one connection per client)."""
+
+    def __init__(self, state: PumpState, on_event=None) -> None:
+        super().__init__(daemon=True, name="pump-feed")
+        self.state = state
+        self.on_event = on_event  # optional callback(msg) for the plain-text feed command
+
+    def run(self) -> None:
+        asyncio.run(self._main())
+
+    async def _main(self) -> None:
+        from websockets.asyncio.client import connect
+
+        backoff = 2.0
+        while True:
+            try:
+                async with connect(FEED_URL, open_timeout=20, ping_interval=20, ping_timeout=30,
+                                   max_size=2**22) as ws:
+                    await ws.send(json.dumps({"method": "subscribeNewToken"}))
+                    await ws.send(json.dumps({"method": "subscribeMigration"}))
+                    self.state.feed_status = "live"
+                    backoff = 2.0
+                    async for raw in ws:
+                        try:
+                            msg = json.loads(raw)
+                        except json.JSONDecodeError:
+                            continue
+                        self.state.on_message(msg)
+                        if self.on_event:
+                            self.on_event(msg)
+            except Exception as e:  # network drop, server restart...: reconnect
+                self.state.feed_status = f"reconnecting ({type(e).__name__})"
+            await asyncio.sleep(backoff)
+            backoff = min(backoff * 2, 60)
+
+
+# --- enrichment workers -------------------------------------------------------
+
+RPC_URL = "https://api.mainnet-beta.solana.com"
+GECKO = "https://api.geckoterminal.com/api/v2/networks/solana/dexes/{dex}/pools?page=1&sort={sort}"
+GATEWAYS = ("https://4everland.io/ipfs/", "https://gateway.pinata.cloud/ipfs/", "https://ipfs.io/ipfs/")
+
+
+def metadata_urls(uri: str) -> list[str]:
+    """The metadata URL itself, plus other IPFS gateways if it's an IPFS link."""
+    urls = [uri] if uri else []
+    m = re.search(r"/ipfs/([A-Za-z0-9]+)", uri or "") or re.match(r"ipfs://([A-Za-z0-9]+)", uri or "")
+    if m:
+        urls = [gw + m.group(1) for gw in GATEWAYS] + [u for u in urls if u.startswith("http")]
+    seen: list[str] = []
+    for u in urls:
+        if u.startswith("http") and u not in seen:
+            seen.append(u)
+    return seen
+
+
+def socials_from_metadata(meta: dict) -> dict:
+    merged = {**(meta.get("extensions") or {}), **meta} if isinstance(meta.get("extensions"), dict) else meta
+    out = {}
+    for key, name in (("twitter", "x"), ("x", "x"), ("telegram", "telegram"), ("website", "website")):
+        v = merged.get(key)
+        if isinstance(v, str) and v.strip() and name not in out:
+            out[name] = v.strip()
+    return out
+
+
+def pick_pairs(pairs: list[dict]) -> dict[str, dict]:
+    """One pair per token: its migration pool if it has one, else its pump.fun curve, else the most liquid."""
+    def rank(p):
+        dex = p.get("dexId")
+        tier = 0 if dex in MIGRATION_DEXES else 1 if dex == "pumpfun" else 2
+        return (tier, -float((p.get("liquidity") or {}).get("usd") or 0))
+
+    out: dict[str, dict] = {}
+    for p in sorted(pairs, key=rank):
+        base = (p.get("baseToken") or {}).get("address")
+        if base and p.get("chainId") == "solana" and base not in out:
+            out[base] = p
+    return out
+
+
+def _seed_time(iso: str | None) -> float | None:
+    if not iso:
+        return None
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+class Enricher:
+    """Background threads that fill in market data, dev holdings, socials and safety."""
+
+    def __init__(self, state: PumpState, seed: bool = True, holders: bool = True, socials: bool = True,
+                 seed_stretch: float = 0.5) -> None:
+        self.state = state
+        self.seed = seed
+        self.seed_stretch = seed_stretch
+        self.threads = [threading.Thread(target=self._market_loop, daemon=True, name="pump-market")]
+        if holders:
+            self.threads.append(threading.Thread(target=self._dev_loop, daemon=True, name="pump-dev"))
+        if socials:
+            self.threads.append(threading.Thread(target=self._meta_loop, daemon=True, name="pump-meta"))
+        if seed:
+            self.threads.append(threading.Thread(target=self._seed, daemon=True, name="pump-seed"))
+
+    def start(self) -> None:
+        for t in self.threads:
+            t.start()
+
+    # -- DexScreener market data, SOL price, pruning, RugCheck after migration --
+    def _market_loop(self) -> None:
+        last_sol = 0.0
+        while True:
+            now = time.time()
+            if now - last_sol > 60:
+                self._refresh_sol_price()
+                last_sol = now
+            mints = self.state.market_due(now, limit=90)  # ≤ 3 requests of 30
+            for i in range(0, len(mints), market.BATCH):
+                chunk = mints[i : i + market.BATCH]
+                try:
+                    pairs = get_json(f"{market.API}/tokens/v1/solana/{','.join(chunk)}", timeout=15, retries=1) or []
+                except FetchError:
+                    pairs = []
+                fetched = time.time()
+                self.state.mark_checked(chunk, fetched)
+                for addr, pair in pick_pairs(pairs).items():
+                    self.state.apply_market(addr, market.token_from_pair(pair, fetched * 1000), fetched)
+            self._check_migrated_safety()
+            self.state.prune(time.time())
+            time.sleep(4)
+
+    def _refresh_sol_price(self) -> None:
+        try:
+            pairs = get_json(f"{market.API}/tokens/v1/solana/{WSOL}", timeout=15, retries=1) or []
+            best = market.best_pairs(pairs).get(("solana", WSOL))
+            if best and float(best.get("priceUsd") or 0) > 0:
+                self.state.sol_usd = float(best["priceUsd"])
+        except (FetchError, ValueError, TypeError):
+            pass
+
+    def _check_migrated_safety(self) -> None:
+        with self.state.lock:
+            todo = [t.mint for t in self.state.tokens.values()
+                    if t.migrated and (t.safety is None or not t.safety.checked)
+                    and time.time() - (t.migrated_at or 0) > 60]  # give scanners a minute after migration
+        if not todo:
+            return
+        results = safety.check_tokens([("solana", m) for m in todo[:10]])
+        with self.state.lock:
+            for m in todo[:10]:
+                if m in self.state.tokens:
+                    self.state.tokens[m].safety = results.get(("solana", m))
+
+    # -- dev wallet holdings via public Solana RPC --
+    def _dev_loop(self) -> None:
+        backoff = 1.0
+        while True:
+            now = time.time()
+            target = None
+            for t in self.state.watch_list(now):
+                if t.creator and now - t.dev_at > (30 if (t.progress or 0) >= 0.3 else 60) and now - t.created_at > 10:
+                    target = t
+                    break
+            if target is None:
+                time.sleep(2)
+                continue
+            pct = self._dev_balance_pct(target.creator, target.mint)
+            with self.state.lock:
+                live = self.state.tokens.get(target.mint)
+                if live:
+                    live.dev_at = time.time()
+                    if pct is not None:
+                        live.dev_now_pct = pct
+            if pct is None:
+                backoff = min(backoff * 2, 30)
+            else:
+                backoff = 1.0
+            time.sleep(max(0.7, backoff))
+
+    @staticmethod
+    def _dev_balance_pct(owner: str, mint: str) -> float | None:
+        import urllib.request
+
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "getTokenAccountsByOwner",
+                           "params": [owner, {"mint": mint}, {"encoding": "jsonParsed"}]}).encode()
+        req = urllib.request.Request(RPC_URL, data=body, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read())
+            accounts = data["result"]["value"]
+            amount = sum(float(a["account"]["data"]["parsed"]["info"]["tokenAmount"]["uiAmount"] or 0)
+                         for a in accounts)
+            return amount / TOTAL_SUPPLY * 100
+        except Exception:
+            return None
+
+    # -- socials from token metadata --
+    def _meta_loop(self) -> None:
+        while True:
+            now = time.time()
+            target = None
+            for t in self.state.watch_list(now):
+                if t.uri and t.socials is None and t.meta_tries < 3 and now - t.meta_at > 20:
+                    target = t
+                    break
+            if target is None:
+                time.sleep(2)
+                continue
+            found = None
+            for url in metadata_urls(target.uri):
+                try:
+                    meta = get_json(url, timeout=5, retries=0)
+                    if isinstance(meta, dict):
+                        found = socials_from_metadata(meta)
+                        break
+                except FetchError:
+                    continue
+            with self.state.lock:
+                live = self.state.tokens.get(target.mint)
+                if live:
+                    live.meta_tries += 1
+                    live.meta_at = time.time()
+                    if found is not None:
+                        live.socials = found
+            time.sleep(0.5)
+
+    # -- startup seed from GeckoTerminal (best effort; rate-limited) --
+    def _seed(self) -> None:
+        self.state.seed_status = "loading recent tokens…"
+        added = 0
+        for dex, sort in (("pump-fun", "h24_volume_usd_desc"), ("pumpswap", "h24_tx_count_desc")):
+            data = None
+            for attempt in range(2):
+                try:
+                    data = get_json(GECKO.format(dex=dex, sort=sort), timeout=20, retries=0)
+                    break
+                except FetchError:
+                    time.sleep(15)
+            if not data:
+                continue
+            now = time.time()
+            with self.state.lock:
+                for pool in data.get("data") or []:
+                    try:
+                        mint = pool["relationships"]["base_token"]["data"]["id"].split("_", 1)[1]
+                    except (KeyError, IndexError, AttributeError):
+                        continue
+                    created = _seed_time((pool.get("attributes") or {}).get("pool_created_at"))
+                    if dex == "pumpswap":
+                        # PumpSwap also hosts pools for tokens that never were on pump.fun.
+                        # Tokens launched on pump.fun's site have addresses ending in "pump".
+                        if not mint.endswith("pump") or created is None or now - created > self.state.keep_seconds:
+                            continue
+                    created = created or now
+                    if mint in self.state.tokens:
+                        continue
+                    name = ((pool.get("attributes") or {}).get("name") or "").split(" / ")[0]
+                    t = PumpToken(mint=mint, symbol=name or "?", created_at=created, last_active_at=now)
+                    if dex == "pumpswap":
+                        t.migrated_at = created
+                        t.progress = 1.0
+                    self.state.tokens[mint] = t
+                    added += 1
+            time.sleep(3)
+        self.state.seed_status = f"loaded {added} recent tokens" if added else "startup list unavailable"

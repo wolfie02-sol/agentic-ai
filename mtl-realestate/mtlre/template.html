@@ -827,6 +827,14 @@ ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
 .llnew { font-weight: 800; color: var(--accent); white-space: nowrap; }
 .letterbox { padding: 10px 0; }
 .mreport .writerow select { margin-left: 0; }
+
+/* ---- private listings, PDFs, sales ---- */
+.pdfdrop { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; padding: 16px 18px; border: 2px dashed var(--line2); border-radius: var(--r); background: var(--surface); cursor: pointer; transition: border-color .15s, background .15s; }
+.pdfdrop .icon { width: 26px; height: 26px; color: var(--accent); } .pdfdrop:hover, .pdfdrop.over, .pdfdrop:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.teamdeals { margin-top: 30px; }
+.salesform { grid-template-columns: 2fr 1fr 1fr auto; }
+.privacy { margin-bottom: 18px; border-left: 4px solid var(--accent); } .privacy p { margin: 0; color: var(--muted); }
+@media (max-width: 900px) { .salesform { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .rank li .rbar::after { animation: none; } [data-view] *, .grid > .card { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .card:hover { transform: none; } }
 </style>
@@ -984,6 +992,9 @@ ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
         <label for="paste" class="lbl">Listing text</label>
         <textarea id="paste" rows="7" placeholder="Triplex à vendre&#10;Montréal (Rosemont/La Petite-Patrie)&#10;849 000 $&#10;Unités résidentielles 1 x 4 ½, 2 x 5 ½&#10;Revenus bruts potentiels 45 600 $ …" aria-describedby="paste-err"></textarea>
         <p class="err" id="paste-err" role="alert"></p>
+        <div class="pdfdrop" id="pdfdrop" tabindex="0" role="button" aria-describedby="pdfmsg"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+          <span><b>Or drop Centris PDFs here</b> (fiche détaillée), one or many, or click to choose them</span><input id="pdffile" type="file" accept="application/pdf,.pdf" multiple hidden></div>
+        <p class="found" id="pdfmsg" role="status"></p>
         <details class="importbox"><summary>Or import a file of listings (agency export, CSV or JSON)</summary>
           <p class="help">Columns can be in English or French: address, price, type, units (count or "2 x 4½"), gross revenue, municipal tax, school tax, year built, borough, condo fees, url, description. Each address is looked up in the city's records.</p>
           <div class="actions"><label class="btn" for="importfile">Choose a file</label><input id="importfile" type="file" accept=".csv,.json,.txt" hidden><button class="btn ghost" id="importtpl" type="button">Download a template</button></div>
@@ -1050,6 +1061,7 @@ ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
     <div class="achips" id="l-active" hidden></div>
     <div class="resultline"><span id="count" aria-live="polite"></span><button class="linkbtn" id="clear" type="button" hidden>Clear filters</button></div>
     <div class="grid" id="grid"></div>
+    <section class="teamdeals" id="teamdeals" hidden></section>
   </section>
 
   <!-- ONE LISTING -->
@@ -1181,6 +1193,8 @@ ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
     <div class="chips" id="mtypes" role="group" aria-label="Building type" style="margin-bottom:14px"></div>
     <h2 class="h2s" style="margin-top:34px">Monthly market report</h2>
     <div id="mreport"></div>
+    <h2 class="h2s" style="margin-top:34px">My closed sales <span class="pill2">Private</span></h2>
+    <div id="salelog"></div>
     <h2 class="h2s" style="margin-top:34px">Rent log</h2>
     <div id="rentlog"></div>
     <h2 class="h2s" style="margin-top:34px">Valuation per unit, every type</h2>
@@ -1191,6 +1205,7 @@ ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
   <section id="v-how" class="page" data-view="how" hidden>
     <h1>How it works</h1>
     <p class="explain">Every number on this site comes from public data, the listing itself, or an assumption you can change.</p>
+    <div class="panel privacy"><h2>Your listings stay yours</h2><p>Listings you paste, import or drop in as PDFs stay in your own account: teammates can't see them, and Propri keeps only the numbers it needs (price, units, rents, taxes) and the warning signs it found, not the listing's description or photos. Photos you add stay in your browser. Your clients, visit notes and closed sales are private to you too. What your team shares: saved searches, the rent log (rents you've seen, never tenants' names) and, only if you choose, Propri's numbers for a listing. Everything else on the site is public government data.</p></div>
     <div class="how">
       <div class="panel"><h2>The agents</h2><ol>
         <li><b>Listing reader</b> reads the listing (or text pasted from Centris) and finds the building in the city's records.</li>
@@ -1529,7 +1544,7 @@ function runAgents(L) {
   else if (n.cap_rate != null && n.cap_rate < 3.5) cons.push({ severity: 2, text: `Low cap rate: ${n.cap_rate}%, the rents don't support the price` });
   // risk inspector
   const text = String(L.description || "");
-  for (const [sev, pat, msg] of R.flags) if (new RegExp(pat, "i").test(text)) cons.push({ severity: sev, text: msg });
+  R.flags.forEach(([sev, pat, msg], i) => { if (L.sig ? L.sig.f.includes(i) : new RegExp(pat, "i").test(text)) cons.push({ severity: sev, text: msg }); });
   const y = +L.year_built;
   const leadKnown = L.rec && L.rec.lead && (L.rec.lead[0] === "yes" || L.rec.lead[0] === "no");
   if (y && y < 1970 && leadKnown) cons.push({ severity: 1, text: `Built in ${y}: check the wiring, the insulation and the drains` });
@@ -1915,9 +1930,11 @@ function renderDetail(id) {
   });
   capReady.then((c) => { sheet.hidden = !c.downloads; });
   if (L.mine) MAPS(r.rec, L.address).forEach(([label, href]) => { const a = el("a", "btn"); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.innerHTML = esc(label) + " " + ICON.ext; act.append(a); });
-  if (L.mine && Team.on && !Team.listings.some((x) => x.id === L.id)) {
-    const sh = el("button", "btn", "Share with my team"); sh.type = "button";
-    sh.addEventListener("click", async () => { sh.disabled = true; sh.textContent = (await Team.share(L)) ? "Shared with your team" : "Couldn't share (view-only access?)"; });
+  if (L.mine && Team.on) {
+    const isShared = () => TeamDeals.list.some((d) => d.id === L.id);
+    const sh = el("button", "btn", isShared() ? "Stop sharing the numbers" : "Share the numbers with my team"); sh.type = "button";
+    sh.title = "Teammates see only Propri's numbers (price, score, cash flow, cap rate), never the description or photos";
+    sh.addEventListener("click", async () => { sh.disabled = true; if (isShared()) { await TeamDeals.unshare(L.id); sh.textContent = "Share the numbers with my team"; } else sh.textContent = (await TeamDeals.share(r)) ? "Stop sharing the numbers" : "Couldn't share (view-only access?)"; sh.disabled = false; });
     act.append(sh);
   }
   const sv = el("button", "btn"); sv.type = "button"; setSavedBtn(sv, L.id); sv.addEventListener("click", () => toggleSaved(L.id, sv));
@@ -1927,7 +1944,7 @@ function renderDetail(id) {
   if (L.mine) {
     const rm = el("button", "btn danger", "Remove"); rm.type = "button";
     rm.addEventListener("click", () => {
-      if (rm.dataset.armed) { Team.unshare(L.id); mine = mine.filter((x) => x.id !== L.id); saveMine(); Photos.remove(L.id); saved.delete(L.id); store.set("saved", [...saved]); cmpIds = cmpIds.filter((x) => x !== L.id); store.set("cmp", cmpIds); recompute(); location.hash = "listings"; }
+      if (rm.dataset.armed) { TeamDeals.unshare(L.id); MineSync.drop(L.id); mine = mine.filter((x) => x.id !== L.id); saveMine(); Photos.remove(L.id); saved.delete(L.id); store.set("saved", [...saved]); cmpIds = cmpIds.filter((x) => x !== L.id); store.set("cmp", cmpIds); recompute(); location.hash = "listings"; }
       else { rm.dataset.armed = "1"; rm.textContent = "Click again to remove"; setTimeout(() => { delete rm.dataset.armed; rm.textContent = "Remove"; }, 4000); }
     });
     act.append(rm);
@@ -2118,7 +2135,7 @@ function route() {
   if (view === "landing") renderLanding();
   if (view === "clients") renderClients();
   if (view === "compare") { renderCompare(); scrollTo(0, 0); }
-  if (view === "market") renderRentLog();
+  if (view === "market") { renderRentLog(); renderSales(); }
   if (view === "search") initSearch();
   if (view === "map") requestAnimationFrame(() => MapView.init());
   if (view === "map" && MapAround.pending) { const pa = MapAround.pending; MapAround.pending = null; setTimeout(() => MapAround.show(pa.lat, pa.lon, pa.label), 900); }
@@ -2243,8 +2260,8 @@ function condoAgent(L, n, pros, cons, notes) {
   if (fees && n.price) c.fees_pct_price = r2(fees * 12 / n.price * 100);
   if (!fees) notes.push("The listing doesn't give the condo fees: ask for them and for the syndicate's budget.");
   const text = String(L.description || "");
-  for (const [sev, rx, msg] of R.condo_flags) if (new RegExp(rx, "i").test(text)) cons.push({ severity: sev, text: msg });
-  if (!/fonds de pr[ée]voyance|contingency fund|reserve fund/i.test(text)) notes.push("Ask for the contingency fund study and the maintenance log: Quebec law now requires both for condo syndicates.");
+  R.condo_flags.forEach(([sev, rx, msg], i) => { if (L.sig ? L.sig.c.includes(i) : new RegExp(rx, "i").test(text)) cons.push({ severity: sev, text: msg }); });
+  if (!(L.sig ? L.sig.fund : /fonds de pr[ée]voyance|contingency fund|reserve fund/i.test(text))) notes.push("Ask for the contingency fund study and the maintenance log: Quebec law now requires both for condo syndicates.");
   n.condo = c;
 }
 /* living in a condo instead of renting it out */
@@ -3405,12 +3422,7 @@ const Team = {
     this.on = true;
     const pill = { textContent: "" };  // the header badge was removed; sharing still works
     let timer = setTimeout(() => { pill.textContent = "Team workspace (offline)"; }, 10000);
-    this.unsub.push(cap.db.collection("listings").onSnapshot((snap) => {
-      clearTimeout(timer);
-      this.listings = snap.docs.map((d) => d.data()).filter((x) => x && x.id && x.price);
-      pill.textContent = `Team workspace · ${this.listings.length} shared listing${this.listings.length === 1 ? "" : "s"}`;
-      recompute();
-    }, () => { clearTimeout(timer); pill.textContent = "Team workspace unavailable"; }));
+    clearTimeout(timer);   // listings are private to each agent now; only numbers are shared, through TeamDeals
     this.unsub.push(cap.db.collection("saved").onSnapshot((snap) => {
       snap.docs.forEach((d) => saved.add(d.id)); renderGrid(); renderStats();
     }, () => {}));
@@ -3420,14 +3432,14 @@ const Team = {
   },
   async share(L) {
     const cap = await capReady; if (!cap.db) return false;
-    try { await cap.db.collection("listings").doc(L.id).set(Object.assign({}, L, { sharedBy: Cap.me || null, sharedAt: new Date().toISOString() })); return true; } catch { return false; }
+    return false;   // full listings are never shared
   },
   async unshare(id) { const cap = await capReady; if (cap.db) try { await cap.db.collection("listings").doc(id).delete(); } catch {} },
   async star(id, on) { const cap = await capReady; if (cap.db) try { on ? await cap.db.collection("saved").doc(id).set({ by: Cap.me, at: new Date().toISOString() }) : await cap.db.collection("saved").doc(id).delete(); } catch {} },
   watchNotes(id, ta, status) {
     capReady.then((cap) => {
       if (!cap.db) return;
-      const ref = cap.db.collection("notes").doc(id);
+      if (!cap.me) return; const ref = cap.db.collection("data/users/" + cap.me).doc("note-" + id);
       const un = ref.onSnapshot((s) => { const d = s.exists ? s.data() : null; if (d && document.activeElement !== ta && d.text !== ta.value) { ta.value = d.text; status.textContent = "Shared with your team"; } }, () => {});
       ta.addEventListener("input", () => { clearTimeout(ta._t); ta._t = setTimeout(() => ref.set({ text: ta.value, by: Cap.me, at: new Date().toISOString() }).then(() => { status.textContent = "Saved for your team"; }).catch(() => { status.textContent = "Saved in this browser only (you can't edit the team's notes)"; }), 600); });
       Team.unsubDetail = un;
@@ -3436,7 +3448,7 @@ const Team = {
   watchChecks(id, done, onChange) {
     capReady.then((cap) => {
       if (!cap.db) return;
-      const ref = cap.db.collection("checks").doc(id);
+      if (!cap.me) return; const ref = cap.db.collection("data/users/" + cap.me).doc("checks-" + id);
       Team.unsubChecks = ref.onSnapshot((s) => { if (s.exists) { Object.assign(done, s.data().items || {}); onChange(); } }, () => {});
       Team.saveChecks = (items) => ref.set({ items, by: Cap.me, at: new Date().toISOString() }).catch(() => {});
     });
@@ -3542,12 +3554,12 @@ async function importListings(file, status) {
     const L = { id: "my-" + Date.now().toString(36) + added, mine: true, type: tw ? tw[1] : plexType(units.length), price, units,
       gross_income: +String(pick(o, "gross") || "").replace(/[^\d]/g, "") || null, tax_municipal: +String(pick(o, "taxm") || "").replace(/[^\d]/g, "") || null,
       tax_school: +String(pick(o, "taxs") || "").replace(/[^\d]/g, "") || null, year_built: +String(pick(o, "year") || "").replace(/[^\d]/g, "") || null,
-      condo_fees: +String(pick(o, "fees") || "").replace(/[^\d]/g, "") || null, url: pick(o, "url") || "", address: pick(o, "address") || "", description: desc.slice(0, 60000), borough: pick(o, "borough") || null };
+      condo_fees: +String(pick(o, "fees") || "").replace(/[^\d]/g, "") || null, url: pick(o, "url") || "", address: pick(o, "address") || "", sig: textSignals(desc), borough: pick(o, "borough") || null };
     L.title = pick(o, "title") || `${L.type}${L.address ? " · " + L.address.split(",")[0] : ""}`;
     L.features = Object.assign(readFeatures(desc), importFeatures(o)); L.addedAt = new Date().toISOString().slice(0, 10);
     await attachCity(L);
     mine.unshift(L); added++;
-    if (Team.on) Team.share(L);
+    MineSync.put(L);
   }
   saveMine(); recompute();
   status.textContent = `Added ${added} listing${added === 1 ? "" : "s"}` + (skipped ? `; skipped ${skipped} without a price or units` : "") + ".";
@@ -3854,7 +3866,7 @@ async function renderReport(h) {
     s.forEach(([u, [m2, val, tx]]) => { const tr = el("tr"); tr.append(el("td", null, u), el("td", null, m2 ? fmt.format(Math.round(m2 * R.sqft)) + " sq ft" : "—"), el("td", null, money(val)), el("td", null, money(tx)), el("td", null, m2 && val ? "$" + Math.round(val / (m2 * R.sqft)) : "—")); t.append(tr); });
     const w2 = el("div", "tablewrap"); w2.append(t); pc.append(w2); secs.append(pc);
   }
-  secs.append(rentsPanel(rec), visitPanel(rec.address, () => recBrief(rec, type)), writerPanel(() => recBrief(rec, type)));
+  secs.append(salesPanel(rec), rentsPanel(rec), visitPanel(rec.address, () => recBrief(rec, type)), writerPanel(() => recBrief(rec, type)));
   if (row && b[0]) { const pcmp = panel("Similar buildings nearby", null, true); pcmp.append(compsTool({ listing: { report: true, type: isCondo ? "Condo" : type, borough: rec.borough, year_built: b[2] }, n: { units: b[0], price_per_unit: b[5] / b[0] }, rec, roll: { year_built: b[2] } })); secs.append(pcmp); }
   const notes = el("p", "notes", "From City of Montreal and Quebec open data, CMHC and STM. Valuations are the city's taxable values; they trail sale prices. Check anything important with the seller, the city and an inspector.");
   const ph = el("div", "printhead"); ph.append(...printHead());
@@ -5388,6 +5400,163 @@ renderClients = function () {
   updateProspectCount();
 };
 
+
+/* ==== listings stay private to each agent; the listing's own text is read once, never kept ==== */
+// what the risk agents need from a description, without keeping the description itself
+function textSignals(text) {
+  const t = String(text || "");
+  return { f: R.flags.map(([, pat], i) => new RegExp(pat, "i").test(t) ? i : -1).filter((i) => i >= 0),
+    c: (R.condo_flags || []).map(([, rx], i) => new RegExp(rx, "i").test(t) ? i : -1).filter((i) => i >= 0),
+    fund: /fonds de pr[ée]voyance|contingency fund|reserve fund/i.test(t) };
+}
+// earlier versions kept the pasted text: turn it into signals and drop it
+(() => { let changed = false; mine.forEach((L) => { if (L.description && !L.example) { L.sig = textSignals(L.description); delete L.description; changed = true; } }); if (changed) saveMine(); })();
+
+// each agent's own listings, synced to their private storage (data/users/<id>/), never to the shared database
+const MineSync = {
+  started: false,
+  async start() {
+    const c = await capReady; if (!c.db || !c.me || this.started) return; this.started = true;
+    try {
+      c.db.collection("data/users/" + c.me).onSnapshot((snap) => {
+        let changed = false;
+        snap.docs.forEach((d) => { if (!String(d.id).startsWith("listing-")) return; const v = d.data(); if (!v || !v.id || mine.some((x) => x.id === v.id) || MineSync.deleted.has(v.id)) return; mine.push(v); changed = true; });
+        if (changed) { saveMine(); recompute(); }
+      }, () => {});
+    } catch {}
+    mine.forEach((L) => this.put(L));
+  },
+  deleted: new Set(store.get("deleted-listings") || []),
+  put(L) { if (!Cap.db || !Cap.me) return; try { const v = JSON.parse(JSON.stringify(L)); delete v.description; Cap.db.collection("data/users/" + Cap.me).doc("listing-" + L.id).set(v); } catch {} },
+  drop(id) { this.deleted.add(id); store.set("deleted-listings", [...this.deleted].slice(-500)); if (!Cap.db || !Cap.me) return; try { Cap.db.collection("data/users/" + Cap.me).doc("listing-" + id).delete(); } catch {} },
+};
+
+// what teammates may see of a listing: Propri's own numbers, never the description or photos
+function dealSummary(r) {
+  const L = r.listing, n = r.n;
+  return { id: L.id, type: L.type || "", borough: L.borough || "", address: L.address || "", price: n.price, units: n.units, score: r.score,
+    cash_flow: Math.round(n.cash_flow_month), cap_rate: n.cap_rate, vs_borough: n.vs_borough_pct, cash_needed: Math.round(n.cash_needed),
+    top_issue: (r.cons[0] || {}).text || "", sharedBy: Cap.me || null, sharedAt: new Date().toISOString() };
+}
+const TeamDeals = {
+  list: [], started: false,
+  async start() {
+    const c = await capReady; if (!c.db || this.started) return; this.started = true;
+    try { c.db.collection("deals").onSnapshot((snap) => { this.list = snap.docs.map((d) => d.data()).filter((x) => x && x.id); renderTeamDeals(); }, () => {}); } catch {}
+  },
+  async share(r) { const c = await capReady; if (!c.db) return false; try { await c.db.collection("deals").doc(r.listing.id).set(dealSummary(r)); return true; } catch { return false; } },
+  async unshare(id) { const c = await capReady; if (c.db) try { await c.db.collection("deals").doc(id).delete(); } catch {} },
+};
+function renderTeamDeals() {
+  const box = $("#teamdeals"); if (!box) return;
+  const others = TeamDeals.list.filter((d) => d.sharedBy !== Cap.me);
+  box.hidden = !others.length; if (!others.length) return;
+  const t = el("table", "mini-t"); const hr = el("tr"); ["Address", "Type", "Price", "Score", "Cash flow / mo", "Cap rate", "vs borough", "Biggest problem"].forEach((h) => hr.append(el("th", null, h))); t.append(hr);
+  others.sort((a, b) => b.score - a.score).forEach((d) => { const tr = el("tr");
+    tr.append(el("td", null, d.address || "—"), el("td", null, [d.type, d.borough].filter(Boolean).join(" · ")), el("td", null, money(d.price)), el("td", null, String(d.score)),
+      el("td", d.cash_flow > 0 ? "good-t" : "bad-t", money(d.cash_flow)), el("td", null, pct(d.cap_rate, 2)), el("td", null, d.vs_borough == null ? "—" : (d.vs_borough > 0 ? "+" : "") + pct(d.vs_borough, 0)), el("td", null, d.top_issue)); t.append(tr); });
+  const w = el("div", "tablewrap"); w.append(t);
+  box.replaceChildren(el("h2", "h2s", "Shared by your team"), el("p", "explain", "Only Propri's numbers: teammates' listings, descriptions and photos stay in their own accounts."), w);
+}
+
+/* ==== Centris PDFs (fiche détaillée): drop them in, Propri reads the text ==== */
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+let pdfReady = null;
+function loadPdfJs() {
+  if (pdfReady) return pdfReady;
+  const add = (src) => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); });
+  pdfReady = add(PDFJS + "pdf.min.js").then(() => add(PDFJS + "pdf.worker.min.js")).then(() => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; return window.pdfjsLib; });
+  return pdfReady;
+}
+async function pdfText(file) {
+  const lib = await loadPdfJs(), doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  const pages = [];
+  for (let p = 1; p <= Math.min(doc.numPages, 12); p++) {
+    const tc = await (await doc.getPage(p)).getTextContent(); const lines = new Map();
+    tc.items.forEach((it) => { if (!it.str.trim()) return; const y = Math.round(it.transform[5] / 3); const row = lines.get(y) || []; row.push([it.transform[4], it.str]); lines.set(y, row); });
+    pages.push([...lines.entries()].sort((a, b) => b[0] - a[0]).map(([, row]) => row.sort((a, b) => a[0] - b[0]).map((x) => x[1]).join(" ").replace(/\s+/g, " ").trim()).join("\n"));
+  }
+  return pages.join("\n");
+}
+async function handlePdfs(files, status) {
+  const pdfs = [...files].filter((f) => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)); if (!pdfs.length) { status.textContent = "Drop Centris PDF files (fiche détaillée)."; return; }
+  status.textContent = "Reading the PDF…";
+  let texts;
+  try { texts = await Promise.all(pdfs.map(pdfText)); } catch { status.textContent = "Couldn't read that PDF. Try copying the listing text and pasting it instead."; return; }
+  if (texts.length === 1) { $("#paste").value = texts[0]; status.textContent = ""; $("#readbtn").click(); return; }
+  let added = 0, skipped = 0;
+  for (const text of texts) {
+    const d = readCentris(text);
+    if (!d.price || !d.units.length) { skipped++; continue; }
+    const L = { id: "my-" + Date.now().toString(36) + added, mine: true, title: d.title, type: d.type || plexType(d.units.length), borough: d.borough || null, price: d.price, units: d.units,
+      gross_income: d.gross_income || null, tax_municipal: d.tax_municipal || null, tax_school: d.tax_school || null, year_built: d.year_built || null, value: d.value || null, condo_fees: d.condo_fees || null,
+      url: d.url || "", address: d.addr ? `${d.addr.civic} ${d.addr.street}${d.addr.suite ? ", app. " + d.addr.suite : ""}` : d.address || "", sig: textSignals(text), features: d.features || {}, addedAt: new Date().toISOString().slice(0, 10) };
+    if (d.area_m2) L.area_m2 = d.area_m2;
+    await attachCity(L); mine.unshift(L); MineSync.put(L); added++;
+  }
+  saveMine(); recompute();
+  status.textContent = `Added ${added} listing${added === 1 ? "" : "s"} from PDFs` + (skipped ? `; ${skipped} without a price or units were skipped` : "") + ".";
+}
+
+/* ==== my closed sales: each broker's own sold prices, private, to compare with the city's valuations ==== */
+const Sales = {
+  list: store.get("sales") || [], started: false,
+  save() { store.set("sales", this.list); },
+  async start() {
+    const c = await capReady; if (!c.db || !c.me || this.started) return; this.started = true;
+    try { c.db.collection("data/users/" + c.me).onSnapshot((snap) => { let ch = false; snap.docs.forEach((d) => { if (!String(d.id).startsWith("sale-")) return; const v = d.data(); if (v && v.id && !this.list.some((x) => x.id === v.id)) { this.list.push(v); ch = true; } }); if (ch) { this.save(); if (currentView() === "market") renderSales(); } }, () => {}); } catch {}
+  },
+  add(s) { this.list.unshift(s); this.save(); if (Cap.db && Cap.me) try { Cap.db.collection("data/users/" + Cap.me).doc("sale-" + s.id).set(s); } catch {} },
+  remove(s) { this.list = this.list.filter((x) => x !== s); this.save(); if (Cap.db && Cap.me) try { Cap.db.collection("data/users/" + Cap.me).doc("sale-" + s.id).delete(); } catch {} },
+  ratio(borough) { const r = this.list.filter((s) => s.ratio && (!borough || s.borough === borough)).map((s) => s.ratio); return r.length ? { n: r.length, med: median(r) } : null; },
+  near(lat, lon, km = 1.5) { return this.list.filter((s) => s.geo).map((s) => ({ s, d: metresBetween(lat, lon, s.geo[0], s.geo[1]) })).filter((o) => o.d <= km * 1000).sort((a, b) => a.d - b.d); },
+};
+function renderSales() {
+  const box = $("#salelog"); if (!box) return; Sales.start();
+  const form = el("form", "leaseform salesform"); form.noValidate = true;
+  const f = (label, node) => { const l = el("label", null, label); l.append(node); form.append(l); return node; };
+  const ad = f("Address", Object.assign(el("input"), { placeholder: "e.g. 6244 avenue Papineau", autocomplete: "off" }));
+  const pr = f("Sold price ($)", Object.assign(el("input"), { inputMode: "numeric", placeholder: "e.g. 1050000" }));
+  const dt = f("Sale date", Object.assign(el("input"), { type: "month", value: new Date().toISOString().slice(0, 7) }));
+  const ok = el("button", "btn primary", "Add sale"); ok.type = "submit"; const msg = el("p", "err"); msg.setAttribute("role", "status"); form.append(ok, msg);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); const price = +pr.value.replace(/[^\d]/g, "");
+    if (!price || price < 50000) { msg.textContent = "Type the sold price, for example 1050000."; pr.focus(); return; }
+    ok.disabled = true; msg.textContent = "Finding the address…";
+    const pa = parseAddress(ad.value.replace(/^(\d+)\s+/, "$1 ")); let raw = null; try { raw = pa ? await Rec.lookup(pa.civic, pa.street) : null; } catch {}
+    if (!raw) { msg.textContent = "Couldn't find that address in the city's records."; ok.disabled = false; return; }
+    const rec = decodeRec(raw, Rec.manifest), b = rec.b || [], isCondo = b[7] === "C";
+    const suite = raw.s && pa.suite ? raw.s[pa.suite.replace(/^0+/, "")] : null, val = isCondo ? (suite ? suite[1] : null) : b[5];
+    Sales.add({ id: Date.now().toString(36), address: rec.address + (pa.suite ? ", app. " + pa.suite : ""), geo: rec.geo || null, borough: rec.borough, units: isCondo ? 1 : b[0], year: b[2], type: isCondo ? "Condo" : plexType(b[0] || 1),
+      price, date: dt.value, valuation: val || null, ratio: val ? +(price / val).toFixed(3) : null });
+    msg.textContent = `Added: ${rec.address}, ${money(price)}` + (val ? ` (${(price / val).toFixed(2)}× the city valuation).` : ". For a condo, add the unit number to compare with its valuation."); ok.disabled = false; pr.value = ""; ad.value = ""; renderSales();
+  });
+  const t = el("table", "mini-t"); const hr = el("tr"); ["Address", "Type", "Sold", "Date", "City valuation", "Sold ÷ valuation", ""].forEach((x) => hr.append(el("th", null, x))); t.append(hr);
+  Sales.list.forEach((s) => { const tr = el("tr"); const x = el("button", "linkbtn", "Remove"); x.type = "button"; x.addEventListener("click", () => { Sales.remove(s); renderSales(); });
+    tr.append(el("td", null, s.address), el("td", null, s.type || ""), el("td", null, money(s.price)), el("td", null, s.date || ""), el("td", null, money(s.valuation)), el("td", null, s.ratio ? s.ratio.toFixed(2) + "×" : "—"), el("td")); tr.lastChild.append(x); t.append(tr); });
+  const by = {}; Sales.list.forEach((s) => { if (s.ratio) (by[s.borough] = by[s.borough] || []).push(s.ratio); });
+  const sum = Object.entries(by).map(([b, r]) => `${b}: ${median(r).toFixed(2)}× (${r.length})`).join(" · ");
+  const w = el("div", "tablewrap"); w.append(t);
+  box.replaceChildren(el("p", "explain", "Your own sold prices, private to you. Propri compares each sale with the city's valuation, then uses your typical ratio to estimate market values on property reports."), form,
+    ...(sum ? [el("p", "hint", "Typical sold ÷ valuation: " + sum)] : []), ...(Sales.list.length ? [w] : []));
+}
+function salesPanel(rec) {
+  const b = rec.b || [], isCondo = b[7] === "C";
+  const p = panel("Your sales nearby", "Your own closed sales within 1.5 km, and a market estimate from how your sales compare with the city's valuations. Only you see this.", true);
+  Sales.start();
+  const r = Sales.ratio(rec.borough) || Sales.ratio(null), near = rec.geo ? Sales.near(rec.geo[0], rec.geo[1]) : [];
+  if (r && b[5] && !isCondo) {
+    const est = Math.round(b[5] * r.med / 1000) * 1000, d = el("div", "potential some");
+    d.append(badge("tag", "sun"), el("b", null, `Market estimate: about ${money(est)}`)); p.append(d,
+      el("p", "hint", `City valuation ${money(b[5])} × ${r.med.toFixed(2)}, the median of your ${r.n} sale${r.n > 1 ? "s" : ""}${Sales.ratio(rec.borough) ? " in " + rec.borough : " across Montreal"}. A rough guide: confirm with recent comparable sales.`));
+  }
+  if (near.length) { const t = el("table", "mini-t"); const hr = el("tr"); ["Address", "Sold", "Date", "Sold ÷ valuation", "Distance"].forEach((x) => hr.append(el("th", null, x))); t.append(hr);
+    near.slice(0, 8).forEach(({ s, d }) => { const tr = el("tr"); tr.append(el("td", null, s.address), el("td", null, money(s.price)), el("td", null, s.date || ""), el("td", null, s.ratio ? s.ratio.toFixed(2) + "×" : "—"), el("td", null, Math.round(d) + " m")); t.append(tr); });
+    const w = el("div", "tablewrap"); w.append(t); p.append(w); }
+  if (!r && !near.length) { const a = el("a", "linkbtn", "Log your closed sales"); a.href = "#market"; p.append(el("p", "sub", "Add the deals you've closed and Propri will estimate market values from them, privately. "), a); }
+  return p;
+}
+
 /* ---- wiring ---- */
 const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
 const LTYPES = ["House", "Condo", "Loft / Studio", "Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "Intergenerational", "Mobile home", "Hobby farm", "Cottage", "Land"];
@@ -5411,6 +5580,13 @@ for (const o of $("#maxp").options) if (o.value) o.textContent = "Up to " + shor
 $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(); });
 $("#clear").addEventListener("click", clearFilters);
 $("#allfilt").addEventListener("click", () => toggleLF());
+MineSync.start(); TeamDeals.start(); Sales.start();
+{ const dz = $("#pdfdrop"), fi = $("#pdffile"), msg = $("#pdfmsg");
+  dz.addEventListener("click", () => fi.click()); dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fi.click(); } });
+  fi.addEventListener("change", () => { handlePdfs(fi.files, msg); fi.value = ""; });
+  ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, () => dz.classList.remove("over")));
+  dz.addEventListener("drop", (e) => { e.preventDefault(); handlePdfs(e.dataTransfer.files, msg); }); }
 $("#homeloc").addEventListener("click", (e) => whereAmI(e.currentTarget, $("#homeq-err")));
 $("#mapme").addEventListener("click", () => { if (!navigator.geolocation) return; $("#mapstatus").textContent = "Finding where you are…";
   navigator.geolocation.getCurrentPosition((p) => { $("#mapstatus").textContent = ""; MapAround.show(p.coords.latitude, p.coords.longitude, LANG === "fr" ? "Vous êtes ici" : "You are here"); },
@@ -5509,7 +5685,7 @@ $("#step2").addEventListener("submit", async (e) => {
   const L = { id: "my-" + Date.now().toString(36), mine: true, title: $("#f-title").value.trim() || draft.title, type: $("#f-type").value,
     borough: $("#f-borough").value || null, price, units, gross_income: num("#f-gross"), tax_municipal: num("#f-taxm"), tax_school: num("#f-taxs"),
     year_built: num("#f-year"), value: num("#f-value"), condo_fees: num("#f-fees"), url: $("#f-url").value.trim(), address: $("#f-addr").value.trim() || draft.address,
-    description: (draft.description || "").slice(0, 60000), features: readFeatureForm(), addedAt: new Date().toISOString().slice(0, 10) };
+    sig: textSignals(draft.description || ""), features: readFeatureForm(), addedAt: new Date().toISOString().slice(0, 10) };
   const area = num("#f-area"); if (area) L.area_m2 = area / R.sqft;
   const sub = e.submitter || $("#step2 button[type=submit]"); sub.disabled = true; sub.textContent = "Looking up the city's records…";
   try {
@@ -5534,7 +5710,7 @@ $("#step2").addEventListener("submit", async (e) => {
   } catch {}
   sub.disabled = false; sub.textContent = "Analyse and add";
   mine.unshift(L); saveMine(); clearFilters(); recompute();
-  if (Team.on) Team.share(L);
+  MineSync.put(L); $("#paste").value = "";
   openAdd(false); $("#paste").value = "";
   location.hash = encodeURIComponent(L.id);
 });

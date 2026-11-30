@@ -13,6 +13,7 @@ import io
 import json
 import shutil
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -88,6 +89,39 @@ OPEN_DATA = {  # CKAN package -> file name; each is the dataset's CSV or JSON re
 }
 OTHER = {"stm_gtfs.zip": "https://www.stm.info/sites/default/files/gtfs/gtfs_stm.zip",
          "bixi.json": "https://gbfs.velobixi.com/gbfs/en/station_information.json"}
+AROUND = {  # what's-around layers: SPVM criminal acts, truck routes, bike lanes
+    "crime.csv": "https://donnees.montreal.ca/dataset/5829b5b0-ea6f-476f-be94-bc2b8797769a/resource/c6f482bf-bf0f-4960-8b2f-9982c211addd/download/actes-criminels.csv",
+    "trucks.geojson": "https://donnees.montreal.ca/fr/dataset/47288f15-beca-4179-939d-fe3fbf5e5ae4/resource/ac1ffbf2-d71c-4c5a-b60c-066b1db5c89d/download/bdgeo_camion.geojson",
+    "bikes.geojson": "https://donnees.montreal.ca/dataset/5ea29f40-1b5b-4f34-85b3-7c67088ff536/resource/0dc6612a-be66-406b-b2d9-59c9e1c65ebf/download/reseau_cyclable.geojson",
+}
+OVERPASS = "https://overpass.private.coffee/api/interpreter"
+POI_QUERY = Path(__file__).with_name("poi.overpass")
+
+
+def download_around(raw: Path) -> None:
+    """Crime, truck routes and bike lanes from the city; named places from OpenStreetMap (Overpass)."""
+    for name, url in AROUND.items():
+        print(f"Downloading {name}…", flush=True)
+        with _open(url) as r, open(raw / name, "wb") as f:
+            shutil.copyfileobj(r, f)
+    req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": POI_QUERY.read_text()}).encode(), headers=UA)
+    with urllib.request.urlopen(req, timeout=600) as r, open(raw / "osm_poi.json", "wb") as f:
+        shutil.copyfileobj(r, f)
+
+
+def build_around(raw: Path, site: Path) -> None:
+    """site/map/poi.json, crime.json, lines.json and walk.json (the street network for walking routes in the browser)."""
+    from . import around
+    from .walk import Network
+    rows = []
+    for f in (site / "search").glob("*.json"):
+        if f.name != "meta.json":
+            rows += [(r[20], r[21]) for r in json.loads(f.read_text()) if r[20] is not None]
+    print(around.write_all(raw, site / "map", rows))
+    net = Network(raw / "geobase.geojson")
+    nodes = [v for x, y in net.node_xy for v in (round(x * 1e5) + 7400000, round(y * 1e5) - 4500000)]
+    edges = [v for a, b, _, _, L in net.segs if a != b for v in (a, b, round(L))]
+    (site / "map" / "walk.json").write_text(json.dumps({"n": nodes, "e": edges}, separators=(",", ":")))
 
 
 def download_open_data(raw: Path) -> None:
@@ -145,6 +179,9 @@ def main() -> None:
     download_open_data(raw)
     build_site_data(raw, DATA.parent / "site")
     print("Wrote site/addr, site/search and site/map")
+    download_around(raw)
+    build_around(raw, DATA.parent / "site")
+    print("Wrote site/map/poi.json, crime.json, lines.json and walk.json")
 
 
 if __name__ == "__main__":

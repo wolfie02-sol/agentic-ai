@@ -1,0 +1,8 @@
+[out:json][timeout:300];
+(
+  nwr["shop"~"^(supermarket|greengrocer|bakery|butcher|convenience|alcohol|deli|health_food|cheese|seafood)$"](45.40,-73.98,45.71,-73.47);
+  nwr["amenity"~"^(pharmacy|hospital|clinic|doctors|school|college|university|kindergarten|library|bank|post_office|community_centre|marketplace|bar|pub|nightclub|cafe|restaurant|fast_food|dentist|veterinary|cinema|theatre|place_of_worship)$"](45.40,-73.98,45.71,-73.47);
+  nwr["leisure"~"^(fitness_centre|sports_centre|swimming_pool|ice_rink|playground|dog_park)$"]["access"!="private"](45.40,-73.98,45.71,-73.47);
+  nwr["healthcare"~"^(hospital|clinic|centre)$"](45.40,-73.98,45.71,-73.47);
+);
+out center tags;

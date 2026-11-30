@@ -64,6 +64,9 @@ def build(listing_files: list[Path], out: Path, db_path: Path, boroughs_path: Pa
             "Closing costs": f"{a.closing_costs_pct:.1%} of price (notary, inspection)",
         },
     }
+    i18n = Path(__file__).with_name("i18n_fr.json")
+    if i18n.exists():
+        data["i18n"] = json.loads(i18n.read_text())
     html = TEMPLATE.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)

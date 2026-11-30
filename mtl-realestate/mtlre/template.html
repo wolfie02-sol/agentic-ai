@@ -756,6 +756,28 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
 .newtag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--brick); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px; }
 #s-clientbox { display: flex; flex-direction: column; gap: 6px; }
 @media (max-width: 900px) { .cgrid { grid-template-columns: 1fr; } .clist { position: static; } .cinfo { grid-template-columns: 1fr; } }
+
+/* ---- potential, rents, writing ---- */
+.potential { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-sm); margin-bottom: 12px; background: var(--surface); border: 1px solid var(--line); }
+.potential b { font-size: 17px; } .potential.high { background: var(--green-soft); border-color: #bde5cb; } .potential.some { background: var(--sun-soft); border-color: #f3dfa8; }
+.potlines { display: flex; flex-direction: column; } .potlines > div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); } .potlines b { font-size: 13.5px; } .potlines span { color: var(--muted); }
+ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
+.leaseform { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr 1.2fr auto; gap: 10px; align-items: end; padding: 16px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 12px; }
+.leaseform label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.leaseform input, .leaseform select { min-height: 42px; border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 6px 10px; background: #fff; color: var(--text); }
+.leaseform .err { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+#rentlog .tablewrap { margin-bottom: 14px; }
+.aisearch { margin-bottom: 14px; padding: 14px 16px; border-radius: var(--r); background: radial-gradient(400px 160px at 0% 0%, rgba(20, 184, 166, .14), transparent 70%), linear-gradient(160deg, #f2fbf8, #fff); border: 1px solid rgba(15, 118, 110, .2); }
+.aisearch label { font-weight: 700; font-size: 14px; }
+.aiq { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: #fff; border: 1px solid var(--line2); border-radius: 999px; padding: 4px 4px 4px 14px; }
+.aiq:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(20, 184, 166, .15); }
+.aiq .icon { color: var(--accent); } .aiq input { flex: 1; min-width: 0; border: 0; outline: 0; min-height: 40px; background: transparent; font-size: 15px; }
+.aisearch .hint { margin: 8px 0 0; }
+.writerow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; } .writerow select { min-height: 40px; border-radius: 999px; border: 1px solid var(--line2); padding: 0 12px; background: #fff; margin-left: auto; }
+.aitext { width: 100%; border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 12px 14px; font: inherit; line-height: 1.55; resize: vertical; margin-bottom: 8px; background: var(--surface); }
+@media (max-width: 900px) { .leaseform { grid-template-columns: 1fr 1fr; } .leaseform label:first-child { grid-column: 1 / -1; } }
+.langbtn { min-width: 44px; min-height: 36px; border-radius: 999px; border: 1px solid var(--line2); background: #fff; font-weight: 800; font-size: 13px; color: var(--accent); cursor: pointer; transition: border-color .15s, background .15s; }
+.langbtn:hover { border-color: var(--accent); background: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) { .rank li .rbar::after { animation: none; } [data-view] *, .grid > .card { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .card:hover { transform: none; } }
 </style>
@@ -778,6 +800,7 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
       <a href="#compare" data-tab="compare">Compare <span id="cmpcount"></span></a>
       <a href="#how" data-tab="how">How it works</a>
     </nav>
+    <button class="langbtn" id="langbtn" type="button"></button>
   </div>
 </div>
 
@@ -1056,6 +1079,10 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
         <div class="actions sfoot"><button class="btn primary" id="s-go" type="submit">Search</button><button class="btn ghost" id="s-reset" type="reset">Clear</button></div>
       </form>
       <div class="sres">
+        <form class="aisearch" id="aisearch" hidden><label for="aiq">Describe what you're looking for</label>
+          <div class="aiq"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>
+          <input id="aiq" type="text" placeholder="e.g. triplexes in Rosemont under $300K a unit near the metro, no lead" autocomplete="off"><button class="btn primary" type="submit">Find</button></div>
+          <p class="hint" id="aiqout" role="status">Claude turns your words (French or English) into the filters on the left.</p></form>
         <div class="achips" id="s-active" hidden></div>
         <p id="s-status" class="status" role="status" aria-live="polite">Choose filters and press Search. Searching all of Montreal loads about 29 MB of city records the first time.</p>
         <div id="s-results"></div>
@@ -1101,6 +1128,9 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
     <h2 class="h2s">Valuation per unit by building type</h2>
     <p class="explain">The city's valuation per unit for every borough, from the 2026 roll and tax bills. Valuations trail sale prices, so use them to compare boroughs and to spot listings priced far from their building's value.</p>
     <div class="chips" id="mtypes" role="group" aria-label="Building type" style="margin-bottom:14px"></div>
+    <h2 class="h2s" style="margin-top:34px">Rent log</h2>
+    <div id="rentlog"></div>
+    <h2 class="h2s" style="margin-top:34px">Valuation per unit, every type</h2>
     <div class="tablewrap"><table class="market"><thead><tr id="mhead"></tr></thead><tbody id="mbody"></tbody></table></div>
   </section>
 
@@ -1152,6 +1182,43 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
 
 <script>
 const DATA = __DATA__;
+/* ==== language: French or English, chosen per browser ==== */
+const LANG = (() => { let v = null; try { v = localStorage.getItem("lang"); } catch {} return v === "fr" || v === "en" ? v : /^fr/i.test(navigator.language || "") ? "fr" : "en"; })();
+const I18N = (() => {
+  if (LANG !== "fr" || !DATA.i18n) return null;
+  const dict = DATA.i18n, names = Object.keys(DATA.boroughs).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const TOK = new RegExp(names.join("|") + "|\\d[\\d,.]*", "g");
+  const TOK2 = new RegExp(names.join("|") + "|\\d(?:[\\d,.]*\\d)?", "g");
+  const frNum = (t) => /^\d/.test(t) ? t.replace(/^(\d{1,3}(?:,\d{3})+)/, (m) => m.replace(/,/g, " ")).replace(/(\d)\.(\d)/, "$1,$2") : t;
+  const done = new WeakMap();
+  const tr = (s) => {
+    const norm = s.replace(/\s+/g, " ").trim(); if (!norm || !/[A-Za-z]{2}|[$%]/.test(norm)) return null;
+    if (dict[norm] !== undefined) return dict[norm];
+    for (const rx of [TOK, TOK2]) {
+      const toks = []; const key = norm.replace(rx, (m) => { toks.push(m); return "{" + (toks.length - 1) + "}"; });
+      const f = dict[key]; if (f !== undefined) return f.replace(/\{(\d+)\}/g, (_, i) => frNum(toks[+i] ?? ""));
+    }
+    return null;
+  };
+  const text = (n) => {
+    if (done.get(n) === n.nodeValue) return; const p = n.parentElement; if (!p || p.closest("script,style,textarea,.notr")) return;
+    const v = n.nodeValue, out = tr(v); if (out != null) { const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0]; n.nodeValue = lead + out + trail; } done.set(n, n.nodeValue);
+  };
+  const attrs = (e) => { for (const a of ["placeholder", "aria-label", "title"]) { const v = e.getAttribute && e.getAttribute(a); if (v && e.dataset["tr" + a.replace("-", "")] !== v) { const out = tr(v); if (out != null) e.setAttribute(a, out); e.dataset["tr" + a.replace("-", "")] = e.getAttribute(a); } } };
+  const walk = (root) => {
+    if (root.nodeType === 3) return text(root);
+    if (root.nodeType !== 1) return; attrs(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n;
+    while ((n = w.nextNode())) { if (n.nodeType === 3) text(n); else attrs(n); }
+  };
+  return { tr, walk, start() {
+    document.documentElement.lang = "fr-CA"; walk(document.body);
+    new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") text(m.target); else if (m.type === "attributes") attrs(m.target); else m.addedNodes.forEach(walk); } })
+      .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title"] });
+  } };
+})();
+if (I18N) I18N.start();
+const t_ = (s) => (I18N && I18N.tr(s)) || s;
 const FIN0 = Object.assign({ growth: 0.03 }, DATA.finance);
 const $ = (s, r = document) => r.querySelector(s);
 const fmt = new Intl.NumberFormat("en-CA");
@@ -1481,7 +1548,7 @@ function analyse(r) {
   if (n.vs_borough_pct != null) parts.push(["Price vs borough " + (n.vs_borough_pct > 0 ? "+" : "") + pct(n.vs_borough_pct, 0), clamp(-n.vs_borough_pct / 3, -10, 10)]);
   if (n.rent_upside_pct) parts.push(["Room to raise rents", clamp(n.rent_upside_pct / 5, 0, 8)]);
   const pen = { 1: 2, 2: 6, 3: 14 };
-  for (const sv of [3, 2, 1]) { const k = cons.filter((c) => c.severity === sv).length; if (k) parts.push([`${k} ${["", "minor note", "issue to check", "serious problem"][sv]}${k > 1 ? "s" : ""}`, -k * pen[sv]]); }
+  for (const sv of [3, 2, 1]) { const k = cons.filter((c) => c.severity === sv).length; if (k) parts.push([`${k} ${(k > 1 ? ["", "minor notes", "issues to check", "serious problems"] : ["", "minor note", "issue to check", "serious problem"])[sv]}`, -k * pen[sv]]); }
   const raw = parts.reduce((t, [, v]) => t + v, 0);
   const score = Math.round(clamp(raw, 0, 100));
   // offers
@@ -1782,7 +1849,7 @@ function renderDetail(id) {
   bro.addEventListener("click", () => { if (Broker.get().name || act.nextElementSibling?.classList.contains("brokerform")) return brochure(r, bro);
     const fm = brokerForm((ok) => { if (ok) brochure(r, bro); }); fm.querySelector("button[type=submit]").textContent = "Save and make the brochure"; act.after(fm); fm.querySelector("input").focus(); });
   const broDl = el("button", "btn", "Download brochure"); broDl.type = "button"; broDl.hidden = true;
-  broDl.addEventListener("click", async () => offerDownload(`${(L.title || "listing").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "listing"} - brochure.html`, await brochureHTML(r), broDl));
+  broDl.addEventListener("click", async () => offerDownload(`${(L.title || "listing").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "listing"} - brochure.html`, localizeDoc(await brochureHTML(r)), broDl));
   capReady.then((c) => { broDl.hidden = !c.downloads; });
   act.append(bro, broDl, clientPicker("Save for a client", (c, btn) => addListingToClient(c, L, btn)));
   const sheet = el("button", "btn", "Download deal sheet"); sheet.type = "button";
@@ -1920,7 +1987,7 @@ function renderDetail(id) {
   p10.append(tables);
   if (r.notes.length) { const nl = el("ul", "notes"); r.notes.forEach((x) => nl.append(el("li", null, x))); p10.append(nl); }
 
-  secs.append(p1, p2, ...(L.type === "Condo" ? [condoPanel(r)] : []), signalsPanel(r), surroundingsPanel(r), recordsPanel(r), p3, p4, toolsPanel(r), aiPanel(r), p5, p6, p7, p8, p9, p10);
+  secs.append(p1, p2, ...(L.type === "Condo" ? [condoPanel(r)] : []), signalsPanel(r), surroundingsPanel(r), recordsPanel(r), p3, p4, toolsPanel(r), aiPanel(r), writerPanel(() => listingBrief(r), () => r.rec ? "City records: " + recBrief(r.rec, r.listing.type) : ""), p5, p6, p7, p8, p9, p10);
   v.replaceChildren(crumbs, top, secs);
 }
 
@@ -1998,6 +2065,7 @@ function route() {
   if (view === "landing") renderLanding();
   if (view === "clients") renderClients();
   if (view === "compare") { renderCompare(); scrollTo(0, 0); }
+  if (view === "market") renderRentLog();
   if (view === "search") initSearch();
   if (view === "map") requestAnimationFrame(() => MapView.init());
   if (view !== prev && view !== "detail" && view !== "report" && view !== "listings") scrollTo(0, 0);
@@ -2327,7 +2395,7 @@ async function initSearch() {
   sel.append(el("option", null, "All of Montreal"), ...Object.keys(m.boroughs).sort((a, b) => a.localeCompare(b, "fr")).map((b) => { const o = el("option", null, `${b} (${fmt.format(m.boroughs[b].rows)})`); o.value = b; return o; }));
   sel.options[0].value = "";
   Saved.render();
-  SEARCH_TYPES.forEach((t) => { const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", "false"); c.addEventListener("click", () => { S.types.has(t) ? S.types.delete(t) : S.types.add(t); c.setAttribute("aria-pressed", String(S.types.has(t))); }); $("#s-types").append(c); });
+  SEARCH_TYPES.forEach((t) => { const c = el("button", "chip", t); c.type = "button"; c.dataset.t = t; c.setAttribute("aria-pressed", "false"); c.addEventListener("click", () => { S.types.has(t) ? S.types.delete(t) : S.types.add(t); c.setAttribute("aria-pressed", String(S.types.has(t))); }); $("#s-types").append(c); });
   for (const k of PLACE_KEYS) { const s = $("#s-d-" + k); DIST.forEach(([v, l]) => { const o = el("option", null, l); o.value = v; s.append(o); }); }
   [["resident", "Resident-permit zone"], ["noresident", "No resident zone"], ["cleaning", "Street cleaning"], ["paid", "Paid parking"], ["limit", "Time limit"]].forEach(([k, l]) => {
     const c = el("button", "chip", l); c.type = "button"; c.setAttribute("aria-pressed", "false"); c.dataset.k = k;
@@ -3330,7 +3398,7 @@ const Saved = {
   apply(s) {
     Object.entries(s.vals || {}).forEach(([id, v]) => { const x = document.getElementById(id); if (!x) return; if (x.type === "checkbox") x.checked = !!v; else x.value = v; });
     S.types = new Set(s.types || []); S.park = new Set(s.park || []);
-    $("#s-types").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(S.types.has(c.textContent))));
+    $("#s-types").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(S.types.has(c.dataset.t))));
     $("#s-park").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(S.park.has(c.dataset.k))));
     runSearch();
   },
@@ -3711,7 +3779,7 @@ async function renderReport(h) {
   const fakeR = { listing: { borough: rec.borough, units: [], type }, n: { rent_zone: (rec.demand || {}).zone, units: b[0] || 1, price: b[5] || 0, price_per_unit: b[5] && b[0] ? b[5] / b[0] : 0 }, rec, roll: { year_built: b[2] } };
   const p1 = panel("At a glance", flags.length ? "What stands out in the records." : "Nothing unusual in the records.", true); if (flags.length) { const ch = el("div", "chips"); ch.append(...flags); p1.append(ch); }
   secs.append(p1);
-  secs.append(buyCostsPanel(rec, b, isCondo));
+  secs.append(buyCostsPanel(rec, b, isCondo), potentialPanel(rec, isCondo));
   if (rec.signals) secs.append(signalsPanel(fakeR));
   secs.append(surroundingsPanel(fakeR));
   const pw = panel("Walking distance", "Walks along the street network to the nearest of each.", true); if (rec.near) pw.append(nearbyGrid(rec)); secs.append(pw);
@@ -3726,6 +3794,7 @@ async function renderReport(h) {
     s.forEach(([u, [m2, val, tx]]) => { const tr = el("tr"); tr.append(el("td", null, u), el("td", null, m2 ? fmt.format(Math.round(m2 * R.sqft)) + " sq ft" : "—"), el("td", null, money(val)), el("td", null, money(tx)), el("td", null, m2 && val ? "$" + Math.round(val / (m2 * R.sqft)) : "—")); t.append(tr); });
     const w2 = el("div", "tablewrap"); w2.append(t); pc.append(w2); secs.append(pc);
   }
+  secs.append(rentsPanel(rec), writerPanel(() => recBrief(rec, type)));
   if (row && b[0]) { const pcmp = panel("Similar buildings nearby", null, true); pcmp.append(compsTool({ listing: { report: true, type: isCondo ? "Condo" : type, borough: rec.borough, year_built: b[2] }, n: { units: b[0], price_per_unit: b[5] / b[0] }, rec, roll: { year_built: b[2] } })); secs.append(pcmp); }
   const notes = el("p", "notes", "From City of Montreal and Quebec open data, CMHC and STM. Valuations are the city's taxable values; they trail sale prices. Check anything important with the seller, the city and an inspector.");
   const ph = el("div", "printhead"); ph.append(...printHead());
@@ -3789,11 +3858,11 @@ function renderActiveChips(box, items, after) {
   box.hidden = !items.length;
 }
 function accordion(title, open, ...kids) {
-  const d = el("details", "acc"); d.open = !!open; const s = el("summary"); s.append(el("span", null, title), el("span", "acnt")); d.append(s);
+  const d = el("details", "acc"); d.open = !!open; d.dataset.k = title; const s = el("summary"); s.append(el("span", null, title), el("span", "acnt")); d.append(s);
   const body = el("div", "accbody"); body.append(...kids); d.append(body); return d;
 }
 function minChips(key, label) {
-  const w = el("div", "minrow"); w.append(el("span", "lbl", label));
+  const w = el("div", "minrow"); w.dataset.key = key; w.append(el("span", "lbl", label));
   const g = el("div", "seg"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label);
   [[null, "Any"], [1, "1+"], [2, "2+"], [3, "3+"], [4, "4+"], [5, "5+"]].forEach(([v, l]) => {
     const b = el("button", null, l); b.type = "button"; b.dataset.v = v ?? ""; b.setAttribute("aria-pressed", String((LF[key] ?? null) === v));
@@ -3862,7 +3931,7 @@ function lfCounts() {
   const groups = { "Property type": state.types.size, Price: +(LF.pmin != null || LF.pmax != null), Characteristics: LF_MINS.filter(([k]) => LF[k]).length + FEAT_FLAGS.filter(([k]) => LF[k]).length,
     Building: +(LF.amin != null || LF.amax != null) + +(LF.ymin != null || LF.ymax != null) + +!!LF.newcon + +!!LF.centenaire + (LF.style || []).length + (LF.attach || []).length,
     Lot: +(LF.lmin != null || LF.lmax != null), "Other criteria": +!!LF.listed + +!!LF.movein + +!!LF.openhouse + +!!LF.repo };
-  p.querySelectorAll("details.acc").forEach((d) => { const t = d.querySelector("summary span").textContent, c = groups[t] || 0; d.querySelector(".acnt").textContent = c ? String(c) : ""; });
+  p.querySelectorAll("details.acc").forEach((d) => { const t = d.dataset.k, c = groups[t] || 0; d.querySelector(".acnt").textContent = c ? String(c) : ""; });
   const tot = Object.values(groups).reduce((a, b) => a + b, 0); $("#allfilt .acnt").textContent = tot ? String(tot) : "";
 }
 function lfReset() {
@@ -3875,7 +3944,7 @@ function lfSyncInputs() {
   const p = $("#lfilt"); if (!p || !p.dataset.built) return;
   [...LF_NUMS.map(([k]) => k)].forEach((k) => { const i = $("#lf-" + k); if (i && document.activeElement !== i) i.value = LF[k] ?? ""; });
   p.querySelectorAll(".checkgrid input").forEach((cb) => { const k = cb.dataset.k; cb.checked = !!(LF[k] === true || (LF.style || []).includes(k) || (LF.attach || []).includes(k)); });
-  p.querySelectorAll(".minrow").forEach((row) => { const key = { Bedrooms: "beds", Bathrooms: "baths", "Parking spaces": "parking", Garages: "garages" }[row.querySelector(".lbl").textContent];
+  p.querySelectorAll(".minrow").forEach((row) => { const key = row.dataset.key;
     row.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(LF[key] ?? "")))); });
   if ($("#lf-listed")) $("#lf-listed").value = LF.listed ? String(LF.listed) : ""; if ($("#lf-movein")) $("#lf-movein").value = LF.movein || "";
 }
@@ -3887,7 +3956,7 @@ function searchActive() {
   const out = [];
   const form = $("#s-form");
   if (S.area) out.push(["Inside the area you drew on the map", () => { Area.clear(); }]);
-  S.types.forEach((t) => out.push([t, () => { S.types.delete(t); $("#s-types").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(S.types.has(c.textContent)))); }]));
+  S.types.forEach((t) => out.push([t, () => { S.types.delete(t); $("#s-types").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(S.types.has(c.dataset.t)))); }]));
   S.park.forEach((k) => { const c = $("#s-park").querySelector(`[data-k="${k}"]`); out.push([c ? c.textContent : k, () => { S.park.delete(k); if (c) c.setAttribute("aria-pressed", "false"); }]); });
   form.querySelectorAll("input, select").forEach((x) => {
     if (!x.id || x.id === "s-sort" || x.id === "s-name" || x.id === "s-aunit") return;
@@ -3996,7 +4065,7 @@ function streetscape() {
 /* numbers glide to their value once, when they appear */
 function countUp(node) {
   const txt = node.textContent, m = txt.match(/^([^\d−-]*)([−-]?)([\d,]+(?:\.\d+)?)(.*)$/);
-  if (!m || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!m || I18N || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const target = parseFloat(m[3].replace(/,/g, "")), dec = (m[3].split(".")[1] || "").length, t0 = performance.now(), dur = 700;
   const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = target * e;
     node.textContent = m[1] + m[2] + (dec ? v.toFixed(dec) : fmt.format(Math.round(v))) + m[4]; if (k < 1) requestAnimationFrame(step); else node.textContent = txt; };
@@ -4213,7 +4282,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1p
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.nbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nb{border:1px solid #e3e8e8;border-radius:10px;padding:8px 10px}.nb span{display:block;color:#556;font-size:11px}.nb b{font-size:16px}.nb small{display:block;color:#778;font-size:10.5px}
 ul{margin:6px 0;padding-left:18px}.note{color:#778;font-size:10.5px;margin-top:18px;border-top:1px solid #e3e8e8;padding-top:8px}.box{border:1px solid #e3e8e8;border-radius:12px;padding:12px 14px}`;
   return `<!doctype html><html><head><meta charset="utf-8"><title>${h(L.title)} · brochure</title><style>${css}</style></head><body>
-<div class="top"><div><b>${h(B.agency || "Propri")}</b><div class="sub">Property brochure · ${new Date().toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })}</div></div>
+<div class="top"><div><b>${h(B.agency || "Propri")}</b><div class="sub">${LANG === "fr" ? "Fiche descriptive" : "Property brochure"} · ${new Date().toLocaleDateString(LANG === "fr" ? "fr-CA" : "en-CA", { year: "numeric", month: "long", day: "numeric" })}</div></div>
 <div class="r">${B.name ? `<b>${h(B.name)}</b><br>` : ""}${h([B.phone, B.email].filter(Boolean).join(" · "))}</div></div>
 <div class="hero"><div class="ph">${photo}</div><div><h1>${h(L.title)}</h1><div class="sub">${h([L.type, L.borough].filter(Boolean).join(" · "))}${L.mine && L.address ? "<br>" + h(L.address) : ""}</div>
 <div class="price">${money(n.price)}</div>${chips.length ? `<div class="chips">${chips.map((c) => `<span>${h(c)}</span>`).join("")}</div>` : ""}
@@ -4228,8 +4297,13 @@ ${good.length ? `<h2>Good to know</h2><ul>${good.map((g) => `<li>${h(g)}</li>`).
 <p class="note">Prepared with Propri from the listing, City of Montreal and Quebec open data, CMHC and STM. City valuations trail sale prices. Payments are estimates, not a mortgage offer. Information should be confirmed before any offer.</p>
 </body></html>`;
 }
+function localizeDoc(html) {
+  if (!I18N) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html"); I18N.walk(doc.head); I18N.walk(doc.body); doc.documentElement.lang = "fr-CA";
+  return "<!doctype html>" + doc.documentElement.outerHTML;
+}
 async function brochure(r, btn) {
-  const html = await brochureHTML(r);
+  const html = localizeDoc(await brochureHTML(r));
   // print it in a hidden frame; if this browser can't, offer the file instead
   try {
     const fr = el("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; fr.setAttribute("aria-hidden", "true"); fr.srcdoc = html;
@@ -4425,11 +4499,214 @@ function renderClients() {
 }
 function renderClientsBadgeOnly() { updateClientBadge(); if (currentView() === "clients") { const cur = document.activeElement; renderClients(); } }
 
+
+/* ==== what can be built here: an estimate from the urban plan, the lot and the building ==== */
+// boroughs whose zoning already allows accessory dwelling units (garden or basement suites), per montreal.ca, 2025–2026
+const ADU_BOROUGHS = ["Rosemont–La Petite-Patrie", "Villeray–Saint-Michel–Parc-Extension"];
+function buildPotential(rec, isCondo) {
+  const b = rec.b || [], e = rec.env || {}, units = b[0] || 0, floors = b[1] || null, bm2 = b[3] || null, lot = b[4] || null;
+  if (isCondo) return { level: "none", head: "Condo building: changes need the syndicate", lines: [], limits: ["Divided co-ownership: any addition needs the syndicate's approval and a vote of the owners."] };
+  const lines = [], limits = [];
+  const fp = bm2 && floors ? bm2 / floors : null, yard = lot && fp ? Math.max(0, lot - fp) : null;
+  const maxFl = e.hmax ? Math.max(1, Math.floor(e.hmax / 3.2)) : null;
+  const extraFl = maxFl && floors ? Math.max(0, maxFl - floors) : null;
+  const dens = e.dens && e.dens[1] ? +e.dens[1] : null;
+  const atDensity = dens && lot ? Math.round(lot * dens / 10000) : null;
+  let extra = 0;
+  if (extraFl) {
+    const perFloor = fp ? Math.max(1, Math.floor(fp / 75)) : 1;
+    lines.push(["Height", `The plan allows about ${maxFl} storeys (${e.hmax} m); the building has ${floors}. Room for ${extraFl} more storey${extraFl > 1 ? "s" : ""}, roughly ${extraFl * perFloor} unit${extraFl * perFloor > 1 ? "s" : ""} of about 750 sq ft each, if the structure can take it.`]);
+    extra = Math.max(extra, extraFl * perFloor);
+  } else if (maxFl && floors) lines.push(["Height", `The plan allows about ${maxFl} storeys (${e.hmax} m); the building already has ${floors}.`]);
+  else lines.push(["Height", "No height limit in the urban plan for this spot; the borough's zoning sets it."]);
+  if (atDensity) {
+    lines.push(["Density", `The 2050 urban plan targets at least ${dens} dwellings per hectare here (${e.dens[0]}). On this ${fmt.format(Math.round(lot * R.sqft))} sq ft lot that's about ${atDensity} unit${atDensity > 1 ? "s" : ""}; it has ${units}.`]);
+    if (atDensity > units) extra = Math.max(extra, atDensity - units);
+  }
+  if (yard != null) {
+    const ys = Math.round(yard * R.sqft);
+    const aduOk = ADU_BOROUGHS.includes(rec.borough);
+    lines.push(["Yard", `About ${fmt.format(ys)} sq ft of the lot isn't built on.` + (yard >= 60 ? (aduOk ? ` ${rec.borough} now allows accessory units (a garden or basement suite), so this may fit one.` : " Several boroughs are adding accessory units (garden or basement suites) to their zoning under the 2050 plan; check if this one has.") : " Too little for a garden suite.")]);
+    if (yard >= 60 && aduOk) extra = Math.max(extra, 1);
+  }
+  if (units <= 2 && b[2] && b[2] < 1950 && floors && floors <= 2) lines.push(["Basement", "An older house or duplex: a basement unit is often the cheapest way to add one, if the ceiling height (about 7 ft) and windows meet code."]);
+  if (e.lpc || e.her) limits.push("Heritage protection: additions and facade changes need extra approval.");
+  if (e.flood) limits.push("Flood zone: additions and basement units are restricted or forbidden.");
+  if (e.contam) limits.push("Contaminated land: soil work needs a characterization study first.");
+  if (units >= 3) limits.push("Montreal restricts converting rental plexes to condos, and the TAL must approve any change to rented units.");
+  const level = extra >= 2 ? "high" : extra >= 1 ? "some" : "limited";
+  const head = level === "high" ? `Strong potential: possibly ${extra} more units` : level === "some" ? `Some potential: possibly ${extra} more unit${extra > 1 ? "s" : ""}` : "Limited potential under the current plan";
+  return { level, head, extra, lines, limits };
+}
+function potentialPanel(rec, isCondo) {
+  const r = buildPotential(rec, isCondo), p = panel("What could be built here", "An estimate from the 2050 urban plan's height and density limits, the lot and the building. The borough's zoning by-law has the final word.", true);
+  const h = el("div", "potential " + r.level); h.append(badge(r.level === "high" ? "building" : r.level === "some" ? "layers" : "home", r.level === "high" ? "green" : r.level === "some" ? "sun" : "teal"), el("b", null, r.head)); p.append(h);
+  if (r.lines.length) { const d = el("div", "potlines"); r.lines.forEach(([k, v]) => { const row = el("div"); row.append(el("b", null, k), el("span", null, v)); d.append(row); }); p.append(d); }
+  if (r.limits.length) { const ul = el("ul", "limits"); r.limits.forEach((t) => ul.append(el("li", null, t))); p.append(el("h3", null, "Limits"), ul); }
+  return p;
+}
+
+/* ==== the agency's own rent log: real leases, shared with everyone who can open Propri ==== */
+const Leases = {
+  list: store.get("leases") || [], live: false,
+  async start() {
+    const c = await capReady; if (!c.db || this.live) return; this.live = true;
+    try { c.db.collection("leases").onSnapshot((snap) => { this.list = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())); store.set("leases", this.list); this.changed(); }, () => {}); } catch {}
+  },
+  async add(l) {
+    const c = await capReady;
+    if (c.db) { try { await c.db.collection("leases").add(Object.assign({ by: c.me || null }, l)); return true; } catch {} }
+    l.id = "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); this.list.unshift(l); store.set("leases", this.list); this.changed(); return true;
+  },
+  async remove(l) {
+    const c = await capReady;
+    if (c.db && l.id && !String(l.id).startsWith("l")) { try { await c.db.collection("leases").doc(l.id).delete(); return; } catch {} }
+    this.list = this.list.filter((x) => x !== l); store.set("leases", this.list); this.changed();
+  },
+  changed() { if (currentView() === "market") renderRentLog(); },
+  near(lat, lon, km = 1) { return this.list.filter((l) => l.geo).map((l) => ({ l, d: metresBetween(lat, lon, l.geo[0], l.geo[1]) })).filter((o) => o.d <= km * 1000).sort((a, b) => a.d - b.d); },
+};
+const ROOMS = [["0", "Studio (1½–2½)"], ["1", "1 bedroom (3½)"], ["2", "2 bedrooms (4½)"], ["3", "3 bedrooms (5½)"], ["4", "4+ bedrooms (6½+)"]];
+const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+async function geocode(addr) {
+  const pa = parseAddress(String(addr || "").replace(/^(\d+)\s+/, "$1 ")); if (!pa) return null;
+  try { const raw = await Rec.lookup(pa.civic, pa.street); if (!raw) return null; const rec = decodeRec(raw, Rec.manifest); return rec.geo ? { geo: rec.geo, borough: rec.borough, address: rec.address, zone: (rec.demand || {}).zone } : null; } catch { return null; }
+}
+function renderRentLog() {
+  const box = $("#rentlog"); if (!box) return; Leases.start();
+  const form = el("form", "leaseform"); form.noValidate = true;
+  const f = (label, node) => { const l = el("label", null, label); l.append(node); form.append(l); return node; };
+  const ad = f("Address", Object.assign(el("input"), { placeholder: "e.g. 6244 avenue Papineau", autocomplete: "off" }));
+  const bd = f("Size", el("select")); ROOMS.forEach(([v, l]) => { const o = el("option", null, l); o.value = v; bd.append(o); }); bd.value = "2";
+  const rt = f("Rent per month ($)", Object.assign(el("input"), { inputMode: "numeric", placeholder: "e.g. 1650" }));
+  const dt = f("Lease start", Object.assign(el("input"), { type: "month", value: new Date().toISOString().slice(0, 7) }));
+  const inc = f("Included", el("select")); [["", "Nothing"], ["heat", "Heating"], ["heat+elec", "Heating and electricity"], ["furnished", "Furnished"]].forEach(([v, l]) => { const o = el("option", null, l); o.value = v; inc.append(o); });
+  const ok = el("button", "btn primary", "Add lease"); ok.type = "submit"; const msg = el("p", "err"); msg.setAttribute("role", "status");
+  form.append(ok, msg);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); const rent = +rt.value.replace(/[^\d]/g, "");
+    if (!rent || rent < 300 || rent > 20000) { msg.textContent = "Type the monthly rent, for example 1650."; rt.focus(); return; }
+    ok.disabled = true; msg.textContent = "Finding the address…";
+    const g = await geocode(ad.value);
+    if (!g) { msg.textContent = "Couldn't find that address in the city's records. Use the civic number and street, e.g. 6244 avenue Papineau."; ok.disabled = false; ad.focus(); return; }
+    await Leases.add({ address: g.address, geo: g.geo, borough: g.borough, zone: g.zone || null, beds: +bd.value, rent, start: dt.value, incl: inc.value, at: new Date().toISOString().slice(0, 10) });
+    msg.textContent = `Added: ${g.address}, ${money(rent)}.`; rt.value = ""; ad.value = ""; ok.disabled = false; renderRentLog();
+  });
+  // medians by borough and size
+  const rows = Leases.list, by = new Map();
+  rows.forEach((l) => { const k = l.borough + "|" + l.beds; if (!by.has(k)) by.set(k, []); by.get(k).push(l.rent); });
+  const sum = el("div", "tablewrap"); const t = el("table", "mini-t"); const hr = el("tr"); ["Borough", "Size", "Leases", "Median rent", "CMHC average", "CMHC new tenant"].forEach((x) => hr.append(el("th", null, x))); t.append(hr);
+  [...by.entries()].sort().forEach(([k, v]) => {
+    const [bo, beds] = k.split("|"), z = (rows.find((l) => l.borough === bo && l.zone) || {}).zone, cm = z && R.rents ? ((R.rents.zones[z] || {}).rent || {})[Math.min(3, +beds)] : null, cn = z && R.rents ? ((R.rents.zones[z] || {}).vacant || {})[Math.min(3, +beds)] : null;
+    const tr = el("tr"); tr.append(el("td", null, bo), el("td", null, ROOMS[+beds][1]), el("td", null, String(v.length)), el("td", null, money(median(v))), el("td", null, money(cm)), el("td", null, money(cn))); t.append(tr);
+  });
+  sum.append(t);
+  const list = el("div", "tablewrap"); const t2 = el("table", "mini-t"); const h2 = el("tr"); ["Address", "Size", "Rent", "Start", "Included", ""].forEach((x) => h2.append(el("th", null, x))); t2.append(h2);
+  rows.slice(0, 200).forEach((l) => { const tr = el("tr"); const x = el("button", "linkbtn", "Remove"); x.type = "button"; x.addEventListener("click", () => Leases.remove(l));
+    tr.append(el("td", null, l.address), el("td", null, ROOMS[l.beds] ? ROOMS[l.beds][1] : "—"), el("td", null, money(l.rent)), el("td", null, l.start || ""), el("td", null, l.incl || "—"), el("td", null)); tr.lastChild.append(x); t2.append(tr); });
+  list.append(t2);
+  const imp = el("label", "btn"); imp.textContent = "Import a CSV of leases"; const fi = el("input"); fi.type = "file"; fi.accept = ".csv"; fi.hidden = true; imp.append(fi);
+  fi.addEventListener("change", async () => {
+    const file = fi.files[0]; if (!file) return; const items = parseCSV(await file.text()); let n = 0;
+    msg.textContent = "Importing…";
+    for (const o0 of items.slice(0, 500)) {
+      const o = Object.fromEntries(Object.entries(o0).map(([k, v]) => [foldW(k).replace(/ /g, "_"), String(v || "")]));
+      const rent = +(o.rent || o.loyer || "").replace(/[^\d]/g, ""), addr = o.address || o.adresse, rooms = o.bedrooms || o.chambres || o.rooms || o.pieces || "";
+      let beds = /½|1\/2|\.5/.test(rooms) ? Math.max(0, Math.round(parseFloat(rooms)) - 2) : parseInt(rooms); if (isNaN(beds)) beds = 2; beds = Math.min(4, Math.max(0, beds));
+      if (!rent || !addr) continue; const g = await geocode(addr); if (!g) continue;
+      await Leases.add({ address: g.address, geo: g.geo, borough: g.borough, zone: g.zone || null, beds, rent, start: (o.start || o.date || "").slice(0, 7), incl: o.included || o.inclus || "", at: new Date().toISOString().slice(0, 10) }); n++;
+    }
+    msg.textContent = `Imported ${n} lease${n === 1 ? "" : "s"}. Columns: address, bedrooms (or rooms like 4½), rent, start.`; renderRentLog();
+  });
+  box.replaceChildren(el("p", "explain", `Real leases your team has seen: ${rows.length} so far. Everyone who can open Propri sees them; they make rent estimates on every property report sharper than CMHC's zone averages.`), form, el("div", "actions"), sum, el("h3", "h2s", "All leases"), list);
+  box.querySelector(".actions").append(imp);
+}
+function rentsPanel(rec) {
+  const p = panel("Rents nearby", "Leases your team logged within 1 km, next to CMHC's averages for this zone.", true);
+  Leases.start();
+  const zone = (rec.demand || {}).zone, Z = zone && R.rents && R.rents.zones ? R.rents.zones[zone] || {} : {};
+  const near = rec.geo ? Leases.near(rec.geo[0], rec.geo[1], 1) : [];
+  const t = el("table", "mini-t"); const hr = el("tr"); ["Size", "Your leases (1 km)", "Median", "CMHC average", "CMHC new tenant"].forEach((x) => hr.append(el("th", null, x))); t.append(hr);
+  ROOMS.slice(0, 4).forEach(([v, l]) => {
+    const rs = near.filter((o) => o.l.beds === +v).map((o) => o.l.rent);
+    const tr = el("tr"); tr.append(el("td", null, l), el("td", null, String(rs.length)), el("td", rs.length >= 3 ? "good-t" : null, rs.length ? money(median(rs)) : "—"), el("td", null, money((Z.rent || {})[v])), el("td", null, money((Z.vacant || {})[v]))); t.append(tr);
+  });
+  const w = el("div", "tablewrap"); w.append(t); p.append(w);
+  if (!near.length) { const a = el("a", "linkbtn", "Log a lease you've seen"); a.href = "#market"; p.append(el("p", "hint", "No leases logged near here yet. Every lease your team adds makes these numbers better. "), a); }
+  else p.append(el("p", "hint", `${near.length} lease${near.length > 1 ? "s" : ""} within 1 km, the closest ${Math.round(near[0].d)} m away. Medians in green are based on 3 or more leases.`));
+  return p;
+}
+
+/* ==== Claude: plain-language search and writing for brokers ==== */
+const SEARCH_SCHEMA = `Return JSON only: {"types": [..], "vals": {..}, "summary": "one short sentence"}.
+"types" may contain: "House","Duplex","Triplex","Fourplex","Fiveplex","6+ units","Condo building".
+"vals" keys (form field ids) and allowed values, omit anything not asked for:
+"s-borough": exact borough name from: ${"BOROUGHS"};
+"s-umin","s-umax": units; "s-ymin","s-ymax": year built; "s-vmin","s-vmax": city valuation in dollars; "s-ppu": max valuation per unit in dollars;
+"s-amin","s-amax": living area in sq ft; "s-lmin","s-lmax": lot area in sq ft; "s-storey": "1" single-storey or "2" two or more; "s-new": true for built 2021+; "s-cent": true for 1926 or earlier;
+"s-d-metro","s-d-super","s-d-grocery","s-d-daycare","s-d-park","s-d-bixi": max walking metres, one of 300,500,800,1200,2000;
+"s-lead": "no" | "yes" | "untested"; "s-permits": "2020" | "2015" | "2010" (work since) | "none" | "old2015" | "old2010" (no work since);
+"s-walk": "50"|"60"|"70"|"80"|"90"; "s-growth": "50"|"40"|"30"|"<25"; "s-vsnbr": "-10"|"-20"|"-30"; "s-reno": "20"|"40"|"60"|"80"; "s-va": true value-add; "s-ub": true large lot;
+"s-bus": "20"|"40"|"60"|"100"; "s-blue": "600"|"1000"|"1500"; "s-rem": "800"|"1500"|"2500"; "s-hwy": "150"|"300"; "s-can": "30"|"50"|"70"; "s-str": "0"|"5"|"15";
+"s-x1": true exclude bed bugs; "s-x2" fires; "s-x4" salubrity; "s-x8" flood zones; "s-x16" contaminated; "s-x32" heritage;
+"s-sort": "ppu"|"value"|"valuedesc"|"metro"|"grocery"|"newest"|"oldest"|"growth"|"walk"|"vsnbr"|"bus"|"blue".`;
+async function aiSearch(text, out, btn) {
+  const cap = await capReady; if (!cap.sample) return; await Data.getMeta();
+  btn.disabled = true; out.textContent = "Reading your request…";
+  const prompt = SEARCH_SCHEMA.replace('"BOROUGHS"', Object.keys(Data.meta.boroughs).join("; ")) + `\n\nThe user (a Montreal real estate broker) asked, possibly in French: """${text.slice(0, 800)}"""`;
+  try {
+    const res = await cap.sample.json(prompt, { modelTier: "quick" });
+    if (!res || typeof res !== "object") throw new Error("bad");
+    resetSearchForm(); Saved.apply({ vals: res.vals || {}, types: res.types || [], park: [] });
+    out.textContent = res.summary ? "Searching: " + res.summary : "Searching with the filters below.";
+  } catch (e) { out.textContent = e && e.code === "not_granted" ? "Claude isn't allowed on this page for you. You can allow it from the page's permissions." : "Couldn't turn that into filters. Try rephrasing, or set the filters by hand."; }
+  btn.disabled = false;
+}
+function recBrief(rec, type) {
+  const b = rec.b || [], x = rec.signals || {}, e = rec.env || {}, f = rec.flags || {}, pot = buildPotential(rec, b[7] === "C");
+  return JSON.stringify({ address: rec.address, borough: rec.borough, type, units: b[0], floors: b[1], year_built: b[2], building_sqft: b[3] && Math.round(b[3] * R.sqft), lot_sqft: b[4] && Math.round(b[4] * R.sqft),
+    city_valuation: b[5], municipal_tax: b[6], valuation_change_2022_2025_pct: x.growth, vs_similar_within_400m_pct: x.vs_nbr, walk_score: x.walk,
+    walking_m: Object.fromEntries(PLACE_KEYS.map((k) => [k, rec.near && rec.near[k] ? rec.near[k][1] : null])), buses_per_hour: rec.transit ? rec.transit[0] : null,
+    future_blue_line_m: rec.transit ? rec.transit[4] : null, tree_cover_pct: e.can, lead_service_line: rec.lead ? rec.lead[0] : "not tested", permits: (rec.permits || []).slice(0, 5),
+    flood_zone: !!e.flood, heritage: !!(e.lpc || e.her), bed_bugs: f.bb || [], fires: (f.fire || []).length, build_potential: pot.head });
+}
+const WRITE_KINDS = {
+  listing: ["Listing description", "Write a Centris-style listing description to attract buyers: a catchy first line, then 2 short paragraphs on the building and the neighbourhood, then 5 bullet points of highlights. Only use facts given; never invent renovations, finishes or room counts."],
+  email: ["Client email", "Write a short, warm email from a real estate broker to a buyer client presenting this property: why it could suit them, 3 key facts, one thing to check, and a call to action to book a visit. Sign as [Your name]."],
+  memo: ["Offer memo", "Write a short memo a broker can use to justify an offer price: the city valuation and how it compares to similar buildings nearby, the valuation trend, condition signals (permits, age, lead, risks), and a suggested negotiation approach. Use only the numbers given."],
+  social: ["Social post", "Write a short social media post (Instagram/Facebook) announcing this property: 3 to 4 lines with 2 or 3 emojis and 5 hashtags. Only use facts given."],
+};
+function writerPanel(getBrief, extra) {
+  const p = panel("Write with Claude", "Drafts from this property's real data, in French or English. Read before you send: you are responsible for what you publish.", true);
+  p.classList.add("aipanel"); p.hidden = true;
+  capReady.then((cap) => {
+    if (!cap.sample) return; p.hidden = false;
+    const row = el("div", "writerow"); const lang = el("select"); lang.setAttribute("aria-label", "Language");
+    [["fr", "Français"], ["en", "English"]].forEach(([v, l]) => { const o = el("option", null, l); o.value = v; lang.append(o); }); lang.value = (typeof LANG !== "undefined" && LANG) || "fr";
+    const out = el("textarea", "aitext"); out.rows = 12; out.setAttribute("aria-label", "Draft"); out.readOnly = false;
+    const copy = el("button", "btn", "Copy"); copy.type = "button"; copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(out.value); flash(copy, "Copied"); } catch { out.select(); } });
+    let ctl = null;
+    Object.entries(WRITE_KINDS).forEach(([k, [label, task]]) => {
+      const b = el("button", "btn", label); b.type = "button";
+      b.addEventListener("click", async () => {
+        if (ctl) ctl.abort(); ctl = new AbortController(); out.value = "Writing…";
+        const prompt = `${task}\nWrite it in ${lang.value === "fr" ? "Québec French (natural, professional, use « » quotes and Quebec real estate vocabulary like plex, 4½, taxe de bienvenue)" : "Canadian English"}.\nProperty data (JSON):\n${getBrief()}${extra ? "\n" + extra() : ""}`;
+        try { const r = await cap.sample(prompt, { signal: ctl.signal, onText: ({ text }) => { out.value = text; } }); out.value = r.text; }
+        catch (e) { if (e && e.name === "AbortError") return; out.value = e && e.code === "not_granted" ? "Claude isn't allowed on this page for you. You can allow it from the page's permissions." : e && e.code === "rate_limited" ? "Too many requests right now. Try again in a minute." : "Couldn't write that right now. Try again."; }
+      });
+      row.append(b);
+    });
+    row.append(lang);
+    p.append(row, out, copy);
+  });
+  return p;
+}
+
 /* ---- wiring ---- */
 const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
 const LTYPES = ["House", "Condo", "Loft / Studio", "Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "Intergenerational", "Mobile home", "Hobby farm", "Cottage", "Land"];
 for (const t of TYPES.filter((t) => DATA.listings.some((r) => r.listing.type === t) || t !== "House")) {
-  const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", "false");
+  const c = el("button", "chip", t); c.type = "button"; c.dataset.t = t; c.setAttribute("aria-pressed", "false");
   c.addEventListener("click", () => { state.types.has(t) ? state.types.delete(t) : state.types.add(t); syncTypeChips(); renderGrid(); });
   $("#types").append(c);
 }
@@ -4448,6 +4725,10 @@ for (const o of $("#maxp").options) if (o.value) o.textContent = "Up to " + shor
 $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(); });
 $("#clear").addEventListener("click", clearFilters);
 $("#allfilt").addEventListener("click", () => toggleLF());
+{ const lb = $("#langbtn"); lb.textContent = LANG === "fr" ? "EN" : "FR"; lb.setAttribute("aria-label", LANG === "fr" ? "Switch to English" : "Passer au français"); lb.lang = LANG === "fr" ? "en" : "fr";
+  lb.addEventListener("click", () => { try { localStorage.setItem("lang", LANG === "fr" ? "en" : "fr"); } catch {} location.reload(); }); }
+capReady.then((c) => { if (c.sample) $("#aisearch").hidden = false; });
+$("#aisearch").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#aiq").value.trim(); if (q) aiSearch(q, $("#aiqout"), e.submitter || $("#aisearch button")); });
 $("#s-clientbox").append(el("span", "lbl", "Save these filters for a client"), clientPicker("Choose a client", (c, btn) => addSearchToClient(c, btn)));
 updateClientBadge(); capReady.then(() => Clients.sync());
 { const _paint = MapView.paint; MapView.paint = function () { _paint.call(this); Area.paint(this); }; }

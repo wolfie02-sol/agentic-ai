@@ -1,244 +1,328 @@
 <title>Montreal Plex Finder</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: filter bar, then a ranked list beside a sticky detail panel (one column with back button on phones). Deliberately dark only. */
+/* Layout: photo-led card grid → full listing page (gallery + summary, then money, outlook, neighbourhood, due diligence). Deliberately dark only.
+   Palette borrows from Montreal streets: black night, greystone limestone accent, red brick in the drawings. */
 :root {
-  --bg: #000; --surface: #0c0c0e; --raised: #151518; --line: #232327; --line2: #34343a;
-  --text: #f4f4f5; --muted: #b4b4bc; --faint: #8e8e98;
-  --good: #4ade80; --warn: #fbbf24; --bad: #fb7185; --accent: #93c5fd;
-  --good-bg: rgba(74, 222, 128, .1); --warn-bg: rgba(251, 191, 36, .1); --bad-bg: rgba(251, 113, 133, .1);
+  --bg: #050505; --surface: #0f0f11; --raised: #17171a; --line: #232328; --line2: #35353c;
+  --text: #f5f5f4; --muted: #b6b6be; --faint: #90909a;
+  --accent: #e8dcc6; --accent-ink: #1a1712;
+  --good: #4ade80; --warn: #fbbf24; --bad: #fb7185;
+  --good-bg: rgba(74, 222, 128, .12); --warn-bg: rgba(251, 191, 36, .12); --bad-bg: rgba(251, 113, 133, .12);
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --r: 12px;
+  --r: 14px; --r-sm: 9px;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
-.num, td, .stat b, .metric b, .row .figs { font-variant-numeric: tabular-nums; }
-button, input, select { font: inherit; color: inherit; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+body.tray-on { padding-bottom: 84px; }
+td, .num, .fig b, .stat b, .kpi b { font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
+a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; z-index: 50; }
 .skip:focus { left: max(16px, env(safe-area-inset-left, 0px)); }
-.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1280px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); letter-spacing: -.015em; text-wrap: balance; }
 
-/* header */
-header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-h1 { font-size: 22px; letter-spacing: -.02em; margin: 0; }
-.pill { font-size: 12px; font-weight: 600; color: var(--warn); background: var(--warn-bg); border-radius: 999px; padding: 3px 10px; }
-.lede { color: var(--muted); margin: 6px 0 0; max-width: 72ch; }
+/* top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: rgba(5, 5, 5, .86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--bg); }
+.top .wrap { display: flex; align-items: center; gap: 8px 20px; min-height: 64px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
+.brand svg { flex: none; }
+nav.tabs { display: flex; gap: 2px; }
+nav.tabs a { text-decoration: none; color: var(--faint); padding: 8px 12px; border-radius: 999px; font-weight: 500; font-size: 14px; white-space: nowrap; }
+nav.tabs a:hover { color: var(--text); background: var(--surface); }
+nav.tabs a[aria-current="page"] { color: var(--text); background: var(--raised); }
+.top .btn.primary { margin-left: auto; }
 
-/* tabs */
-nav[role="tablist"] { display: flex; gap: 4px; margin: 20px 0 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
-nav[role="tablist"] a { color: var(--faint); text-decoration: none; padding: 12px 12px 10px; border-bottom: 2px solid transparent; font-weight: 500; white-space: nowrap; }
-nav[role="tablist"] a:hover { color: var(--text); }
-nav[role="tablist"] a[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+/* buttons */
+.btn { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line2); background: var(--raised); font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: border-color .15s, background .15s; }
+.btn:hover { border-color: var(--faint); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { background: #f3ead9; }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--bad); }
+.btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.icon { width: 16px; height: 16px; flex: none; }
+.linkbtn { background: none; border: 0; color: var(--accent); padding: 4px; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
 
-/* summary */
-.stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 16px; }
-.stat { color: var(--faint); font-size: 13px; }
-.stat b { display: block; color: var(--text); font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+/* hero */
+.hero { padding-block: 36px 20px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px 40px; align-items: end; }
+.hero h1 { font-size: clamp(30px, 4.6vw, 50px); line-height: 1.02; margin: 0; font-weight: 700; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero p { color: var(--muted); margin: 14px 0 0; max-width: 58ch; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.stat { background: var(--bg); padding: 14px 16px; color: var(--faint); font-size: 13px; min-width: 0; }
+.stat b { display: block; color: var(--text); font: 700 24px/1.15 var(--display); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.stat b.small { font-size: 16px; line-height: 1.3; }
 
 /* toolbar */
-.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
-.search { flex: 1 1 220px; min-width: 0; position: relative; }
-.search svg { position: absolute; left: 11px; top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
-input[type="search"], select, input[type="number"] { background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; min-height: 40px; padding: 8px 10px; }
-input[type="search"] { width: 100%; padding-left: 34px; }
-input::placeholder { color: var(--faint); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.search { flex: 1 1 240px; min-width: 0; position: relative; }
+.search svg { position: absolute; left: 12px; top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
+input[type="search"], .toolbar select, .finance input { background: var(--bg); border: 1px solid var(--line2); border-radius: 999px; min-height: 40px; padding: 8px 14px; }
+input[type="search"] { width: 100%; padding-left: 36px; }
+input::placeholder, textarea::placeholder { color: var(--faint); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
+.chip { min-height: 36px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 500; transition: background .15s, color .15s, border-color .15s; display: inline-flex; align-items: center; gap: 6px; }
 .chip:hover { border-color: var(--faint); color: var(--text); }
 .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; }
-.btn { min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line2); background: var(--raised); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
-.btn:hover { border-color: var(--faint); }
-.btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .more { display: contents; }
 .filtbtn { display: none; }
-.finance { display: none; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.finance { display: none; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-top: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
 .finance.open { display: flex; }
 .finance label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-.finance input { width: 120px; }
+.finance input { width: 130px; border-radius: var(--r-sm); }
 .finance p { flex-basis: 100%; margin: 0; color: var(--faint); font-size: 13px; }
-.resultline { display: flex; justify-content: space-between; gap: 12px; margin: 14px 2px 10px; color: var(--faint); font-size: 13px; }
-.linkbtn { background: none; border: 0; color: var(--accent); padding: 4px; min-height: 32px; }
+.resultline { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 2px 12px; color: var(--faint); font-size: 13.5px; }
 
-.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
-.btn.primary:hover { background: #d4d4d8; }
-.btn.danger { color: var(--bad); }
-header .btn.primary { margin-left: auto; }
-.addpanel { margin-top: 10px; padding: 18px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface); }
-.addpanel h2 { margin: 0 0 10px; font-size: 17px; }
-.howto { margin: 0 0 12px; padding-left: 20px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+/* cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+.card { position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s, transform .2s; }
+.card:hover { border-color: var(--line2); transform: translateY(-2px); }
+.card > a { text-decoration: none; display: flex; flex-direction: column; flex: 1; }
+.pic { position: relative; aspect-ratio: 16 / 10; background: #111318; overflow: hidden; }
+.pic svg, .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic .shade { position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(to top, rgba(0,0,0,.7), transparent); }
+.pic .score { position: absolute; left: 12px; bottom: 12px; }
+.pic .ptag { position: absolute; right: 12px; bottom: 12px; font-size: 11.5px; font-weight: 600; color: #e9e9ec; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 2px 9px; }
+.cbody { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.cbody h3 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.cbody .where { color: var(--faint); font-size: 13px; }
+.cbody .price { font: 700 22px/1.2 var(--display); letter-spacing: -.02em; margin-top: 6px; }
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.fig { font-size: 12px; color: var(--faint); min-width: 0; }
+.fig b { display: block; font-size: 15px; color: var(--text); font-weight: 600; }
+.topissue { margin-top: 10px; font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: baseline; }
+.cardtools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.round { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(0,0,0,.55); backdrop-filter: blur(6px); display: grid; place-items: center; color: #fff; padding: 0; }
+.round:hover { background: rgba(0,0,0,.75); }
+.round[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.score { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; font-weight: 700; background: rgba(0,0,0,.6); border: 1px solid currentColor; backdrop-filter: blur(6px); }
+.score b { font: 800 18px/1 var(--display); }
+.score small { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.score.good { color: var(--good); } .score.ok { color: var(--warn); } .score.bad { color: var(--bad); }
+.good-t { color: var(--good) !important; } .bad-t { color: var(--bad) !important; } .warn-t { color: var(--warn) !important; }
+.sev { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; flex: none; }
+.sev.s3 { color: var(--bad); } .sev.s2 { color: var(--warn); } .sev.s1 { color: var(--faint); } .sev.pro { color: var(--good); }
+.empty { padding: 40px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line2); border-radius: var(--r); grid-column: 1 / -1; }
+.tag { font-size: 11.5px; font-weight: 600; color: var(--faint); border: 1px solid var(--line2); border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.tag.yours { color: var(--accent); border-color: var(--accent); }
+
+/* add panel */
+.addpanel { margin: 0 0 18px; padding: 20px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface); }
+.addpanel h2 { margin: 0 0 10px; font-size: 20px; }
+.howto { margin: 0 0 14px; padding-left: 20px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 kbd { font: 600 12px var(--font); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--text); }
 .lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 8px; padding: 10px; font: 14px/1.5 var(--font); resize: vertical; }
-.err { color: var(--bad); font-size: 13px; margin: 4px 0 0; min-height: 0; }
+textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 10px 12px; font: 14px/1.5 var(--font); resize: vertical; }
+.err { color: var(--bad); font-size: 13px; margin: 4px 0 0; }
 .err:empty { display: none; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.help { color: var(--muted); margin: 0 0 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.help { color: var(--muted); margin: 0 0 14px; }
 .formgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
 .formgrid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
-.formgrid input, .formgrid select { width: 100%; background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; min-height: 40px; padding: 8px 10px; color: var(--text); }
+.formgrid input, .formgrid select { width: 100%; background: var(--bg); border: 1px solid var(--line2); border-radius: var(--r-sm); min-height: 40px; padding: 8px 10px; color: var(--text); }
 .formgrid input[aria-invalid="true"] { border-color: var(--bad); }
 .hint { color: var(--faint); font-size: 12px; }
 .found { color: var(--faint); font-size: 13px; margin: 12px 0 0; }
-.tag.yours { color: var(--accent); border-color: var(--accent); vertical-align: 2px; }
-.dactions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-.dactions .addr { color: var(--muted); font-size: 13.5px; margin-right: auto; overflow-wrap: anywhere; }
-a.btn { color: var(--text); text-decoration: none; }
 
-/* list + detail */
-.split { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
-.list { display: flex; flex-direction: column; gap: 6px; }
-.row { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; text-align: left; width: 100%; padding: 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); transition: background .15s, border-color .15s; }
-.row:hover { background: var(--surface); border-color: var(--line2); }
-.row[aria-current="true"] { background: var(--raised); border-color: var(--text); }
-.row h3 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.row .sub { color: var(--faint); font-size: 13px; }
-.row .figs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; color: var(--muted); }
-.row .figs b { color: var(--text); font-weight: 600; }
-.badge { width: 52px; height: 52px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; line-height: 1; gap: 3px; }
-.badge small { font-size: 9.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.badge.good { color: var(--good); background: var(--good-bg); }
-.badge.ok { color: var(--warn); background: var(--warn-bg); }
-.badge.bad { color: var(--bad); background: var(--bad-bg); }
-.good-t { color: var(--good) !important; } .bad-t { color: var(--bad) !important; } .warn-t { color: var(--warn) !important; }
-.empty { padding: 32px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line2); border-radius: var(--r); }
-
-.detail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 20px; min-width: 0; }
-.back { display: none; }
-.dhead { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
-.dhead h2 { margin: 0; font-size: 20px; letter-spacing: -.015em; text-wrap: balance; }
-.dhead .sub { color: var(--muted); }
-.dhead .price { margin-left: auto; font-size: 20px; font-weight: 600; }
-.tag { font-size: 11.5px; font-weight: 600; color: var(--faint); border: 1px solid var(--line2); border-radius: 999px; padding: 1px 8px; }
-.verdict { display: flex; gap: 14px; align-items: center; margin: 16px 0; padding: 12px 14px; border-radius: var(--r); }
+/* detail page */
+.crumbs { padding-block: 20px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dtop { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.gallery .main { position: relative; aspect-ratio: 16 / 10; border-radius: var(--r); overflow: hidden; background: #111318; border: 1px solid var(--line); }
+.gallery .main svg, .gallery .main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gallery .cap { position: absolute; left: 12px; bottom: 12px; font-size: 12px; color: #e9e9ec; background: rgba(0,0,0,.55); border-radius: 999px; padding: 3px 10px; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.thumb { position: relative; width: 86px; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; border: 2px solid transparent; padding: 0; background: #111; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb[aria-current="true"] { border-color: var(--accent); }
+.thumbx { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,.75); color: #fff; font-size: 13px; line-height: 24px; padding: 0; }
+.drop { margin-top: 10px; border: 1.5px dashed var(--line2); border-radius: var(--r); padding: 16px; text-align: center; color: var(--muted); font-size: 13.5px; transition: border-color .15s, background .15s; }
+.drop.over, .drop:focus-visible { border-color: var(--accent); background: rgba(232, 220, 198, .05); }
+.drop p { margin: 0 0 10px; }
+.summary { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.summary h1 { font-size: 26px; margin: 0; line-height: 1.12; }
+.summary .where { color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.summary .bigprice { font: 700 34px/1 var(--display); letter-spacing: -.025em; }
+.summary .addr { color: var(--faint); font-size: 13px; overflow-wrap: anywhere; }
+.verdict { display: flex; gap: 14px; align-items: center; padding: 12px 14px; border-radius: var(--r-sm); }
 .verdict.good { background: var(--good-bg); } .verdict.ok { background: var(--warn-bg); } .verdict.bad { background: var(--bad-bg); }
-.verdict .badge { background: transparent; border: 2px solid currentColor; }
+.verdict .ring { width: 52px; height: 52px; border-radius: 50%; border: 2px solid currentColor; display: grid; place-items: center; font: 800 19px var(--display); flex: none; }
+.verdict.good .ring { color: var(--good); } .verdict.ok .ring { color: var(--warn); } .verdict.bad .ring { color: var(--bad); }
 .verdict strong { display: block; font-size: 15px; }
 .verdict span { color: var(--muted); font-size: 13.5px; }
-.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-.metric { background: var(--bg); padding: 12px 14px; }
-.metric .k { color: var(--muted); font-size: 13px; font-weight: 500; }
-.metric b { display: block; font-size: 18px; font-weight: 600; margin: 2px 0; }
-.metric .why { color: var(--faint); font-size: 12px; line-height: 1.35; }
-section.block { margin-top: 20px; }
-section.block > h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 8px; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+.kpi { background: var(--bg); padding: 11px 13px; min-width: 0; }
+.kpi .k { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.kpi b { display: block; font-size: 19px; font-weight: 600; margin: 1px 0; }
+.kpi .why { color: var(--faint); font-size: 11.5px; line-height: 1.35; }
+.dactions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+.panel { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 18px 20px; min-width: 0; }
+.panel.wide { grid-column: 1 / -1; }
+.panel h2 { margin: 0 0 4px; font-size: 18px; }
+.panel .sub { color: var(--faint); font-size: 13px; margin: 0 0 14px; }
 .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.items li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
-.sev { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.sev.s3 { color: var(--bad); } .sev.s2 { color: var(--warn); } .sev.s1 { color: var(--faint); } .sev.pro { color: var(--good); }
-.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 24px; }
+.items li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 9px 11px; border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
+.items + h3 { margin-top: 16px; }
+.panel h3 { font-size: 13px; color: var(--muted); font-family: var(--font); font-weight: 600; letter-spacing: 0; margin: 0 0 8px; }
+.parts { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.part { display: grid; grid-template-columns: minmax(0, 1fr) 54px 110px; gap: 10px; align-items: center; }
+.part .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.part .track { height: 8px; background: var(--bg); border-radius: 4px; position: relative; overflow: hidden; border: 1px solid var(--line); }
+.part .track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.part.total { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; font-weight: 600; }
+.stack { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 6px 0 12px; background: var(--bg); }
+.stack i { display: block; height: 100%; min-width: 2px; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 16px; font-size: 13.5px; }
+.legend div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.legend .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.legend .lv { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); }
+.offer { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.offer .o { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px 14px; }
+.offer .o span { display: block; color: var(--faint); font-size: 12.5px; }
+.offer .o b { display: block; font: 700 22px/1.2 var(--display); letter-spacing: -.02em; margin: 2px 0; }
+.offer .o small { color: var(--muted); font-size: 12.5px; }
+.chart { width: 100%; height: auto; display: block; }
+.outlook { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: center; }
+.range { position: relative; height: 54px; margin: 8px 6px 4px; }
+.range .track { position: absolute; top: 25px; left: 0; right: 0; height: 2px; background: var(--line2); border-radius: 1px; }
+.range .bar { position: absolute; top: 22px; left: 0; right: 0; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--good-bg), rgba(255,255,255,.08) 50%, var(--bad-bg)); border: 1px solid var(--line2); }
+.range .mid { position: absolute; top: 14px; width: 2px; height: 24px; background: var(--muted); translate: -1px 0; }
+.range .pin { position: absolute; top: 0; translate: -50% 0; display: flex; flex-direction: column; align-items: center; font-size: 11.5px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.range .pin i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); margin-top: 6px; }
+.rlabels { display: flex; justify-content: space-between; color: var(--faint); font-size: 12px; margin: 0 2px 10px; }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 16px; font-size: 14px; margin: 0; }
+.facts dt { color: var(--faint); }
+.facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.check label { display: flex; gap: 12px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; font-size: 14px; }
+.check label:hover { background: var(--bg); }
+.check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.check small { display: block; color: var(--faint); font-size: 12.5px; }
+.check input:checked + span { color: var(--faint); text-decoration: line-through; }
+.progress { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin: 0 0 12px; border: 1px solid var(--line); }
+.progress i { display: block; height: 100%; background: var(--accent); }
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 28px; }
 .tables h4 { margin: 0 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .tables table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .tables td { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .tables td:last-child { text-align: right; padding-left: 10px; }
 .tables tr.total td { font-weight: 600; border-bottom: 0; }
 .notes { margin: 12px 0 0; padding-left: 18px; color: var(--faint); font-size: 13px; }
+.saved { color: var(--faint); font-size: 12.5px; }
 
-/* market */
+/* compare */
+.tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(15, 15, 17, .94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line2); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.tray .wrap { display: flex; align-items: center; gap: 12px; min-height: 68px; flex-wrap: wrap; padding-block: 10px; }
+.tray .minis { display: flex; gap: 8px; flex: 1; min-width: 0; overflow-x: auto; }
+.mini { display: flex; align-items: center; gap: 8px; background: var(--raised); border: 1px solid var(--line2); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; white-space: nowrap; }
+.mini button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--bg); padding: 0; }
+.cmpwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); margin-top: 6px; }
+table.cmp { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+table.cmp th, table.cmp td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+table.cmp th:first-child, table.cmp td:first-child { text-align: left; color: var(--faint); font-weight: 500; position: sticky; left: 0; background: var(--bg); }
+table.cmp thead th { vertical-align: bottom; }
+table.cmp .cpic { width: 100%; max-width: 240px; aspect-ratio: 16 / 10; position: relative; border-radius: var(--r-sm); overflow: hidden; margin-left: auto; margin-bottom: 8px; background: #111318; }
+table.cmp .cpic svg, table.cmp .cpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+table.cmp a { font-family: var(--display); font-weight: 700; font-size: 16px; text-decoration: none; }
+table.cmp td.best { color: var(--good); font-weight: 700; }
+table.cmp th:first-child, table.cmp td:first-child { min-width: 150px; }
+table.cmp thead .where { font-weight: 400; color: var(--faint); font-size: 13px; }
+#v-detail:focus { outline: none; }
+
+/* market + how */
+.page { padding-block: 28px 64px; }
+.page > h1 { font-size: clamp(26px, 3.6vw, 38px); margin: 0 0 8px; }
+p.explain { color: var(--muted); max-width: 72ch; margin: 0 0 16px; }
 .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); }
-table.market { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 680px; }
+table.market { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px; }
 table.market th { text-align: right; padding: 0; border-bottom: 1px solid var(--line); background: var(--surface); }
-table.market th button { width: 100%; background: none; border: 0; padding: 10px 12px; text-align: inherit; color: var(--muted); font-size: 12.5px; font-weight: 600; display: flex; justify-content: flex-end; gap: 4px; }
+table.market th button { width: 100%; background: none; border: 0; padding: 11px 14px; color: var(--muted); font-size: 12.5px; font-weight: 600; display: flex; justify-content: flex-end; gap: 4px; }
 table.market th:first-child button { justify-content: flex-start; }
 table.market th[aria-sort] button { color: var(--text); }
 table.market th:first-child, table.market td:first-child { text-align: left; }
-table.market td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+table.market td { text-align: right; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 table.market tr:last-child td { border-bottom: 0; }
 table.market tbody tr:hover { background: var(--surface); }
-.bar { display: inline-block; height: 4px; border-radius: 2px; background: var(--accent); vertical-align: middle; margin-left: 8px; opacity: .75; }
-p.explain { color: var(--muted); max-width: 72ch; margin: 0 0 14px; }
-
-/* how */
+.mbar { display: inline-block; height: 6px; border-radius: 3px; background: var(--accent); vertical-align: middle; margin-left: 10px; opacity: .8; }
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-.card { border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; background: var(--surface); }
-.card h2 { font-size: 15px; margin: 0 0 10px; }
-.card ol, .card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
-.card ol b { color: var(--text); font-weight: 600; }
+.how .panel ol, .how .panel ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; color: var(--muted); }
+.how .panel ol b { color: var(--text); }
+.how .panel p { color: var(--muted); margin: 0 0 8px; }
 dl.assume { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; }
 dl.assume dt { color: var(--faint); }
 dl.assume dd { margin: 0; }
-.card p { color: var(--muted); margin: 0 0 8px; }
+footer { color: var(--faint); font-size: 12.5px; padding-block: 24px 40px; border-top: 1px solid var(--line); margin-top: 40px; }
 
-@media (max-width: 900px) {
-  .split { grid-template-columns: minmax(0, 1fr); }
-  .detail { position: static; padding: 16px; }
-  .split.show-detail .list, #p-listings.detail-mode .stats, #p-listings.detail-mode .toolbar, #p-listings.detail-mode .finance, #p-listings.detail-mode .resultline { display: none; }
+@media (max-width: 960px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-block: 24px 16px; }
+  .dtop, .sections, .outlook { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .top .wrap { gap: 6px 10px; padding-block: 8px; }
+  nav.tabs { order: 3; width: 100%; overflow-x: auto; }
+  .top .btn.primary { padding: 8px 12px; }
   .filtbtn { display: inline-flex; }
-  header .btn.primary { margin-left: 0; width: 100%; justify-content: center; min-height: 44px; }
-  .formgrid input, .formgrid select, textarea { font-size: 16px; }
   .more { display: none; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
   .more.open { display: flex; }
-  .stats { gap: 8px 20px; }
-  .stat b { font-size: 17px; }
-  .split:not(.show-detail) .detail { display: none; }
-  .back { display: inline-flex; margin-bottom: 12px; }
-  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dhead .price { margin-left: 0; width: 100%; }
-  input[type="search"], select, input[type="number"] { font-size: 16px; min-height: 44px; }
+  input[type="search"], .toolbar select, .finance input, .formgrid input, .formgrid select, textarea { font-size: 16px; min-height: 44px; }
   .chip { min-height: 40px; }
+  .part { grid-template-columns: minmax(0, 1fr) 46px 70px; }
+  .summary .bigprice { font-size: 30px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .card:hover { transform: none; } }
 </style>
 
-<a class="skip" href="#main">Skip to listings</a>
-<div class="wrap">
-  <header>
-    <h1>Montreal Plex Finder</h1>
-    <span class="pill">Example listings</span>
-    <button class="btn primary" id="addbtn" type="button" aria-expanded="false" aria-controls="addpanel">+ Add a Centris listing</button>
-  </header>
-  <p class="lede">Five analysis agents read each listing, check the building against the city's records and score it on cash flow, price and risk. These examples use real buildings with made-up prices and rents; addresses are hidden.</p>
 
-  <nav role="tablist" aria-label="Sections">
-    <a role="tab" id="tab-listings" href="#listings" aria-controls="p-listings">Listings</a>
-    <a role="tab" id="tab-market" href="#market" aria-controls="p-market">Market by borough</a>
-    <a role="tab" id="tab-how" href="#how" aria-controls="p-how">How it works</a>
-  </nav>
+<a class="skip" href="#main">Skip to content</a>
+<div class="top">
+  <div class="wrap">
+    <a class="brand" href="#listings" aria-label="Montreal Plex Finder, all listings">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="6" width="22" height="21" rx="2" fill="#a3473a"/><rect x="3" y="4" width="24" height="4" rx="1" fill="#e8dcc6"/><rect x="8" y="11" width="5" height="5" fill="#f6d58e"/><rect x="17" y="11" width="5" height="5" fill="#1b1d22"/><rect x="8" y="19" width="5" height="8" fill="#1b1d22"/><rect x="17" y="19" width="5" height="5" fill="#f6d58e"/></svg>
+      Montreal Plex Finder
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#listings" data-tab="listings">Listings</a>
+      <a href="#compare" data-tab="compare">Compare <span id="cmpcount"></span></a>
+      <a href="#market" data-tab="market">Market</a>
+      <a href="#how" data-tab="how">How it works</a>
+    </nav>
+    <button class="btn primary" id="addbtn" type="button" aria-expanded="false" aria-controls="addpanel">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Add a Centris listing</button>
+  </div>
+</div>
 
-  <main id="main">
-  <section id="p-listings" role="tabpanel" aria-labelledby="tab-listings">
-    <div class="stats" id="stats"></div>
-    <div class="toolbar">
-      <div class="search">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <label for="q" class="sr" hidden>Search</label>
-        <input id="q" type="search" placeholder="Search: borough, type, pyrite…" aria-label="Search listings" autocomplete="off">
+<main id="main" class="wrap">
+  <!-- LISTINGS -->
+  <section id="v-listings" data-view="listings">
+    <div class="hero">
+      <div>
+        <h1>Find the Montreal plex that <em>pays for itself.</em></h1>
+        <p>Five analysis agents read each listing, check it against the city's records for 372,000 properties, and work out what it really earns, what it costs you each month and what could go wrong.</p>
       </div>
-      <button class="btn filtbtn" id="filtbtn" type="button" aria-expanded="false" aria-controls="more">Filters</button>
-      <div class="more" id="more">
-      <div class="chips" id="types" role="group" aria-label="Building type"></div>
-      <button class="chip" id="cfonly" aria-pressed="false">Pays for itself</button>
-      <div class="field"><label for="maxp">Max price</label>
-        <select id="maxp"><option value="">Any</option><option>600000</option><option>800000</option><option>1000000</option><option>1250000</option><option>1500000</option></select></div>
-      <div class="field"><label for="sort">Sort</label>
-        <select id="sort"><option value="score">Best score</option><option value="cf">Cash flow</option><option value="cap">Cap rate</option><option value="price">Lowest price</option><option value="vs">Cheapest vs borough</option></select></div>
-      </div>
-      <button class="btn" id="finbtn" aria-expanded="false" aria-controls="finance">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-        Your financing</button>
-    </div>
-    <div class="finance" id="finance">
-      <label for="rate">Mortgage rate (%)<input id="rate" type="number" step="0.05" min="0" max="15" inputmode="decimal"></label>
-      <label for="down">Down payment (%)<input id="down" type="number" step="1" min="5" max="100" inputmode="numeric"></label>
-      <label for="amort">Amortization (years)<input id="amort" type="number" step="1" min="5" max="40" inputmode="numeric"></label>
-      <button class="btn" id="finreset" type="button">Reset</button>
-      <p>Cash flow, cash needed, debt coverage and scores update as you type. 20% down is the minimum for a rental you don't live in; 5% if you live in one unit of a 1 to 4 unit plex.</p>
+      <div class="stats" id="stats"></div>
     </div>
 
     <section class="addpanel" id="addpanel" aria-labelledby="addtitle" hidden>
       <h2 id="addtitle">Add a Centris listing</h2>
       <div id="step1">
-        <ol class="howto"><li>Open the listing on centris.ca.</li><li>Press <kbd>Ctrl</kbd>+<kbd>A</kbd> to select the whole page, then <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy.</li><li>Click in the box below and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. French or English both work.</li></ol>
+        <ol class="howto"><li>Open the listing on centris.ca.</li><li>Press <kbd>Ctrl</kbd>+<kbd>A</kbd> to select the whole page, then <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy.</li><li>Click in the box below and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. French or English both work. You'll add photos on the next page.</li></ol>
         <label for="paste" class="lbl">Listing text</label>
         <textarea id="paste" rows="7" placeholder="Triplex à vendre&#10;Montréal (Rosemont/La Petite-Patrie)&#10;849 000 $&#10;Unités résidentielles 1 x 4 ½, 2 x 5 ½&#10;Revenus bruts potentiels 45 600 $ …" aria-describedby="paste-err"></textarea>
         <p class="err" id="paste-err" role="alert"></p>
-        <div class="actions"><button class="btn primary" id="readbtn" type="button">Read listing</button><button class="btn" id="cancel1" type="button">Cancel</button></div>
+        <div class="actions"><button class="btn primary" id="readbtn" type="button">Read listing</button><button class="btn ghost" id="cancel1" type="button">Cancel</button></div>
       </div>
       <form id="step2" hidden novalidate>
         <p class="help">Here's what the listing reader found. Fix anything that's wrong or missing, then analyse it.</p>
@@ -257,91 +341,222 @@ dl.assume dd { margin: 0; }
           <label>Centris link<input id="f-url" type="url" placeholder="https://www.centris.ca/…" autocomplete="off"></label>
         </div>
         <p class="found" id="found"></p>
-        <div class="actions"><button class="btn primary" type="submit">Analyse and add</button><button class="btn" id="back1" type="button">Back</button></div>
+        <div class="actions"><button class="btn primary" type="submit">Analyse and add</button><button class="btn ghost" id="back1" type="button">Back</button></div>
       </form>
     </section>
-    <div class="resultline"><span id="count" aria-live="polite"></span><button class="linkbtn" id="clear" hidden>Clear filters</button></div>
-    <div class="split" id="split">
-      <div class="list" id="list"></div>
-      <article class="detail" id="detail" tabindex="-1" aria-live="polite"></article>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search: borough, type, pyrite…" aria-label="Search listings" autocomplete="off">
+      </div>
+      <button class="btn filtbtn" id="filtbtn" type="button" aria-expanded="false" aria-controls="more">Filters</button>
+      <div class="more" id="more">
+        <div class="chips" id="types" role="group" aria-label="Building type"></div>
+        <button class="chip" id="cfonly" type="button" aria-pressed="false">Pays for itself</button>
+        <button class="chip" id="savedonly" type="button" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Saved</button>
+        <div class="field"><label for="maxp">Max price</label>
+          <select id="maxp"><option value="">Any</option><option>600000</option><option>800000</option><option>1000000</option><option>1250000</option><option>1500000</option></select></div>
+        <div class="field"><label for="sort">Sort</label>
+          <select id="sort"><option value="score">Best score</option><option value="cf">Cash flow</option><option value="cap">Cap rate</option><option value="ret">5-year return</option><option value="price">Lowest price</option><option value="vs">Cheapest vs borough</option></select></div>
+      </div>
+      <button class="btn" id="finbtn" type="button" aria-expanded="false" aria-controls="finance">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+        Your financing</button>
     </div>
+    <div class="finance" id="finance">
+      <label for="rate">Mortgage rate (%)<input id="rate" type="number" step="0.05" min="0" max="15" inputmode="decimal"></label>
+      <label for="down">Down payment (%)<input id="down" type="number" step="1" min="5" max="100" inputmode="numeric"></label>
+      <label for="amort">Amortization (years)<input id="amort" type="number" step="1" min="5" max="40" inputmode="numeric"></label>
+      <label for="growth">Price growth per year (%)<input id="growth" type="number" step="0.5" min="-10" max="15" inputmode="decimal"></label>
+      <button class="btn" id="finreset" type="button">Reset</button>
+      <p>Everything updates as you type: cash flow, cash needed, scores, offers and the 5-year outlook. 20% down is the minimum for a rental you don't live in; 5% if you live in one unit of a 1 to 4 unit plex. Price growth is a guess about the future: try 0% to see the downside.</p>
+    </div>
+
+    <div class="resultline"><span id="count" aria-live="polite"></span><button class="linkbtn" id="clear" type="button" hidden>Clear filters</button></div>
+    <div class="grid" id="grid"></div>
   </section>
 
-  <section id="p-market" role="tabpanel" aria-labelledby="tab-market" hidden>
-    <p class="explain">The city's valuation per unit by borough. Valuations trail sale prices, so use them to compare boroughs and to spot listings priced far from their building's value.</p>
-    <div class="chips" id="mtypes" role="group" aria-label="Building type" style="margin-bottom:12px"></div>
-    <div class="tablewrap"><table class="market">
-      <caption class="sr" hidden>City valuation per unit by borough</caption>
-      <thead><tr id="mhead"></tr></thead><tbody id="mbody"></tbody></table></div>
+  <!-- ONE LISTING -->
+  <section id="v-detail" data-view="detail" hidden tabindex="-1" aria-live="polite"></section>
+
+  <!-- COMPARE -->
+  <section id="v-compare" class="page" data-view="compare" hidden>
+    <h1>Compare</h1>
+    <p class="explain">Up to four listings side by side. Add them with the compare button on any listing; the best value in each row is in green.</p>
+    <div id="cmp"></div>
   </section>
 
-  <section id="p-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+  <!-- MARKET -->
+  <section id="v-market" class="page" data-view="market" hidden>
+    <h1>Market by borough</h1>
+    <p class="explain">The city's valuation per unit for every borough, from the 2026 roll and tax bills. Valuations trail sale prices, so use them to compare boroughs and to spot listings priced far from their building's value.</p>
+    <div class="chips" id="mtypes" role="group" aria-label="Building type" style="margin-bottom:14px"></div>
+    <div class="tablewrap"><table class="market"><thead><tr id="mhead"></tr></thead><tbody id="mbody"></tbody></table></div>
+  </section>
+
+  <!-- HOW -->
+  <section id="v-how" class="page" data-view="how" hidden>
+    <h1>How it works</h1>
+    <p class="explain">Every number on this site comes from public data, the listing itself, or an assumption you can change.</p>
     <div class="how">
-      <div class="card"><h2>The agents</h2><ol>
+      <div class="panel"><h2>The agents</h2><ol>
         <li><b>Listing reader</b> reads the listing (or text pasted from Centris) and finds the building in the city's records.</li>
         <li><b>Revenue analyst</b> works out the rents now, next year, and at market for empty units.</li>
         <li><b>Cash-flow analyst</b> adds the mortgage, welcome tax, taxes, insurance, vacancy and upkeep.</li>
-        <li><b>Risk inspector</b> looks for red flags: no legal warranty, pyrite, foundation, oil tank, wiring, flood zone, extra units the city doesn't know about.</li>
+        <li><b>Risk inspector</b> looks for red flags: no legal warranty, pyrite, cracks, oil tank, wiring, flood zone, extra units the city doesn't know about.</li>
         <li><b>Neighbourhood analyst</b> compares the price per unit with similar buildings in the borough.</li>
       </ol></div>
-      <div class="card"><h2>The score</h2>
-        <p>Starts at 50. Cap rate, monthly cash flow, price against the borough and room to raise rents move it up or down; each problem takes points off (serious ones the most).</p>
+      <div class="panel"><h2>The score</h2>
+        <p>Starts at 50. Cap rate, monthly cash flow, price against the borough and room to raise rents move it up or down; each problem takes points off, serious ones the most. Each listing shows exactly how its score was built.</p>
         <p>65 and up: worth a closer look. 35 to 64: possible, with work. Under 35: likely a pass. It sorts listings for a closer look; it isn't advice.</p></div>
-      <div class="card"><h2>Assumptions</h2><dl class="assume" id="assume"></dl></div>
-      <div class="card"><h2>Sources</h2><ul>
+      <div class="panel"><h2>Assumptions</h2><dl class="assume" id="assume"></dl></div>
+      <div class="panel"><h2>Sources</h2><ul>
         <li>City of Montreal open data: assessment roll and 2026 tax bills (372,000 properties matched)</li>
         <li>City of Montreal: welcome tax brackets and comparative factors</li>
         <li>CMHC Rental Market Survey 2025: vacancy and average rents</li>
         <li>Tribunal administratif du logement: 2026 rent increase guideline</li></ul></div>
+      <div class="panel"><h2>Pictures</h2>
+        <p>Example listings are real buildings with made-up prices and problems, so they're shown as drawings, never as photos of the actual homes.</p>
+        <p>Your own listings show the photos you add: right-click a photo on Centris, choose Copy image, then paste it on the listing's page. Photos and pasted listings stay in this browser.</p></div>
     </div>
   </section>
-  </main>
+  <footer>Montreal Plex Finder · Data: City of Montreal open data, CMHC, TAL · Example listings use made-up prices, rents and problems. Not financial advice.</footer>
+</main>
+
+<div class="tray" id="tray" hidden>
+  <div class="wrap">
+    <strong>Compare</strong>
+    <div class="minis" id="minis"></div>
+    <a class="btn primary" href="#compare">Compare now</a>
+  </div>
 </div>
 
 <script>
 const DATA = __DATA__;
-const FIN0 = DATA.finance;
-const $ = (s) => document.querySelector(s);
+const FIN0 = Object.assign({ growth: 0.03 }, DATA.finance);
+const $ = (s, r = document) => r.querySelector(s);
 const fmt = new Intl.NumberFormat("en-CA");
 const money = (v) => v == null || isNaN(v) ? "—" : (v < 0 ? "−$" : "$") + fmt.format(Math.abs(Math.round(v)));
-const short = (v) => v >= 1e6 ? "$" + (v / 1e6).toFixed(v % 1e6 ? 2 : 0).replace(/\.?0+$/, "") + "M" : "$" + Math.round(v / 1000) + "K";
+const signed = (v) => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + money(v);
+const short = (v) => v == null ? "—" : Math.abs(v) >= 1e6 ? "$" + (v / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M" : "$" + Math.round(v / 1000) + "K";
 const pct = (v, d = 1) => v == null || isNaN(v) ? "—" : v.toFixed(d) + "%";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const ICON = {
+  star: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  starOn: '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  cmp: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>',
+  ext: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  back: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+};
 
-/* ---- financing: same maths as the Python cash-flow analyst ---- */
-let fin = Object.assign({}, FIN0, store.get("fin") || {});
-function payment(principal, rate, years) {
-  if (principal <= 0) return 0;
-  const r = Math.pow(1 + rate / 2, 1 / 6) - 1, n = years * 12;   // Canadian: semi-annual compounding
-  return principal * r / (1 - Math.pow(1 + r, -n));
+/* ---- drawings: a Montreal street facade built from the building's type, floors and a seed ---- */
+function rng(seed) { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let uidN = 0;
+function facade(L, roll) {
+  const R0 = rng(L.id || L.title), pick = (a) => a[Math.floor(R0() * a.length)], u = "f" + (++uidN);
+  const W = 400, H = 250, G = 214;
+  const sky = pick([["#0d1424", "#2a3350"], ["#141020", "#3b2f4a"], ["#0c1a22", "#264050"]]);
+  const lit = () => R0() < 0.45 ? pick(["#f6d58e", "#f3c77a", "#ffe2a8"]) : pick(["#1a1d24", "#20242c", "#252a33"]);
+  let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Drawing of a ${esc(L.type || "building")}" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+  <pattern id="${u}b" width="14" height="7" patternUnits="userSpaceOnUse"><path d="M0 6.5H14M7 0V3.25M0 3.25H14M3.5 3.25V6.5" stroke="#000" stroke-opacity=".18" stroke-width=".8" fill="none"/></pattern></defs>
+  <rect width="${W}" height="${H}" fill="url(#${u}s)"/>`;
+  for (let i = 0; i < 26; i++) s += `<circle cx="${(R0() * W).toFixed(1)}" cy="${(R0() * 120).toFixed(1)}" r="${(R0() * 0.9 + 0.3).toFixed(2)}" fill="#fff" opacity="${(R0() * 0.5 + 0.2).toFixed(2)}"/>`;
+  s += `<circle cx="${(300 + R0() * 70).toFixed(0)}" cy="${(30 + R0() * 25).toFixed(0)}" r="11" fill="#f1ead8" opacity=".9"/>`;
+  // neighbours
+  s += `<rect x="-10" y="${G - 120 - R0() * 30}" width="70" height="200" fill="#16181e"/><rect x="${W - 60}" y="${G - 110 - R0() * 40}" width="80" height="200" fill="#17191f"/>`;
+  const type = L.type || "Triplex";
+  if (type === "Condo") {
+    const x = 120, w = 160, top = 18, fl = 15, fh = (G - top) / fl;
+    s += `<rect x="${x}" y="${top}" width="${w}" height="${G - top}" fill="#2a3340"/><rect x="${x - 6}" y="${top - 6}" width="${w + 12}" height="8" fill="#3b4656"/>`;
+    for (let f = 0; f < fl; f++) for (let c = 0; c < 6; c++) s += `<rect x="${x + 8 + c * 25.5}" y="${(top + 6 + f * fh).toFixed(1)}" width="20" height="${(fh - 5).toFixed(1)}" fill="${lit()}" opacity=".9"/>`;
+    s += `<rect x="${x + 55}" y="${G - 22}" width="50" height="22" fill="#cfd6df" opacity=".85"/>`;
+  } else if (type === "House") {
+    const brick = pick(["#8e3b2c", "#9c4a32", "#8a7a66", "#b8a586"]), x = 110, w = 180, top = G - 96;
+    s += `<rect x="${x + 130}" y="${top - 60}" width="18" height="40" fill="#5a2e24"/>`;
+    s += `<polygon points="${x - 14},${top + 4} ${x + w / 2},${top - 62} ${x + w + 14},${top + 4}" fill="#2b2e35"/>`;
+    s += `<rect x="${x}" y="${top}" width="${w}" height="${G - top}" fill="${brick}"/><rect x="${x}" y="${top}" width="${w}" height="${G - top}" fill="url(#${u}b)"/>`;
+    s += `<rect x="${x + 20}" y="${top + 22}" width="38" height="36" fill="${lit()}"/><rect x="${x + 122}" y="${top + 22}" width="38" height="36" fill="${lit()}"/>`;
+    s += `<rect x="${x + 76}" y="${top + 36}" width="28" height="${G - top - 36}" fill="#3a2a22"/><rect x="${x + 16}" y="${top + 18}" width="46" height="4" fill="#e8dcc6"/><rect x="${x + 118}" y="${top + 18}" width="46" height="4" fill="#e8dcc6"/>`;
+  } else {
+    const units = Math.max(2, L.units ? L.units.length : 3);
+    const floors = Math.min(3, Math.max(2, roll && roll.floors ? roll.floors : type === "Duplex" ? 2 : 3));
+    const bays = units >= 4 ? 2 : 1, bw = bays === 2 ? 300 : 210, x = (W - bw) / 2, fh = 56, top = G - floors * fh - 16;
+    const brick = pick(["#8e3b2c", "#9c4a32", "#7a3a2a", "#a35a3c", "#6e4636", "#8f7f6b"]);
+    const stone = "#e1d6c2", iron = "#121316";
+    s += `<rect x="${x}" y="${top}" width="${bw}" height="${G - top}" fill="${brick}"/><rect x="${x}" y="${top}" width="${bw}" height="${G - top}" fill="url(#${u}b)"/>`;
+    s += `<rect x="${x - 6}" y="${top - 10}" width="${bw + 12}" height="14" fill="#2a2c31"/>`;
+    for (let i = 0; i < bw / 10; i++) s += `<rect x="${x + 2 + i * 10}" y="${top + 4}" width="5" height="4" fill="#2a2c31"/>`;
+    const per = bw / bays;
+    for (let b = 0; b < bays; b++) {
+      const bx = x + b * per;
+      for (let f = 0; f < floors; f++) {
+        const fy = G - (f + 1) * fh;
+        // door at left of bay, two windows
+        s += `<rect x="${bx + 16}" y="${fy + 14}" width="20" height="${fh - 14}" fill="#2b211b"/><rect x="${bx + 16}" y="${fy + 14}" width="20" height="10" fill="${lit()}" opacity=".7"/>`;
+        s += `<rect x="${bx + 14}" y="${fy + 10}" width="24" height="4" fill="${stone}"/>`;
+        const ww = (per - 70) / 2 - 6;
+        for (let k = 0; k < 2; k++) {
+          const wx = bx + 50 + k * (ww + 12);
+          s += `<rect x="${wx - 2}" y="${fy + 10}" width="${ww + 4}" height="4" fill="${stone}"/><rect x="${wx}" y="${fy + 14}" width="${ww}" height="${fh - 26}" fill="${lit()}"/><line x1="${wx + ww / 2}" y1="${fy + 14}" x2="${wx + ww / 2}" y2="${fy + fh - 12}" stroke="${brick}" stroke-width="2"/>`;
+        }
+        if (f >= 1) { // balcony with railing
+          const by = fy + fh;
+          s += `<rect x="${bx + 4}" y="${by - 2}" width="${per - 8}" height="4" fill="${iron}"/><line x1="${bx + 4}" y1="${by - 18}" x2="${bx + per - 4}" y2="${by - 18}" stroke="${iron}" stroke-width="2"/>`;
+          for (let r = bx + 8; r < bx + per - 4; r += 7) s += `<line x1="${r}" y1="${by - 18}" x2="${r}" y2="${by}" stroke="${iron}" stroke-width="1.2"/>`;
+        }
+      }
+      // the outdoor staircase up to the second floor
+      const sx0 = bx + per - 12, sy0 = G, sx1 = bx + per * 0.5, sy1 = G - fh, steps = 9;
+      s += `<line x1="${sx0}" y1="${sy0}" x2="${sx1}" y2="${sy1}" stroke="${iron}" stroke-width="3"/><line x1="${sx0 + 7}" y1="${sy0}" x2="${sx1 + 7}" y2="${sy1}" stroke="${iron}" stroke-width="2"/>`;
+      for (let k = 1; k < steps; k++) { const tx = sx0 + (sx1 - sx0) * k / steps, ty = sy0 + (sy1 - sy0) * k / steps; s += `<line x1="${tx}" y1="${ty}" x2="${tx + 9}" y2="${ty}" stroke="${iron}" stroke-width="2.4"/>`; }
+      s += `<path d="M${sx0 + 7} ${sy0 - 16} L${sx1 + 7} ${sy1 - 16}" stroke="${iron}" stroke-width="1.6" fill="none"/>`;
+    }
+  }
+  // sidewalk, tree
+  s += `<rect x="0" y="${G}" width="${W}" height="${H - G}" fill="#1c1d21"/><rect x="0" y="${G}" width="${W}" height="3" fill="#2e3036"/><rect x="0" y="${H - 12}" width="${W}" height="12" fill="#121316"/>`;
+  const tx = R0() < 0.5 ? 26 + R0() * 40 : W - 70 + R0() * 40;
+  s += `<rect x="${tx}" y="${G - 46}" width="5" height="48" fill="#2a1f18"/>`;
+  for (let i = 0; i < 6; i++) s += `<circle cx="${(tx + 2 + (R0() - 0.5) * 34).toFixed(1)}" cy="${(G - 60 + (R0() - 0.5) * 30).toFixed(1)}" r="${(12 + R0() * 8).toFixed(1)}" fill="${pick(["#1f3b2a", "#264a34", "#2d5a3d"])}" opacity=".95"/>`;
+  return s + "</svg>";
 }
-function analyse(r) {
-  const n = Object.assign({}, r.numbers);
-  const price = n.price;
-  n.down_payment = price * fin.down;
-  n.cash_needed = n.down_payment + n.welcome_tax + n.closing_costs;
-  n.mortgage_month = payment(price - n.down_payment, fin.rate, fin.amort);
-  const debt = n.mortgage_month * 12;
-  n.cash_flow_month = Math.round((n.noi - debt) / 12);
-  n.cash_on_cash = n.cash_needed ? (n.noi - debt) / n.cash_needed * 100 : null;
-  n.dscr = debt ? n.noi / debt : null;
-  const pros = r.pros.filter((p) => !p.startsWith("Pays for itself"));
-  const cons = r.cons.filter((c) => !c.text.startsWith("Costs you about"));
-  if (n.cash_flow_month > 0) pros.push(`Pays for itself: about ${money(n.cash_flow_month)}/month after the mortgage`);
-  else cons.push({ severity: n.cash_flow_month > -300 ? 1 : n.cash_flow_month > -1200 ? 2 : 3,
-    text: `Costs you about ${money(-n.cash_flow_month)}/month after the mortgage with ${Math.round(fin.down * 100)}% down` });
-  cons.sort((a, b) => b.severity - a.severity);
-  let s = 50;
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  if (n.cap_rate != null) s += clamp((n.cap_rate - 4.5) * 8, -20, 20);
-  s += clamp(n.cash_flow_month / 60, -15, 15);
-  if (n.vs_borough_pct != null) s += clamp(-n.vs_borough_pct / 3, -10, 10);
-  if (n.rent_upside_pct) s += clamp(n.rent_upside_pct / 5, 0, 8);
-  s -= cons.reduce((t, c) => t + ({ 1: 2, 2: 6, 3: 14 })[c.severity], 0);
-  return Object.assign({}, r, { n, pros, cons, score: Math.round(clamp(s, 0, 100)) });
+
+/* ---- photos for your own listings, kept in this browser (IndexedDB) ---- */
+const Photos = {
+  cache: {}, db: null,
+  async open() {
+    if (this.db !== null) return this.db;
+    this.db = await new Promise((res) => { try { const r = indexedDB.open("plexfinder", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => res(r.result); r.onerror = () => res(false); } catch { res(false); } });
+    return this.db;
+  },
+  async load(id) {
+    if (this.cache[id]) return this.cache[id];
+    const db = await this.open(); if (!db) return this.cache[id] = [];
+    return this.cache[id] = await new Promise((res) => { try { const q = db.transaction("photos").objectStore("photos").get(id); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch { res([]); } });
+  },
+  async save(id, list) {
+    this.cache[id] = list;
+    const db = await this.open(); if (!db) return false;
+    return new Promise((res) => { try { const t = db.transaction("photos", "readwrite"); t.objectStore("photos").put(list, id); t.oncomplete = () => res(true); t.onerror = () => res(false); } catch { res(false); } });
+  },
+  async remove(id) { delete this.cache[id]; const db = await this.open(); if (db) try { db.transaction("photos", "readwrite").objectStore("photos").delete(id); } catch {} },
+};
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => { const img = new Image(); img.onload = () => { const sc = Math.min(1, 1400 / img.width); const c = document.createElement("canvas"); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.82)); }; img.onerror = rej; img.src = fr.result; };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
 }
-const grade = (s) => s >= 65 ? ["good", "Strong", "Worth a closer look"] : s >= 35 ? ["ok", "Fair", "Possible, with work"] : ["bad", "Weak", "Likely a pass"];
+function picInto(box, r, size) {
+  const L = r.listing;
+  box.innerHTML = facade(L, r.roll);
+  if (L.mine) Photos.load(L.id).then((ph) => { if (ph.length) { const img = new Image(); img.src = ph[0]; img.alt = "Photo of " + L.title; img.loading = "lazy"; box.querySelector("svg")?.remove(); box.prepend(img); } });
+}
 
 /* ---- the agents, in the browser, for pasted listings (same rules as mtlre/agents.py) ---- */
 const R = DATA.rules;
@@ -496,160 +711,479 @@ function runAgents(L) {
 let mine = store.get("mine") || [];
 const saveMine = () => store.set("mine", mine);
 
-/* ---- state ---- */
-const state = { q: "", types: new Set(), cfOnly: false, maxp: "", sort: "score", selected: null };
-let rows = [];
 
+
+/* ---- financing, offers, 5-year outlook and score: the same maths as the Python cash-flow analyst ---- */
+let fin = Object.assign({}, FIN0, store.get("fin") || {});
+function payment(principal, rate, years) {
+  if (principal <= 0) return 0;
+  const r = Math.pow(1 + rate / 2, 1 / 6) - 1, n = years * 12;   // Canadian: semi-annual compounding
+  return r ? principal * r / (1 - Math.pow(1 + r, -n)) : principal / n;
+}
+const VARIABLE = ["Vacancy", "Maintenance", "Management"];
+const EXP_GROWTH = 0.025;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function analyse(r) {
+  const n = Object.assign({}, r.numbers), L = r.listing;
+  const price = n.price;
+  n.down_payment = price * fin.down;
+  n.cash_needed = n.down_payment + n.welcome_tax + n.closing_costs;
+  const loan = price - n.down_payment;
+  n.mortgage_month = payment(loan, fin.rate, fin.amort);
+  const debt = n.mortgage_month * 12;
+  n.cash_flow_month = Math.round((n.noi - debt) / 12);
+  n.cash_on_cash = n.cash_needed ? (n.noi - debt) / n.cash_needed * 100 : null;
+  n.dscr = debt ? n.noi / debt : null;
+  const pros = r.pros.filter((p) => !p.startsWith("Pays for itself"));
+  const cons = r.cons.filter((c) => !c.text.startsWith("Costs you about"));
+  if (n.cash_flow_month > 0) pros.push(`Pays for itself: about ${money(n.cash_flow_month)}/month after the mortgage`);
+  else cons.push({ severity: n.cash_flow_month > -300 ? 1 : n.cash_flow_month > -1200 ? 2 : 3,
+    text: `Costs you about ${money(-n.cash_flow_month)}/month after the mortgage with ${Math.round(fin.down * 100)}% down` });
+  cons.sort((a, b) => b.severity - a.severity);
+  // score, kept as parts so the page can show how it was built
+  const parts = [["Starting point", 50]];
+  if (n.cap_rate != null) parts.push(["Cap rate " + pct(n.cap_rate, 2), clamp((n.cap_rate - 4.5) * 8, -20, 20)]);
+  parts.push(["Monthly cash flow " + money(n.cash_flow_month), clamp(n.cash_flow_month / 60, -15, 15)]);
+  if (n.vs_borough_pct != null) parts.push(["Price vs borough " + (n.vs_borough_pct > 0 ? "+" : "") + pct(n.vs_borough_pct, 0), clamp(-n.vs_borough_pct / 3, -10, 10)]);
+  if (n.rent_upside_pct) parts.push(["Room to raise rents", clamp(n.rent_upside_pct / 5, 0, 8)]);
+  const pen = { 1: 2, 2: 6, 3: 14 };
+  for (const sv of [3, 2, 1]) { const k = cons.filter((c) => c.severity === sv).length; if (k) parts.push([`${k} ${["", "minor note", "issue to check", "serious problem"][sv]}${k > 1 ? "s" : ""}`, -k * pen[sv]]); }
+  const raw = parts.reduce((t, [, v]) => t + v, 0);
+  const score = Math.round(clamp(raw, 0, 100));
+  // offers
+  const perDollar = payment(1, fin.rate, fin.amort) * 12 * (1 - fin.down);
+  n.breakeven_price = n.noi > 0 ? n.noi / perDollar : 0;
+  n.cap5_price = n.noi > 0 ? n.noi / 0.05 : 0;
+  const exp = n.expenses || {};
+  const fixed = Object.entries(exp).filter(([k]) => !VARIABLE.includes(k)).reduce((a, [, v]) => a + v, 0);
+  const varRate = R.vacancy + R.maintenance + R.management;
+  n.market_noi = n.market_gross_year * (1 - varRate) - fixed;
+  n.market_cf = Math.round((n.market_noi - debt) / 12);
+  // 5-year outlook: rents rise with the TAL guideline, costs 2.5%, value at your growth rate
+  const rm = Math.pow(1 + fin.rate / 2, 1 / 6) - 1, pmt = n.mortgage_month;
+  const proj = []; let cum = 0;
+  for (let t = 1; t <= 5; t++) {
+    const g = n.gross_year * Math.pow(1 + R.tal, t - 1);
+    const noi = g * (1 - varRate) - fixed * Math.pow(1 + EXP_GROWTH, t - 1);
+    const cf = noi - debt; cum += cf;
+    const m = 12 * t, bal = rm ? loan * Math.pow(1 + rm, m) - pmt * (Math.pow(1 + rm, m) - 1) / rm : loan - pmt * m;
+    const value = price * Math.pow(1 + fin.growth, t);
+    proj.push({ t, cf, cum, bal: Math.max(0, bal), value, equity: value - Math.max(0, bal) });
+  }
+  const end = proj[4];
+  n.proj = proj;
+  n.gain5 = end.equity + end.cum - n.cash_needed;
+  const base = end.equity + end.cum;
+  n.ret5 = n.cash_needed > 0 && base > 0 ? (Math.pow(base / n.cash_needed, 1 / 5) - 1) * 100 : null;
+  return Object.assign({}, r, { n, pros, cons, score, parts });
+}
+const grade = (s) => s >= 65 ? ["good", "Strong", "Worth a closer look"] : s >= 35 ? ["ok", "Fair", "Possible, with work"] : ["bad", "Weak", "Likely a pass"];
+const kindOf = (r) => r.listing.type === "Condo" ? "Condo" : plexType(r.n.units || (r.listing.units || []).length);
+
+/* ---- state kept per viewer ---- */
+const saved = new Set(store.get("saved") || []);
+let cmpIds = (store.get("cmp") || []).slice(0, 4);
+const checks = store.get("checks") || {};
+const notesStore = store.get("notes") || {};
+const state = { q: "", types: new Set(), cfOnly: false, savedOnly: false, maxp: "", sort: "score" };
+let rows = [];
+const byId = (id) => rows.find((r) => r.listing.id === id);
+
+function scoreChip(r) {
+  const [g, word] = grade(r.score);
+  const s = el("span", "score " + g); s.innerHTML = `<b>${r.score}</b><small>${word}</small>`;
+  s.setAttribute("aria-label", `Score ${r.score} out of 100, ${word}`);
+  return s;
+}
+function toggleSaved(id, btn) {
+  saved.has(id) ? saved.delete(id) : saved.add(id); store.set("saved", [...saved]);
+  if (btn) setSavedBtn(btn, id);
+  if (state.savedOnly) renderGrid();
+  renderStats();
+}
+function setSavedBtn(btn, id) {
+  const on = saved.has(id); btn.setAttribute("aria-pressed", String(on));
+  btn.innerHTML = (on ? ICON.starOn : ICON.star) + (btn.classList.contains("round") ? "" : on ? "Saved" : "Save");
+  btn.setAttribute("aria-label", on ? "Remove from saved" : "Save listing");
+}
+function toggleCmp(id, btn) {
+  if (cmpIds.includes(id)) cmpIds = cmpIds.filter((x) => x !== id);
+  else { if (cmpIds.length >= 4) cmpIds.shift(); cmpIds.push(id); }
+  store.set("cmp", cmpIds); renderTray();
+  document.querySelectorAll(`[data-cmp="${CSS.escape(id)}"]`).forEach((b) => setCmpBtn(b, id));
+  if (btn) setCmpBtn(btn, id);
+}
+function setCmpBtn(btn, id) {
+  const on = cmpIds.includes(id); btn.setAttribute("aria-pressed", String(on));
+  btn.innerHTML = ICON.cmp + (btn.classList.contains("round") ? "" : on ? "In compare" : "Compare");
+  btn.setAttribute("aria-label", on ? "Remove from compare" : "Add to compare");
+}
+
+/* ---- listings grid ---- */
 function filtered() {
   const q = state.q.trim().toLowerCase();
-  const get = { score: (r) => r.score, cf: (r) => r.n.cash_flow_month, cap: (r) => r.n.cap_rate ?? -99, price: (r) => -r.n.price, vs: (r) => -(r.n.vs_borough_pct ?? 999) };
+  const get = { score: (r) => r.score, cf: (r) => r.n.cash_flow_month, cap: (r) => r.n.cap_rate ?? -99, ret: (r) => r.n.ret5 ?? -99, price: (r) => -r.n.price, vs: (r) => -(r.n.vs_borough_pct ?? 999) };
   return rows.filter((r) => {
     const L = r.listing;
     if (state.types.size && !state.types.has(L.type)) return false;
     if (state.cfOnly && r.n.cash_flow_month <= 0) return false;
+    if (state.savedOnly && !saved.has(L.id)) return false;
     if (state.maxp && r.n.price > +state.maxp) return false;
-    if (q) {
-      const hay = [L.title, L.type, L.borough, L.description, ...r.pros, ...r.cons.map((c) => c.text)].join(" ").toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
+    if (q && ![L.title, L.type, L.borough, L.description, ...r.pros, ...r.cons.map((c) => c.text)].join(" ").toLowerCase().includes(q)) return false;
     return true;
   }).sort((a, b) => get[state.sort](b) - get[state.sort](a));
 }
-
 function renderStats() {
   const pos = rows.filter((r) => r.n.cash_flow_month > 0).length;
   const caps = rows.map((r) => r.n.cap_rate).filter((v) => v != null).sort((a, b) => a - b);
-  const med = caps.length ? caps[Math.floor(caps.length / 2)] : null;
   const best = rows.reduce((a, b) => (b.score > a.score ? b : a), rows[0]);
-  const items = [["Listings analysed", rows.length], ["Pay for themselves", `${pos} of ${rows.length}`], ["Median cap rate", pct(med, 2)], ["Top score", best ? `${best.score} · ${best.listing.title}` : "—"]];
-  $("#stats").replaceChildren(...items.map(([k, v]) => { const d = el("div", "stat"); d.append(el("b", null, String(v)), k); return d; }));
+  const items = [[String(rows.length), "Listings analysed"], [`${pos} of ${rows.length}`, "Pay for themselves"], [pct(caps[Math.floor(caps.length / 2)], 2), "Median cap rate"], [best ? best.listing.title : "—", `Top pick · score ${best ? best.score : "—"}`, "small"]];
+  $("#stats").replaceChildren(...items.map(([v, k, cls]) => { const d = el("div", "stat"); d.append(el("b", cls || null, v), k); return d; }));
+}
+function cardEl(r) {
+  const L = r.listing, n = r.n;
+  const c = el("article", "card");
+  const a = el("a"); a.href = "#" + encodeURIComponent(L.id);
+  const pic = el("div", "pic"); picInto(pic, r);
+  pic.append(el("div", "shade"), scoreChip(r));
+  pic.append(el("span", "ptag", L.mine ? "Yours" : "Example"));
+  const b = el("div", "cbody");
+  b.append(el("h3", null, L.title), el("div", "where", [L.type, L.borough].filter(Boolean).join(" · ")), el("div", "price", money(n.price)));
+  const figs = el("div", "figs");
+  const fig = (k, v, cls) => { const f = el("div", "fig"); f.append(el("b", cls || null, v), k); figs.append(f); };
+  fig("Cash flow / mo", money(n.cash_flow_month), n.cash_flow_month > 0 ? "good-t" : "bad-t");
+  fig("Cap rate", pct(n.cap_rate, 1), n.cap_rate >= 5 ? "good-t" : n.cap_rate < 3.5 ? "bad-t" : "");
+  fig("vs borough", n.vs_borough_pct == null ? "—" : (n.vs_borough_pct > 0 ? "+" : "") + pct(n.vs_borough_pct, 0), n.vs_borough_pct < -10 ? "good-t" : n.vs_borough_pct > 25 ? "warn-t" : "");
+  b.append(figs);
+  const top = r.cons[0];
+  if (top && top.severity >= 2) { const t = el("div", "topissue"); t.append(el("span", "sev s" + top.severity, top.severity === 3 ? "Serious" : "Check"), el("span", null, top.text)); b.append(t); }
+  else if (r.pros[0]) { const t = el("div", "topissue"); t.append(el("span", "sev pro", "Good"), el("span", null, r.pros[0])); b.append(t); }
+  a.append(pic, b);
+  const tools = el("div", "cardtools");
+  const sv = el("button", "round"); sv.type = "button"; setSavedBtn(sv, L.id); sv.addEventListener("click", () => toggleSaved(L.id, sv));
+  const cp = el("button", "round"); cp.type = "button"; cp.dataset.cmp = L.id; setCmpBtn(cp, L.id); cp.addEventListener("click", () => toggleCmp(L.id, cp));
+  tools.append(cp, sv);
+  c.append(a, tools);
+  return c;
+}
+function renderGrid() {
+  const list = filtered();
+  const on = state.q || state.types.size || state.cfOnly || state.savedOnly || state.maxp;
+  $("#count").textContent = `${list.length} of ${rows.length} listings`;
+  $("#clear").hidden = !on;
+  if (!list.length) {
+    const e = el("div", "empty"); e.append(state.savedOnly && !saved.size ? "You haven't saved any listings yet. Use the star on a listing to save it. " : "No listings match these filters. ");
+    const c = el("button", "linkbtn", "Clear filters"); c.type = "button"; c.addEventListener("click", clearFilters); e.append(c);
+    $("#grid").replaceChildren(e);
+  } else $("#grid").replaceChildren(...list.map(cardEl));
+}
+function clearFilters() {
+  Object.assign(state, { q: "", cfOnly: false, savedOnly: false, maxp: "" }); state.types.clear();
+  $("#q").value = ""; $("#maxp").value = "";
+  ["#cfonly", "#savedonly"].forEach((s) => $(s).setAttribute("aria-pressed", "false"));
+  $("#types").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+  renderGrid();
+}
+function renderTray() {
+  const items = cmpIds.map(byId).filter(Boolean);
+  cmpIds = items.map((r) => r.listing.id);
+  $("#cmpcount").textContent = items.length ? `(${items.length})` : "";
+  const show = items.length > 0 && currentView() !== "compare";
+  $("#tray").hidden = !show; document.body.classList.toggle("tray-on", show);
+  $("#minis").replaceChildren(...items.map((r) => {
+    const m = el("span", "mini"); m.append(r.listing.title);
+    const x = el("button", null, "×"); x.type = "button"; x.setAttribute("aria-label", "Remove " + r.listing.title + " from compare");
+    x.addEventListener("click", () => toggleCmp(r.listing.id)); m.append(x); return m;
+  }));
 }
 
-function rowEl(r) {
-  const [g, word] = grade(r.score);
-  const b = el("button", "row");
-  b.type = "button";
-  b.dataset.id = r.listing.id;
-  if (state.selected === r.listing.id) b.setAttribute("aria-current", "true");
-  const badge = el("span", "badge " + g); badge.append(String(r.score), el("small", null, word));
-  badge.setAttribute("aria-label", `Score ${r.score}, ${word}`);
-  const body = el("span");
-  const h3 = el("h3", null, r.listing.title); if (r.listing.mine) h3.append(" ", el("span", "tag yours", "Yours"));
-  body.append(h3, el("span", "sub", [r.listing.type, r.listing.borough].filter(Boolean).join(" · ")));
-  const figs = el("span", "figs");
-  const f = (label, val, cls) => { const s = el("span"); const v = el("b", cls || null, val); s.append(v, " " + label); figs.append(s); };
-  f("", short(r.n.price));
-  f("cap", pct(r.n.cap_rate, 1));
-  f("/mo", money(r.n.cash_flow_month), r.n.cash_flow_month > 0 ? "good-t" : "bad-t");
-  body.append(figs);
-  b.append(badge, body);
-  b.addEventListener("click", () => { location.hash = r.listing.id; });
-  return b;
-}
 
-function metric(k, v, why, cls) {
-  const m = el("div", "metric");
-  m.append(el("div", "k", k), el("b", cls || null, v), el("div", "why", why));
-  return m;
+/* ---- one listing ---- */
+const SEV = { 3: "Serious", 2: "Check", 1: "Note" };
+const EXP_COLORS = { "Condo fees": "#a78bfa", Vacancy: "#64748b", "Municipal tax": "#60a5fa", "School tax": "#38bdf8", Insurance: "#2dd4bf", Maintenance: "#f59e0b", Management: "#f472b6", Mortgage: "#e8dcc6" };
+function panel(title, sub, wide) {
+  const p = el("section", "panel" + (wide ? " wide" : "")); p.append(el("h2", null, title));
+  if (sub) p.append(el("p", "sub", sub)); return p;
 }
-
-function renderDetail(r) {
-  const d = $("#detail");
-  if (!r) { d.replaceChildren(el("div", "empty", "Pick a listing to see the full analysis.")); return; }
-  const n = r.n, L = r.listing, roll = r.roll || {};
-  const [g, , verdict] = grade(r.score);
-  const back = el("button", "btn back", "← All listings"); back.type = "button";
-  back.addEventListener("click", () => { location.hash = "listings"; });
-  const head = el("div", "dhead");
-  head.append(el("h2", null, L.title), el("span", "sub", [L.type, L.borough].filter(Boolean).join(" · ")));
-  if (L.example) head.append(el("span", "tag", "Example"));
-  if (L.mine) head.append(el("span", "tag yours", "Yours"));
-  head.append(el("span", "price", money(n.price)));
-  const actions = el("div", "dactions");
+function itemList(items) {
+  const ul = el("ul", "items");
+  items.forEach(([tag, cls, text]) => { const li = el("li"); li.append(el("span", "sev " + cls, tag), el("span", null, text)); ul.append(li); });
+  return ul;
+}
+function checklist(r) {
+  const L = r.listing, n = r.n, y = L.year_built || (r.roll || {}).year_built, txt = r.cons.map((c) => c.text).join(" ");
+  const items = [
+    ["inspect", "Book a pre-purchase inspection", "A certified inspector, ideally with a thermal camera; make your offer conditional on it."],
+    ["cert", "Get the certificate of location", "Less than 10 years old and matching the building as it is now."],
+    ["finance", "Get mortgage pre-approval", `With your real rate; this page assumes ${pct(fin.rate * 100, 2)} and ${Math.round(fin.down * 100)}% down.`],
+    ["insure", "Get an insurance quote", "Old wiring, oil tanks and flood zones can make insurance expensive or impossible."],
+  ];
+  if (n.units > 1 && L.type !== "Condo") items.push(["leases", "Read every lease and the rent roll", "Check the rents match the listing and look for TAL cases or rent reductions."],
+    ["legal", "Check the number of legal units", "Compare with the city's roll and the borough's permits; an extra unit may not be legal."]);
+  if (L.type === "Condo") items.push(["syndicate", "Read the condo syndicate's documents", "Contingency fund study, minutes of meetings, upcoming special assessments."]);
+  if (y && y < 1970) items.push(["lead", "Check for a lead water service line", "Montreal is replacing them; ask the borough if this address is on the list."]);
+  if (/pyrite/i.test(txt)) items.push(["pyrite", "Get a pyrite test (IPPI rating)", "Ask for an existing report or test before removing conditions."]);
+  if (/oil tank/i.test(txt)) items.push(["oil", "Plan the oil tank removal", "Ask for the removal certificate or get a quote; insurers often require it."]);
+  if (/flood/i.test(txt)) items.push(["flood", "Check the flood zone map and insurance", "Find out the flood zone category before an offer."]);
+  if (/foundation|crack/i.test(txt)) items.push(["struct", "Have a structural engineer look at the foundation", "Cracks can be cosmetic or serious; get a written opinion."]);
+  if (/legal warranty/i.test(txt)) items.push(["warranty", "Budget for hidden defects", "Without the legal warranty, you can't go after the seller for problems found later."]);
+  return items;
+}
+function rangeBar(r) {
+  const st = DATA.boroughs[r.listing.borough]?.[kindOf(r)];
+  if (!st || !r.n.price) return null;
+  const f = R.factor, p25 = st.p25_value_per_unit * f, med = st.median_value_per_unit * f, p75 = st.p75_value_per_unit * f, ppu = r.n.price_per_unit;
+  const lo = Math.min(p25 * 0.7, ppu * 0.92), hi = Math.max(p75 * 1.3, ppu * 1.08), pos = (v) => ((v - lo) / (hi - lo) * 100).toFixed(1) + "%";
+  const w = el("div");
+  w.innerHTML = `<div class="range" role="img" aria-label="${esc(money(ppu))} per unit, against ${esc(money(med))} typical in ${esc(r.listing.borough)}"><div class="track"></div><div class="bar" style="left:${pos(p25)};right:${(100 - parseFloat(pos(p75))).toFixed(1)}%"></div><div class="mid" style="left:${pos(med)}"></div><div class="pin" style="left:${pos(ppu)}">This one<i></i></div></div>
+  <div class="rlabels"><span>Cheapest 25%: ${esc(short(p25))}</span><span>Typical: ${esc(short(med))}</span><span>Top 25%: ${esc(short(p75))}</span></div>`;
+  return w;
+}
+function outlookChart(proj, cashNeeded) {
+  const W = 520, H = 220, pad = { l: 56, r: 10, t: 14, b: 28 };
+  const vals = [cashNeeded, ...proj.map((p) => p.equity + p.cum)];
+  const max = Math.max(...vals, 1) * 1.12, min = Math.min(0, ...vals);
+  const y = (v) => pad.t + (max - v) / (max - min) * (H - pad.t - pad.b);
+  const bw = (W - pad.l - pad.r) / 6 * 0.56;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="What you put in against what you'd have after each of the next five years">`;
+  for (let i = 0; i <= 4; i++) { const v = min + (max - min) * i / 4, yy = y(v); s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" stroke="#ffffff" stroke-opacity=".07"/><text x="${pad.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#90909a">${esc(short(v))}</text>`; }
+  const xs = (i) => pad.l + (W - pad.l - pad.r) / 6 * (i + 0.5) - bw / 2;
+  s += `<rect x="${xs(0)}" y="${y(cashNeeded)}" width="${bw}" height="${y(min) - y(cashNeeded)}" rx="4" fill="#90909a" opacity=".55"/><text x="${xs(0) + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#b6b6be">You put in</text>`;
+  proj.forEach((p, i) => {
+    const eq = p.equity, tot = p.equity + p.cum, x = xs(i + 1);
+    s += `<rect x="${x}" y="${y(Math.max(eq, 0))}" width="${bw}" height="${Math.abs(y(Math.max(eq, 0)) - y(min))}" rx="4" fill="#e8dcc6"/>`;
+    if (p.cum) { const a = y(Math.max(eq, tot)), b = y(Math.min(eq, tot)); s += `<rect x="${x}" y="${a}" width="${bw}" height="${Math.max(1, b - a)}" rx="3" fill="${p.cum > 0 ? "#4ade80" : "#fb7185"}" opacity=".85"/>`; }
+    s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#b6b6be">Year ${p.t}</text>`;
+  });
+  return s + "</svg>";
+}
+async function galleryInto(g, r) {
+  const L = r.listing;
+  const main = el("div", "main"); g.replaceChildren(main);
+  const photos = L.mine ? await Photos.load(L.id) : [];
+  let cur = 0;
+  const show = () => {
+    if (photos.length) { const img = new Image(); img.src = photos[cur]; img.alt = `Photo ${cur + 1} of ${L.title}`; main.replaceChildren(img); }
+    else { main.innerHTML = facade(L, r.roll); main.append(el("span", "cap", L.mine ? "Drawing · add photos below" : "Drawing · example listing")); }
+    g.querySelectorAll(".thumb").forEach((t, i) => t.setAttribute("aria-current", String(i === cur)));
+  };
+  show();
+  if (photos.length > 1 || (L.mine && photos.length)) {
+    const th = el("div", "thumbs");
+    photos.forEach((src, i) => {
+      const w = el("div"); w.style.position = "relative";
+      const b = el("button", "thumb"); b.type = "button"; b.setAttribute("aria-label", "Show photo " + (i + 1));
+      const im = new Image(); im.src = src; im.alt = ""; b.append(im); b.addEventListener("click", () => { cur = i; show(); });
+      const x = el("button", "thumbx", "×"); x.type = "button"; x.setAttribute("aria-label", "Delete photo " + (i + 1));
+      x.addEventListener("click", async () => { photos.splice(i, 1); await Photos.save(L.id, photos.slice()); renderDetail(L.id); });
+      w.append(b, x); th.append(w);
+    });
+    g.append(th);
+  }
   if (L.mine) {
-    if (L.address) actions.append(el("span", "addr", L.address));
-    if (/^https:\/\/(www\.)?centris\.ca\//i.test(L.url || "")) { const a = el("a", "btn", "Open on Centris ↗"); a.href = L.url; a.target = "_blank"; a.rel = "noopener"; actions.append(a); }
+    const d = el("div", "drop"); d.tabIndex = 0; d.setAttribute("role", "group"); d.setAttribute("aria-label", "Add photos");
+    d.innerHTML = `<p><b>Add photos.</b> On Centris, right-click a photo and choose <b>Copy image</b>, then click here and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. Or drop image files here.</p>`;
+    const inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.hidden = true; inp.id = "photoinput";
+    const btn = el("button", "btn", "Choose photos"); btn.type = "button"; btn.addEventListener("click", () => inp.click());
+    const msg = el("p", "err"); msg.setAttribute("role", "status");
+    const add = async (files) => {
+      const imgs = [...files].filter((f) => f.type.startsWith("image/"));
+      if (!imgs.length) { msg.textContent = "That wasn't an image. Copy a photo from Centris (right-click › Copy image) and paste again."; return; }
+      const list = photos.slice();
+      for (const f of imgs) { if (list.length >= 12) break; try { list.push(await shrink(f)); } catch {} }
+      const ok = await Photos.save(L.id, list);
+      if (!ok) msg.textContent = "This browser didn't keep the photos (private window?). They'll show until you close the page.";
+      renderDetail(L.id); renderGrid();
+    };
+    inp.addEventListener("change", () => add(inp.files));
+    d.addEventListener("paste", (e) => { e.preventDefault(); add([...(e.clipboardData?.items || [])].filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter(Boolean)); });
+    ["dragenter", "dragover"].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) => d.addEventListener(ev, () => d.classList.remove("over")));
+    d.addEventListener("drop", (e) => { e.preventDefault(); add(e.dataTransfer.files); });
+    d.append(btn, inp, msg); g.append(d);
+  }
+}
+function renderDetail(id) {
+  const r = byId(id), v = $("#v-detail");
+  if (!r) { v.replaceChildren(el("div", "empty", "This listing isn't here any more.")); return; }
+  const L = r.listing, n = r.n, roll = r.roll || {};
+  const [g, , verdict] = grade(r.score);
+  const crumbs = el("div", "crumbs");
+  const back = el("a", "btn ghost"); back.href = "#listings"; back.innerHTML = ICON.back + "All listings"; crumbs.append(back);
+
+  const top = el("div", "dtop");
+  const gal = el("div", "gallery"); galleryInto(gal, r);
+  const sum = el("div", "summary");
+  const h = el("div"); h.append(el("h1", null, L.title));
+  const where = el("div", "where"); where.append([L.type, L.borough].filter(Boolean).join(" · "));
+  where.append(el("span", "tag" + (L.mine ? " yours" : ""), L.mine ? "Yours" : "Example")); h.append(where);
+  if (L.mine && L.address) h.append(el("div", "addr", L.address));
+  sum.append(h, el("div", "bigprice", money(n.price)));
+  const vd = el("div", "verdict " + g); const ring = el("span", "ring", String(r.score));
+  const serious = r.cons.filter((c) => c.severity === 3).length;
+  const vt = el("div"); vt.append(el("strong", null, verdict), el("span", null, `${n.cash_flow_month > 0 ? "Pays for itself" : "Costs you money each month"}, ${n.vs_borough_pct == null ? "no borough comparison" : n.vs_borough_pct <= 0 ? Math.abs(Math.round(n.vs_borough_pct)) + "% below the borough" : Math.round(n.vs_borough_pct) + "% above the borough"}, ${serious ? serious + " serious problem" + (serious > 1 ? "s" : "") : "no serious problems"}.`));
+  vd.append(ring, vt); sum.append(vd);
+  const k = el("div", "kpis");
+  const kpi = (lab, val, why, cls) => { const d = el("div", "kpi"); d.append(el("div", "k", lab), el("b", cls || null, val), el("div", "why", why)); k.append(d); };
+  kpi("Cash flow / month", money(n.cash_flow_month), "Left after every cost and the mortgage", n.cash_flow_month > 0 ? "good-t" : "bad-t");
+  kpi("Cap rate", pct(n.cap_rate, 2), "Yearly profit before the mortgage ÷ price", n.cap_rate >= 5 ? "good-t" : n.cap_rate < 3.5 ? "bad-t" : "");
+  kpi("Cash needed", money(n.cash_needed), "Down payment, welcome tax, closing");
+  kpi("5-year return", n.ret5 == null ? "—" : pct(n.ret5, 1) + " / yr", `On your cash, with ${pct(fin.growth * 100, 1)} price growth`, n.ret5 >= 8 ? "good-t" : n.ret5 != null && n.ret5 < 3 ? "bad-t" : "");
+  sum.append(k);
+  const act = el("div", "dactions");
+  const sv = el("button", "btn"); sv.type = "button"; setSavedBtn(sv, L.id); sv.addEventListener("click", () => toggleSaved(L.id, sv));
+  const cp = el("button", "btn"); cp.type = "button"; cp.dataset.cmp = L.id; setCmpBtn(cp, L.id); cp.addEventListener("click", () => toggleCmp(L.id, cp));
+  act.append(sv, cp);
+  if (/^https:\/\/(www\.)?centris\.ca\//i.test(L.url || "")) { const a = el("a", "btn"); a.href = L.url; a.target = "_blank"; a.rel = "noopener"; a.innerHTML = "Open on Centris " + ICON.ext; act.append(a); }
+  if (L.mine) {
     const rm = el("button", "btn danger", "Remove"); rm.type = "button";
     rm.addEventListener("click", () => {
-      if (rm.dataset.armed) { mine = mine.filter((x) => x.id !== L.id); saveMine(); state.selected = null; recompute(); location.hash = "listings"; }
+      if (rm.dataset.armed) { mine = mine.filter((x) => x.id !== L.id); saveMine(); Photos.remove(L.id); saved.delete(L.id); store.set("saved", [...saved]); cmpIds = cmpIds.filter((x) => x !== L.id); store.set("cmp", cmpIds); recompute(); location.hash = "listings"; }
       else { rm.dataset.armed = "1"; rm.textContent = "Click again to remove"; setTimeout(() => { delete rm.dataset.armed; rm.textContent = "Remove"; }, 4000); }
     });
-    actions.append(rm);
+    act.append(rm);
   }
+  sum.append(act);
+  top.append(gal, sum);
 
-  const v = el("div", "verdict " + g);
-  const badge = el("span", "badge " + g, String(r.score));
-  const vt = el("div");
-  const serious = r.cons.filter((c) => c.severity === 3).length;
-  vt.append(el("strong", null, verdict),
-    el("span", null, `${n.cash_flow_month > 0 ? "Pays for itself" : "Costs you money each month"}, ${n.vs_borough_pct == null ? "no borough comparison" : n.vs_borough_pct <= 0 ? Math.abs(Math.round(n.vs_borough_pct)) + "% below the borough" : Math.round(n.vs_borough_pct) + "% above the borough"}, ${serious ? serious + " serious problem" + (serious > 1 ? "s" : "") : "no serious problems"}.`));
-  v.append(badge, vt);
-
-  const m = el("div", "metrics");
-  m.append(
-    metric("Cash flow / month", money(n.cash_flow_month), "Left after every cost and the mortgage", n.cash_flow_month > 0 ? "good-t" : "bad-t"),
-    metric("Cap rate", pct(n.cap_rate, 2), "Yearly profit before the mortgage, as a share of the price", n.cap_rate >= 5 ? "good-t" : n.cap_rate < 3.5 ? "bad-t" : ""),
-    metric("Cash needed", money(n.cash_needed), "Down payment, welcome tax and closing costs"),
-    metric("Price per unit", money(n.price_per_unit), "Price divided by the number of apartments"),
-    metric("vs borough", n.vs_borough_pct == null ? "—" : (n.vs_borough_pct > 0 ? "+" : "") + pct(n.vs_borough_pct, 0), "Price per unit against similar buildings nearby", n.vs_borough_pct < -10 ? "good-t" : n.vs_borough_pct > 25 ? "warn-t" : ""),
-    metric("Debt coverage", n.dscr == null ? "—" : n.dscr.toFixed(2), "Rent profit ÷ mortgage. Banks want 1.1 or more", n.dscr >= 1.2 ? "good-t" : n.dscr < 1 ? "bad-t" : ""),
-  );
-
-  const list = (title, items) => {
-    const s = el("section", "block"); s.append(el("h3", null, title));
-    const ul = el("ul", "items");
-    items.forEach(([tag, cls, text]) => { const li = el("li"); li.append(el("span", "sev " + cls, tag), el("span", null, text)); ul.append(li); });
-    s.append(ul); return s;
-  };
-  const SEV = { 3: "Serious", 2: "Check", 1: "Note" };
-  const probs = list(`Problems (${r.cons.length})`, r.cons.length ? r.cons.map((c) => [SEV[c.severity], "s" + c.severity, c.text]) : [["None", "s1", "Nothing found in the listing"]]);
-  const goods = list(`Good (${r.pros.length})`, r.pros.length ? r.pros.map((p) => ["Good", "pro", p]) : [["—", "s1", "Nothing stands out"]]);
-
-  const money_ = el("section", "block"); money_.append(el("h3", null, "The numbers"));
+  const secs = el("div", "sections");
+  // problems and good points
+  const p1 = panel("What the agents found", `${r.cons.length} problem${r.cons.length === 1 ? "" : "s"} and ${r.pros.length} good point${r.pros.length === 1 ? "" : "s"}`);
+  p1.append(el("h3", null, "Problems"), itemList(r.cons.length ? r.cons.map((c) => [SEV[c.severity], "s" + c.severity, c.text]) : [["None", "s1", "Nothing found in the listing"]]));
+  p1.append(el("h3", null, "Good"), itemList(r.pros.length ? r.pros.map((p) => ["Good", "pro", p]) : [["—", "s1", "Nothing stands out"]]));
+  // score breakdown
+  const p2 = panel("How the score was built", "Every listing starts at 50; this is what moved it.");
+  const parts = el("div", "parts");
+  r.parts.forEach(([lab, val], i) => {
+    const row = el("div", "part"); row.append(el("span", null, lab), el("span", "v " + (i === 0 ? "" : val > 0 ? "good-t" : val < 0 ? "bad-t" : ""), i === 0 ? "50" : (val > 0 ? "+" : "") + Math.round(val)));
+    const tr = el("div", "track"); const bar = el("i");
+    if (i === 0) Object.assign(bar.style, { left: "0", width: "50%", background: "#90909a" });
+    else Object.assign(bar.style, val >= 0 ? { left: "50%", width: Math.min(50, Math.abs(val) * 2.5) + "%", background: "var(--good)" } : { right: "50%", width: Math.min(50, Math.abs(val) * 2.5) + "%", background: "var(--bad)" });
+    tr.append(bar); row.append(tr); parts.append(row);
+  });
+  const tot = el("div", "part total"); tot.append(el("span", null, "Score (kept between 0 and 100)"), el("span", "v", String(r.score)), el("span")); parts.append(tot);
+  p2.append(parts);
+  // monthly picture
+  const p3 = panel("Where the rent goes each month", `${money(n.gross_year / 12)} of rent coming in`);
+  const segs = [...Object.entries(n.expenses || {}).map(([k2, v2]) => [k2, v2 / 12]), ["Mortgage", n.mortgage_month]];
+  const outT = segs.reduce((a, [, v2]) => a + v2, 0), inT = n.gross_year / 12, total = Math.max(outT, inT);
+  const stack = el("div", "stack"); stack.setAttribute("role", "img"); stack.setAttribute("aria-label", `Monthly costs ${money(outT)} against rent ${money(inT)}`);
+  segs.forEach(([k2, v2]) => { const i = el("i"); i.style.width = (v2 / total * 100) + "%"; i.style.background = EXP_COLORS[k2] || "#777"; i.title = `${k2}: ${money(v2)}`; stack.append(i); });
+  if (inT > outT) { const i = el("i"); i.style.width = ((inT - outT) / total * 100) + "%"; i.style.background = "var(--good)"; stack.append(i); }
+  const leg = el("div", "legend");
+  segs.forEach(([k2, v2]) => { const d = el("div"); const sw = el("span", "sw"); sw.style.background = EXP_COLORS[k2] || "#777"; d.append(sw, k2, el("span", "lv", money(v2))); leg.append(d); });
+  const lf = el("div"); const sw = el("span", "sw"); sw.style.background = n.cash_flow_month >= 0 ? "var(--good)" : "var(--bad)";
+  lf.append(sw, n.cash_flow_month >= 0 ? "Left for you" : "From your pocket", el("span", "lv " + (n.cash_flow_month >= 0 ? "good-t" : "bad-t"), money(Math.abs(n.cash_flow_month)))); leg.append(lf);
+  p3.append(stack, leg);
+  // offers
+  const p4 = panel("What to offer", "Prices that make the numbers work, with your financing.");
+  const off = el("div", "offer");
+  const o = (lab, val, sub, cls) => { const d = el("div", "o"); d.append(el("span", null, lab), el("b", cls || null, val), el("small", null, sub)); off.append(d); };
+  const diff = (p) => p ? (p >= n.price ? `${pct((p / n.price - 1) * 100, 0)} above asking` : `${pct((1 - p / n.price) * 100, 0)} below asking`) : "Rents don't cover the costs";
+  o("Breaks even at", n.breakeven_price ? money(n.breakeven_price) : "—", diff(n.breakeven_price), n.breakeven_price >= n.price ? "good-t" : "");
+  o("5% cap rate at", n.cap5_price ? money(n.cap5_price) : "—", diff(n.cap5_price));
+  o("At market rents", signed(n.market_cf) + "/mo", "If every unit rented at today's asking rents", n.market_cf > 0 ? "good-t" : "bad-t");
+  p4.append(off);
+  p4.append(el("p", "notes", n.n_rent_note || "Market rents only arrive as tenants leave: the TAL guideline limits increases for current tenants to about 3.1% a year."));
+  // outlook
+  const p5 = panel("5-year outlook", `If rents rise with the TAL guideline, costs by 2.5% a year, and the price by ${pct(fin.growth * 100, 1)} a year (change it in Your financing).`, true);
+  const ol = el("div", "outlook"); const ch = el("div"); ch.innerHTML = outlookChart(n.proj, n.cash_needed);
+  const end = n.proj[4]; const facts = el("dl", "facts");
+  const fact = (k2, v2, cls) => { facts.append(el("dt", null, k2)); const dd = el("dd", cls || null, v2); facts.append(dd); };
+  fact("You put in", money(n.cash_needed)); fact("Value in year 5", money(end.value)); fact("Mortgage left", money(end.bal));
+  fact("Your equity", money(end.equity)); fact("Cash flow over 5 years", signed(end.cum), end.cum >= 0 ? "good-t" : "bad-t");
+  fact("Gain before selling costs", signed(n.gain5), n.gain5 >= 0 ? "good-t" : "bad-t"); fact("Yearly return on your cash", n.ret5 == null ? "—" : pct(n.ret5, 1), n.ret5 >= 8 ? "good-t" : "");
+  const legend = el("p", "notes"); legend.textContent = "Bars: beige is your equity (value minus mortgage left), green or red is the cash flow you've collected or paid in so far.";
+  const right = el("div"); right.append(facts, legend);
+  ol.append(ch, right); p5.append(ol);
+  // neighbourhood
+  const p6 = panel("Against the neighbourhood", L.borough ? `Price per unit against other ${kindOf(r).toLowerCase()}s in ${L.borough}, from the city's valuations.` : "No borough, so no comparison.");
+  const rb = rangeBar(r); if (rb) p6.append(rb);
+  const st = DATA.boroughs[L.borough]?.[kindOf(r)];
+  const f2 = el("dl", "facts");
+  const add2 = (k2, v2) => { f2.append(el("dt", null, k2), el("dd", null, v2)); };
+  add2("This listing, per unit", money(n.price_per_unit));
+  if (st) { add2("Typical in " + L.borough, money(st.median_value_per_unit * R.factor)); add2("Similar buildings in the borough", fmt.format(st.count)); add2("Municipal tax rate", pct(st.tax_rate * 100, 2)); }
+  p6.append(f2);
+  // record
+  const p7 = panel(L.mine ? "From the listing" : "City record", L.mine ? "What the listing says about the building." : "From the city's 2026 assessment roll and tax bill.");
+  const f3 = el("dl", "facts");
+  const add3 = (k2, v2) => { f3.append(el("dt", null, k2), el("dd", null, v2 == null || v2 === "" ? "—" : String(v2))); };
+  add3("Units", L.mine ? unitsText(L.units) : roll.units); add3("Year built", L.year_built || roll.year_built); add3("Floors", roll.floors);
+  add3("City valuation", roll.value ? money(roll.value) : null); add3("Municipal tax", money((n.expenses || {})["Municipal tax"]));
+  add3("Price ÷ valuation", n.price_to_city_value ? n.price_to_city_value.toFixed(2) + "×" : null);
+  if (roll.building_m2) add3("Building area", fmt.format(roll.building_m2) + " m²");
+  if (roll.land_m2) add3("Lot", fmt.format(roll.land_m2) + " m²");
+  p7.append(f3);
+  // due diligence
+  const items = checklist(r); const done = checks[L.id] || {};
+  const p8 = panel("Before you make an offer", "Your checklist for this listing. Ticks are saved in this browser.");
+  const prog = el("div", "progress"); const pi = el("i"); prog.append(pi);
+  const ul = el("ul", "check");
+  const upd = () => { const c = items.filter(([key]) => done[key]).length; pi.style.width = (c / items.length * 100) + "%"; prog.setAttribute("aria-label", `${c} of ${items.length} done`); };
+  items.forEach(([key, lab, hint]) => {
+    const li = el("li"); const lb = el("label"); const cb = el("input"); cb.type = "checkbox"; cb.checked = !!done[key];
+    cb.addEventListener("change", () => { done[key] = cb.checked; checks[L.id] = done; store.set("checks", checks); upd(); });
+    const sp = el("span"); sp.append(lab, el("small", null, hint)); lb.append(cb, sp); li.append(lb); ul.append(li);
+  });
+  upd(); p8.append(prog, ul);
+  // notes
+  const p9 = panel("Your notes", "Visit impressions, questions for the broker, numbers to check.");
+  const ta = el("textarea"); ta.rows = 8; ta.id = "note-" + L.id; ta.placeholder = "e.g. Basement smells damp. Ask for the 2024 roof invoice. Top-floor tenant leaving in July?";
+  ta.value = notesStore[L.id] || ""; ta.setAttribute("aria-label", "Your notes on " + L.title);
+  const svd = el("p", "saved", ""); let nt;
+  ta.addEventListener("input", () => { clearTimeout(nt); nt = setTimeout(() => { notesStore[L.id] = ta.value; store.set("notes", notesStore); svd.textContent = "Saved in this browser"; }, 400); });
+  p9.append(ta, svd);
+  // full numbers
+  const p10 = panel("All the numbers", null, true);
   const tables = el("div", "tables");
-  const table = (title, rowsIn) => {
-    const w = el("div"); w.append(el("h4", null, title));
-    const t = el("table");
-    rowsIn.forEach(([k, val, cls]) => { const tr = el("tr", cls || null); tr.append(el("td", null, k), el("td", null, val)); t.append(tr); });
-    w.append(t); return w;
-  };
+  const table = (title, rs) => { const w = el("div"); w.append(el("h4", null, title)); const t = el("table"); rs.forEach(([a, b, cls]) => { const tr = el("tr", cls || null); tr.append(el("td", null, a), el("td", null, b)); t.append(tr); }); w.append(t); return w; };
   tables.append(
     table("Per year", [["Rent now", money(n.gross_year)], ["Rent next year (TAL guideline)", money(n.gross_next_year)], ["Rent at market", money(n.market_gross_year)],
-      ...Object.entries(n.expenses || {}).map(([k, x]) => [k, money(-x)]), ["Net operating income", money(n.noi), "total"], ["Mortgage", money(-n.mortgage_month * 12)],
-      ["Cash flow", money(n.cash_flow_month * 12), "total"]]),
+      ...Object.entries(n.expenses || {}).map(([a, b]) => [a, money(-b)]), ["Net operating income", money(n.noi), "total"], ["Mortgage", money(-n.mortgage_month * 12)], ["Cash flow", money(n.cash_flow_month * 12), "total"]]),
     table("Buying it", [["Down payment (" + Math.round(fin.down * 100) + "%)", money(n.down_payment)], ["Welcome tax", money(n.welcome_tax)], ["Closing costs", money(n.closing_costs)],
-      ["Cash needed", money(n.cash_needed), "total"], ["Mortgage / month", money(n.mortgage_month)], ["Cash-on-cash return", pct(n.cash_on_cash)]]),
-    table(L.mine ? "From the listing" : "City record", [["Units on record", roll.units ?? "—"], ["Year built", roll.year_built ?? "—"], ["Floors", roll.floors ?? "—"],
-      ["City valuation " + (roll.tax_year || ""), money(roll.value)], ["Municipal tax " + (roll.tax_year || ""), money(roll.tax)],
-      ["Price ÷ valuation", n.price_to_city_value == null ? "—" : n.price_to_city_value.toFixed(2) + "×"]]),
+      ["Cash needed", money(n.cash_needed), "total"], ["Mortgage / month", money(n.mortgage_month)], ["Cash-on-cash return", pct(n.cash_on_cash)], ["Debt coverage", n.dscr == null ? "—" : n.dscr.toFixed(2)], ["Gross rent multiplier", n.grm ?? "—"]]),
   );
-  money_.append(tables);
-  if (r.notes.length) { const ul = el("ul", "notes"); r.notes.forEach((x) => ul.append(el("li", null, x))); money_.append(ul); }
-  d.replaceChildren(back, head, ...(actions.children.length ? [actions] : []), v, m, probs, goods, money_);
+  p10.append(tables);
+  if (r.notes.length) { const nl = el("ul", "notes"); r.notes.forEach((x) => nl.append(el("li", null, x))); p10.append(nl); }
+
+  secs.append(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10);
+  v.replaceChildren(crumbs, top, secs);
 }
 
-function renderList() {
-  const list = filtered();
-  const filtersOn = state.q || state.types.size || state.cfOnly || state.maxp;
-  $("#count").textContent = `${list.length} of ${rows.length} listings`;
-  $("#clear").hidden = !filtersOn;
-  if (!list.length) {
-    const e = el("div", "empty"); e.append("No listings match these filters. ");
-    const c = el("button", "linkbtn", "Clear filters"); c.addEventListener("click", clearFilters); e.append(c);
-    $("#list").replaceChildren(e);
-  } else $("#list").replaceChildren(...list.map(rowEl));
-  if (!list.some((r) => r.listing.id === state.selected) && matchMedia("(min-width: 901px)").matches) state.selected = list[0]?.listing.id ?? null;
-  [...$("#list").children].forEach((b) => b.dataset && b.toggleAttribute("aria-current", b.dataset.id === state.selected));
-  renderDetail(rows.find((r) => r.listing.id === state.selected));
-}
-
-function recompute() { rows = [...mine.map(runAgents), ...DATA.listings].map(analyse); renderStats(); renderList(); }
-
-function clearFilters() {
-  state.q = ""; state.types.clear(); state.cfOnly = false; state.maxp = "";
-  $("#q").value = ""; $("#maxp").value = ""; $("#cfonly").setAttribute("aria-pressed", "false");
-  $("#types").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
-  renderList();
+/* ---- compare ---- */
+function renderCompare() {
+  const box = $("#cmp"), items = cmpIds.map(byId).filter(Boolean);
+  if (!items.length) { const e = el("div", "empty"); e.append("Nothing to compare yet. Use the compare button on two or more listings. "); const a = el("a", "linkbtn", "Browse listings"); a.href = "#listings"; e.append(a); box.replaceChildren(e); return; }
+  const rowsDef = [
+    ["Score", (r) => r.score, (r) => String(r.score), "max"], ["Price", (r) => r.n.price, (r) => money(r.n.price), "min"],
+    ["Cash flow / month", (r) => r.n.cash_flow_month, (r) => money(r.n.cash_flow_month), "max"], ["Cap rate", (r) => r.n.cap_rate, (r) => pct(r.n.cap_rate, 2), "max"],
+    ["Cash needed", (r) => r.n.cash_needed, (r) => money(r.n.cash_needed), "min"], ["5-year return / yr", (r) => r.n.ret5, (r) => pct(r.n.ret5, 1), "max"],
+    ["Price per unit", (r) => r.n.price_per_unit, (r) => money(r.n.price_per_unit), "min"], ["vs borough", (r) => r.n.vs_borough_pct, (r) => r.n.vs_borough_pct == null ? "—" : (r.n.vs_borough_pct > 0 ? "+" : "") + pct(r.n.vs_borough_pct, 0), "min"],
+    ["Breaks even at", (r) => r.n.breakeven_price - r.n.price, (r) => money(r.n.breakeven_price), "max"], ["At market rents", (r) => r.n.market_cf, (r) => signed(r.n.market_cf) + "/mo", "max"],
+    ["Units", null, (r) => String(r.n.units)], ["Year built", null, (r) => String(r.listing.year_built || (r.roll || {}).year_built || "—")],
+    ["Serious problems", (r) => r.cons.filter((c) => c.severity === 3).length, (r) => String(r.cons.filter((c) => c.severity === 3).length), "min"],
+    ["Biggest problem", null, (r) => r.cons[0] ? r.cons[0].text : "None found"],
+  ];
+  const t = el("table", "cmp"); const th = el("thead"); const hr = el("tr"); hr.append(el("th"));
+  items.forEach((r) => {
+    const c = el("th"); const pic = el("div", "cpic"); picInto(pic, r); c.append(pic);
+    const a = el("a", null, r.listing.title); a.href = "#" + encodeURIComponent(r.listing.id); c.append(a);
+    c.append(el("div", "where", [r.listing.type, r.listing.borough].filter(Boolean).join(" · ")));
+    const x = el("button", "linkbtn", "Remove"); x.type = "button"; x.addEventListener("click", () => { toggleCmp(r.listing.id); renderCompare(); }); c.append(x);
+    hr.append(c);
+  });
+  th.append(hr); t.append(th);
+  const tb = el("tbody");
+  rowsDef.forEach(([lab, key, show, best]) => {
+    const tr = el("tr"); tr.append(el("td", null, lab));
+    const vals = key ? items.map(key) : [];
+    const ok = vals.filter((v) => v != null && !isNaN(v));
+    const target = best === "max" ? Math.max(...ok) : best === "min" ? Math.min(...ok) : null;
+    items.forEach((r, i) => { const td = el("td", key && items.length > 1 && ok.length > 1 && vals[i] === target ? "best" : null, show(r)); tr.append(td); });
+    tb.append(tr);
+  });
+  t.append(tb); const w = el("div", "cmpwrap"); w.append(t); box.replaceChildren(w);
 }
 
 /* ---- market ---- */
@@ -659,7 +1193,7 @@ function renderMarket() {
   const t = mstate.type;
   const data = Object.entries(DATA.boroughs).filter(([, v]) => v[t]).map(([b, v]) => [b, v[t]]);
   const key = MCOLS[mstate.col][1];
-  data.sort((a, b) => { const x = key(...a), y = key(...b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * mstate.dir; });
+  data.sort((a, b) => { const x = key(...a), y = key(...b); return (typeof x === "string" ? x.localeCompare(y, "fr") : x - y) * mstate.dir; });
   const max = Math.max(...data.map(([, s]) => s.median_value_per_unit));
   $("#mhead").replaceChildren(...MCOLS.map(([label], i) => {
     const th = el("th"); th.scope = "col";
@@ -669,70 +1203,86 @@ function renderMarket() {
     th.append(b); return th;
   }));
   $("#mbody").replaceChildren(...data.map(([b, s]) => {
-    const tr = el("tr");
-    const med = el("td"); med.append(money(s.median_value_per_unit));
-    const bar = el("span", "bar"); bar.style.width = Math.round(s.median_value_per_unit / max * 70) + "px"; bar.setAttribute("aria-hidden", "true"); med.append(bar);
-    tr.append(el("td", null, b), med, el("td", null, money(s.p25_value_per_unit)), el("td", null, money(s.p75_value_per_unit)),
-      el("td", null, fmt.format(s.count)), el("td", null, (s.tax_rate * 100).toFixed(2) + "%"));
+    const tr = el("tr"); const med = el("td"); med.append(money(s.median_value_per_unit));
+    const bar = el("span", "mbar"); bar.style.width = Math.round(s.median_value_per_unit / max * 80) + "px"; bar.setAttribute("aria-hidden", "true"); med.append(bar);
+    tr.append(el("td", null, b), med, el("td", null, money(s.p25_value_per_unit)), el("td", null, money(s.p75_value_per_unit)), el("td", null, fmt.format(s.count)), el("td", null, (s.tax_rate * 100).toFixed(2) + "%"));
     return tr;
   }));
 }
 
-/* ---- routing: #listings, #market, #how, or a listing id ---- */
+/* ---- routing: #listings, #compare, #market, #how, or a listing id ---- */
+function currentView() { const v = document.querySelector("[data-view]:not([hidden])"); return v ? v.dataset.view : "listings"; }
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
-  const isListing = rows.some((r) => r.listing.id === h);
-  const tab = h === "market" || h === "how" ? h : "listings";
-  document.querySelectorAll('[role="tab"]').forEach((a) => a.setAttribute("aria-selected", String(a.id === "tab-" + tab)));
-  for (const id of ["listings", "market", "how"]) $("#p-" + id).hidden = id !== tab;
-  $("#split").classList.toggle("show-detail", isListing);
-  $("#p-listings").classList.toggle("detail-mode", isListing);
-  if (isListing) { state.selected = h; renderList(); if (matchMedia("(max-width: 900px)").matches) { scrollTo(0, 0); $("#detail").focus({ preventScroll: true }); } }
+  const view = ["compare", "market", "how"].includes(h) ? h : byId(h) ? "detail" : "listings";
+  const prev = currentView();
+  document.querySelectorAll("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== view; });
+  document.querySelectorAll("nav.tabs a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.tab === (view === "detail" ? "listings" : view)));
+  document.querySelectorAll("nav.tabs a[aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
+  if (view === "detail") { renderDetail(h); scrollTo(0, 0); $("#v-detail").focus({ preventScroll: true }); }
+  if (view === "compare") { renderCompare(); scrollTo(0, 0); }
+  if (view !== prev && view !== "detail" && view !== "listings") scrollTo(0, 0);
+  renderTray();
+}
+function recompute() {
+  rows = [...mine.map(runAgents), ...DATA.listings].map(analyse);
+  renderStats(); renderGrid(); renderTray();
+  if (currentView() === "detail") renderDetail(decodeURIComponent(location.hash.slice(1)));
+  if (currentView() === "compare") renderCompare();
 }
 
-/* ---- wire up ---- */
-for (const t of [...new Set(DATA.listings.map((r) => r.listing.type))]) {
+
+/* ---- wiring ---- */
+const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
+for (const t of TYPES.filter((t) => DATA.listings.some((r) => r.listing.type === t) || t !== "House")) {
   const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", "false");
-  c.addEventListener("click", () => { state.types.has(t) ? state.types.delete(t) : state.types.add(t); c.setAttribute("aria-pressed", String(state.types.has(t))); renderList(); });
+  c.addEventListener("click", () => { state.types.has(t) ? state.types.delete(t) : state.types.add(t); c.setAttribute("aria-pressed", String(state.types.has(t))); renderGrid(); });
   $("#types").append(c);
 }
-for (const t of ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"]) {
+for (const t of TYPES) {
   const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", String(t === mstate.type));
   c.addEventListener("click", () => { mstate.type = t; $("#mtypes").querySelectorAll(".chip").forEach((o) => o.setAttribute("aria-pressed", String(o === c))); renderMarket(); });
   $("#mtypes").append(c);
 }
 for (const [k, v] of Object.entries(DATA.assumptions)) $("#assume").append(el("dt", null, k), el("dd", null, v));
-let qt; $("#q").addEventListener("input", (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value; renderList(); }, 120); });
-$("#cfonly").addEventListener("click", (e) => { state.cfOnly = !state.cfOnly; e.currentTarget.setAttribute("aria-pressed", String(state.cfOnly)); renderList(); });
-$("#maxp").addEventListener("change", (e) => { state.maxp = e.target.value; renderList(); });
+$("#assume").append(el("dt", null, "Price growth"), el("dd", null, "3% a year by default, for the 5-year outlook only (a guess you can change)"), el("dt", null, "Cost growth"), el("dd", null, "2.5% a year for taxes, insurance and fees in the 5-year outlook"));
+let qt; $("#q").addEventListener("input", (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value; renderGrid(); }, 120); });
+$("#cfonly").addEventListener("click", (e) => { state.cfOnly = !state.cfOnly; e.currentTarget.setAttribute("aria-pressed", String(state.cfOnly)); renderGrid(); });
+$("#savedonly").addEventListener("click", (e) => { state.savedOnly = !state.savedOnly; e.currentTarget.setAttribute("aria-pressed", String(state.savedOnly)); renderGrid(); });
+$("#maxp").addEventListener("change", (e) => { state.maxp = e.target.value; renderGrid(); });
 for (const o of $("#maxp").options) if (o.value) o.textContent = "Up to " + short(+o.value);
-$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(); });
 $("#clear").addEventListener("click", clearFilters);
 $("#filtbtn").addEventListener("click", (e) => { const open = $("#more").classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", String(open)); });
 $("#finbtn").addEventListener("click", (e) => { const open = $("#finance").classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", String(open)); });
-function syncFinInputs() { $("#rate").value = (fin.rate * 100).toFixed(2); $("#down").value = Math.round(fin.down * 100); $("#amort").value = fin.amort; }
+function syncFin() { $("#rate").value = (fin.rate * 100).toFixed(2); $("#down").value = Math.round(fin.down * 100); $("#amort").value = fin.amort; $("#growth").value = +(fin.growth * 100).toFixed(1); }
 function readFin() {
-  const rate = parseFloat($("#rate").value), down = parseFloat($("#down").value), amort = parseInt($("#amort").value, 10);
+  const rate = parseFloat($("#rate").value), down = parseFloat($("#down").value), amort = parseInt($("#amort").value, 10), gr = parseFloat($("#growth").value);
   if (rate >= 0 && rate <= 15) fin.rate = rate / 100;
   if (down >= 5 && down <= 100) fin.down = down / 100;
   if (amort >= 5 && amort <= 40) fin.amort = amort;
+  if (gr >= -10 && gr <= 15) fin.growth = gr / 100;
   store.set("fin", fin); recompute();
 }
-["rate", "down", "amort"].forEach((id) => $("#" + id).addEventListener("input", readFin));
-$("#finreset").addEventListener("click", () => { fin = Object.assign({}, FIN0); store.set("fin", null); syncFinInputs(); recompute(); });
-/* ---- paste flow ---- */
-const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
+["rate", "down", "amort", "growth"].forEach((id) => $("#" + id).addEventListener("input", readFin));
+$("#finreset").addEventListener("click", () => { fin = Object.assign({}, FIN0); store.set("fin", null); syncFin(); recompute(); });
+
+/* paste flow */
 $("#f-type").append(...TYPES.map((t) => el("option", null, t)));
-$("#f-borough").append(el("option", null, ""), ...Object.keys(DATA.boroughs).sort((a, b) => a.localeCompare(b, "fr")).map((b) => el("option", null, b)));
-$("#f-borough").options[0].textContent = "Outside the city / not sure";
+$("#f-borough").append(el("option", null, "Outside the city / not sure"), ...Object.keys(DATA.boroughs).sort((a, b) => a.localeCompare(b, "fr")).map((b) => el("option", null, b)));
+$("#f-borough").options[0].value = "";
 let draft = null;
 const num = (id) => { const v = $(id).value.replace(/[^\d]/g, ""); return v ? +v : null; };
 const setNum = (id, v) => { $(id).value = v ? fmt.format(v) : ""; };
 function openAdd(open) {
   $("#addpanel").hidden = !open; $("#addbtn").setAttribute("aria-expanded", String(open));
-  if (open) { $("#step1").hidden = false; $("#step2").hidden = true; $("#paste-err").textContent = ""; $("#paste").focus(); }
+  if (open) { $("#step1").hidden = false; $("#step2").hidden = true; $("#paste-err").textContent = ""; $("#addpanel").scrollIntoView({ block: "start" }); $("#paste").focus({ preventScroll: true }); }
 }
-$("#addbtn").addEventListener("click", () => { if ($("#p-listings").hidden || $("#split").classList.contains("show-detail")) location.hash = "listings"; openAdd($("#addpanel").hidden); });
+$("#addbtn").addEventListener("click", () => {
+  const wasOpen = !$("#addpanel").hidden;
+  if (currentView() !== "listings") { location.hash = "listings"; openAdd(true); return; }
+  openAdd(!wasOpen);
+});
 $("#cancel1").addEventListener("click", () => openAdd(false));
 $("#back1").addEventListener("click", () => { $("#step2").hidden = true; $("#step1").hidden = false; $("#paste").focus(); });
 $("#readbtn").addEventListener("click", () => {
@@ -762,10 +1312,10 @@ $("#step2").addEventListener("submit", (e) => {
     description: (draft.description || "").slice(0, 60000) };
   mine.unshift(L); saveMine(); clearFilters(); recompute();
   openAdd(false); $("#paste").value = "";
-  location.hash = L.id; state.selected = L.id; renderList();
+  location.hash = encodeURIComponent(L.id);
 });
 window.addEventListener("hashchange", route);
-syncFinInputs();
+syncFin();
 recompute();
 renderMarket();
 route();

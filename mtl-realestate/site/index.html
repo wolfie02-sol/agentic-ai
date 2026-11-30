@@ -1,228 +1,505 @@
 <title>Montreal Plex Finder</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: ranked listing cards, then a borough market table; black ground, colour only for good/warning/bad. */
+/* Layout: filter bar, then a ranked list beside a sticky detail panel (one column with back button on phones). Deliberately dark only. */
 :root {
-  --bg: #000; --surface: #0b0b0d; --hover: #131316; --line: #1f1f23; --line2: #2c2c32;
-  --text: #f4f4f5; --muted: #a1a1aa; --faint: #71717a;
-  --good: #22c55e; --warn: #f59e0b; --bad: #f43f5e; --accent: #93c5fd;
-  color-scheme: dark; font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45;
+  --bg: #000; --surface: #0c0c0e; --raised: #151518; --line: #232327; --line2: #34343a;
+  --text: #f4f4f5; --muted: #b4b4bc; --faint: #8e8e98;
+  --good: #4ade80; --warn: #fbbf24; --bad: #fb7185; --accent: #93c5fd;
+  --good-bg: rgba(74, 222, 128, .1); --warn-bg: rgba(251, 191, 36, .1); --bad-bg: rgba(251, 113, 133, .1);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 12px;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 28px max(20px, env(safe-area-inset-right, 0px)) 60px max(20px, env(safe-area-inset-left, 0px)); }
-b, .num, td, .metric strong { font-variant-numeric: tabular-nums; }
-h1 { font-size: 24px; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
-.sub { color: var(--muted); margin: 6px 0 0; max-width: 70ch; }
-.note { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; }
-.note b { color: var(--warn); font-weight: 600; }
-nav { display: flex; gap: 6px; margin: 22px 0 18px; border-bottom: 1px solid var(--line); }
-nav button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--faint); padding: 10px 4px; margin-right: 14px; font: inherit; font-weight: 500; cursor: pointer; }
-nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
-nav button:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; color: var(--muted); font-size: 13px; }
-select { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; }
-.list { display: flex; flex-direction: column; gap: 10px; }
-.card { border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; }
-.score { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 700; border: 2px solid var(--line2); }
-.score.good { color: var(--good); border-color: var(--good); }
-.score.ok { color: var(--warn); border-color: var(--warn); }
-.score.bad { color: var(--bad); border-color: var(--bad); }
-.head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
-.head h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
-.head .where { color: var(--muted); }
-.head .price { margin-left: auto; font-size: 17px; font-weight: 600; }
-.tag { font-size: 11px; font-weight: 600; color: var(--faint); border: 1px solid var(--line2); border-radius: 999px; padding: 1px 8px; }
-.metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 14px 0; }
-.metric { background: var(--bg); padding: 9px 12px; }
-.metric span { display: block; color: var(--faint); font-size: 12px; }
-.metric strong { font-size: 15px; font-weight: 600; }
-.good-t { color: var(--good); } .bad-t { color: var(--bad); } .warn-t { color: var(--warn); }
-.findings { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
-.findings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
-.findings li { display: flex; gap: 8px; }
-.findings li::before { content: ""; flex: 0 0 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--faint); }
-.findings li.pro::before { background: var(--good); }
-.findings li.s1::before { background: var(--faint); }
-.findings li.s2::before { background: var(--warn); }
-.findings li.s3::before { background: var(--bad); }
-.findings h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--faint); }
-details { margin-top: 12px; }
-summary { cursor: pointer; color: var(--muted); font-size: 13px; }
-.detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; font-size: 13px; }
-.detail table { width: 100%; border-collapse: collapse; }
-.detail td { padding: 4px 0; border-bottom: 1px solid var(--line); }
-.detail td:last-child { text-align: right; }
-.detail h4 { margin: 0 0 6px; font-size: 12px; color: var(--faint); font-weight: 600; }
-.notes { color: var(--faint); font-size: 12.5px; margin: 10px 0 0; padding-left: 18px; }
-.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
-table.market { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
-table.market th { text-align: right; color: var(--faint); font-weight: 600; font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+.num, td, .stat b, .metric b, .row .figs { font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; z-index: 50; }
+.skip:focus { left: max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* header */
+header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+h1 { font-size: 22px; letter-spacing: -.02em; margin: 0; }
+.pill { font-size: 12px; font-weight: 600; color: var(--warn); background: var(--warn-bg); border-radius: 999px; padding: 3px 10px; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 72ch; }
+
+/* tabs */
+nav[role="tablist"] { display: flex; gap: 4px; margin: 20px 0 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+nav[role="tablist"] a { color: var(--faint); text-decoration: none; padding: 12px 12px 10px; border-bottom: 2px solid transparent; font-weight: 500; white-space: nowrap; }
+nav[role="tablist"] a:hover { color: var(--text); }
+nav[role="tablist"] a[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+
+/* summary */
+.stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 16px; }
+.stat { color: var(--faint); font-size: 13px; }
+.stat b { display: block; color: var(--text); font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+
+/* toolbar */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.search { flex: 1 1 220px; min-width: 0; position: relative; }
+.search svg { position: absolute; left: 11px; top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
+input[type="search"], select, input[type="number"] { background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; min-height: 40px; padding: 8px 10px; }
+input[type="search"] { width: 100%; padding-left: 34px; }
+input::placeholder { color: var(--faint); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
+.chip:hover { border-color: var(--faint); color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; }
+.btn { min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line2); background: var(--raised); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover { border-color: var(--faint); }
+.btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.more { display: contents; }
+.filtbtn { display: none; }
+.finance { display: none; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.finance.open { display: flex; }
+.finance label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.finance input { width: 120px; }
+.finance p { flex-basis: 100%; margin: 0; color: var(--faint); font-size: 13px; }
+.resultline { display: flex; justify-content: space-between; gap: 12px; margin: 14px 2px 10px; color: var(--faint); font-size: 13px; }
+.linkbtn { background: none; border: 0; color: var(--accent); padding: 4px; min-height: 32px; }
+
+/* list + detail */
+.split { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.list { display: flex; flex-direction: column; gap: 6px; }
+.row { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; text-align: left; width: 100%; padding: 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); transition: background .15s, border-color .15s; }
+.row:hover { background: var(--surface); border-color: var(--line2); }
+.row[aria-current="true"] { background: var(--raised); border-color: var(--text); }
+.row h3 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.row .sub { color: var(--faint); font-size: 13px; }
+.row .figs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.row .figs b { color: var(--text); font-weight: 600; }
+.badge { width: 52px; height: 52px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; line-height: 1; gap: 3px; }
+.badge small { font-size: 9.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.badge.good { color: var(--good); background: var(--good-bg); }
+.badge.ok { color: var(--warn); background: var(--warn-bg); }
+.badge.bad { color: var(--bad); background: var(--bad-bg); }
+.good-t { color: var(--good) !important; } .bad-t { color: var(--bad) !important; } .warn-t { color: var(--warn) !important; }
+.empty { padding: 32px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line2); border-radius: var(--r); }
+
+.detail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 20px; min-width: 0; }
+.back { display: none; }
+.dhead { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.dhead h2 { margin: 0; font-size: 20px; letter-spacing: -.015em; text-wrap: balance; }
+.dhead .sub { color: var(--muted); }
+.dhead .price { margin-left: auto; font-size: 20px; font-weight: 600; }
+.tag { font-size: 11.5px; font-weight: 600; color: var(--faint); border: 1px solid var(--line2); border-radius: 999px; padding: 1px 8px; }
+.verdict { display: flex; gap: 14px; align-items: center; margin: 16px 0; padding: 12px 14px; border-radius: var(--r); }
+.verdict.good { background: var(--good-bg); } .verdict.ok { background: var(--warn-bg); } .verdict.bad { background: var(--bad-bg); }
+.verdict .badge { background: transparent; border: 2px solid currentColor; }
+.verdict strong { display: block; font-size: 15px; }
+.verdict span { color: var(--muted); font-size: 13.5px; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.metric { background: var(--bg); padding: 12px 14px; }
+.metric .k { color: var(--muted); font-size: 13px; font-weight: 500; }
+.metric b { display: block; font-size: 18px; font-weight: 600; margin: 2px 0; }
+.metric .why { color: var(--faint); font-size: 12px; line-height: 1.35; }
+section.block { margin-top: 20px; }
+section.block > h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 8px; }
+.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.items li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
+.sev { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.sev.s3 { color: var(--bad); } .sev.s2 { color: var(--warn); } .sev.s1 { color: var(--faint); } .sev.pro { color: var(--good); }
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 24px; }
+.tables h4 { margin: 0 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.tables table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tables td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.tables td:last-child { text-align: right; padding-left: 10px; }
+.tables tr.total td { font-weight: 600; border-bottom: 0; }
+.notes { margin: 12px 0 0; padding-left: 18px; color: var(--faint); font-size: 13px; }
+
+/* market */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); }
+table.market { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 680px; }
+table.market th { text-align: right; padding: 0; border-bottom: 1px solid var(--line); background: var(--surface); }
+table.market th button { width: 100%; background: none; border: 0; padding: 10px 12px; text-align: inherit; color: var(--muted); font-size: 12.5px; font-weight: 600; display: flex; justify-content: flex-end; gap: 4px; }
+table.market th:first-child button { justify-content: flex-start; }
+table.market th[aria-sort] button { color: var(--text); }
 table.market th:first-child, table.market td:first-child { text-align: left; }
-table.market td { text-align: right; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+table.market td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 table.market tr:last-child td { border-bottom: 0; }
-.bar { display: inline-block; height: 4px; border-radius: 2px; background: var(--accent); vertical-align: middle; margin-left: 8px; opacity: .7; }
-.assume { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; font-size: 13.5px; }
-.assume dt { color: var(--faint); }
-.assume dd { margin: 0; }
-p.explain { color: var(--muted); max-width: 70ch; }
-@media (max-width: 760px) {
-  .card { grid-template-columns: 1fr; }
-  .score { width: 52px; height: 52px; font-size: 18px; }
-  .head .price { margin-left: 0; width: 100%; }
+table.market tbody tr:hover { background: var(--surface); }
+.bar { display: inline-block; height: 4px; border-radius: 2px; background: var(--accent); vertical-align: middle; margin-left: 8px; opacity: .75; }
+p.explain { color: var(--muted); max-width: 72ch; margin: 0 0 14px; }
+
+/* how */
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; background: var(--surface); }
+.card h2 { font-size: 15px; margin: 0 0 10px; }
+.card ol, .card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+.card ol b { color: var(--text); font-weight: 600; }
+dl.assume { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; }
+dl.assume dt { color: var(--faint); }
+dl.assume dd { margin: 0; }
+.card p { color: var(--muted); margin: 0 0 8px; }
+
+@media (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .detail { position: static; padding: 16px; }
+  .split.show-detail .list, #p-listings.detail-mode .stats, #p-listings.detail-mode .toolbar, #p-listings.detail-mode .finance, #p-listings.detail-mode .resultline { display: none; }
+  .filtbtn { display: inline-flex; }
+  .more { display: none; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
+  .more.open { display: flex; }
+  .stats { gap: 8px 20px; }
+  .stat b { font-size: 17px; }
+  .split:not(.show-detail) .detail { display: none; }
+  .back { display: inline-flex; margin-bottom: 12px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .findings { grid-template-columns: 1fr; }
+  .dhead .price { margin-left: 0; width: 100%; }
+  input[type="search"], select, input[type="number"] { font-size: 16px; min-height: 44px; }
+  .chip { min-height: 40px; }
 }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 
+<a class="skip" href="#main">Skip to listings</a>
 <div class="wrap">
-  <h1>Montreal Plex Finder</h1>
-  <p class="sub">Every listing is read by five agents (listing reader, revenue, cash flow, risk, neighbourhood) and scored on returns, price and risk. Market data covers all 372,000 matched properties in the city's 2026 roll and tax bills.</p>
-  <p class="note"><b>Example listings.</b> These use real buildings from the city's roll (units, year built, valuation, taxes), with made-up asking prices, rents and descriptions to test the analysis. Addresses are hidden. Real listings appear here once the listing feed is connected.</p>
-  <nav role="tablist">
-    <button role="tab" aria-selected="true" data-tab="opps">Opportunities</button>
-    <button role="tab" aria-selected="false" data-tab="market">Market by borough</button>
-    <button role="tab" aria-selected="false" data-tab="how">Assumptions</button>
+  <header>
+    <h1>Montreal Plex Finder</h1>
+    <span class="pill">Example listings</span>
+  </header>
+  <p class="lede">Five analysis agents read each listing, check the building against the city's records and score it on cash flow, price and risk. These examples use real buildings with made-up prices and rents; addresses are hidden.</p>
+
+  <nav role="tablist" aria-label="Sections">
+    <a role="tab" id="tab-listings" href="#listings" aria-controls="p-listings">Listings</a>
+    <a role="tab" id="tab-market" href="#market" aria-controls="p-market">Market by borough</a>
+    <a role="tab" id="tab-how" href="#how" aria-controls="p-how">How it works</a>
   </nav>
 
-  <section id="opps">
-    <div class="controls">
-      <label for="sort">Sort by</label>
-      <select id="sort"><option value="score">Score</option><option value="cap">Cap rate</option><option value="cf">Cash flow</option><option value="price">Price</option></select>
-      <label for="type">Type</label>
-      <select id="type"><option value="">All</option></select>
+  <main id="main">
+  <section id="p-listings" role="tabpanel" aria-labelledby="tab-listings">
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label for="q" class="sr" hidden>Search</label>
+        <input id="q" type="search" placeholder="Search: borough, type, pyrite…" aria-label="Search listings" autocomplete="off">
+      </div>
+      <button class="btn filtbtn" id="filtbtn" type="button" aria-expanded="false" aria-controls="more">Filters</button>
+      <div class="more" id="more">
+      <div class="chips" id="types" role="group" aria-label="Building type"></div>
+      <button class="chip" id="cfonly" aria-pressed="false">Pays for itself</button>
+      <div class="field"><label for="maxp">Max price</label>
+        <select id="maxp"><option value="">Any</option><option>600000</option><option>800000</option><option>1000000</option><option>1250000</option><option>1500000</option></select></div>
+      <div class="field"><label for="sort">Sort</label>
+        <select id="sort"><option value="score">Best score</option><option value="cf">Cash flow</option><option value="cap">Cap rate</option><option value="price">Lowest price</option><option value="vs">Cheapest vs borough</option></select></div>
+      </div>
+      <button class="btn" id="finbtn" aria-expanded="false" aria-controls="finance">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+        Your financing</button>
     </div>
-    <div class="list" id="list"></div>
+    <div class="finance" id="finance">
+      <label for="rate">Mortgage rate (%)<input id="rate" type="number" step="0.05" min="0" max="15" inputmode="decimal"></label>
+      <label for="down">Down payment (%)<input id="down" type="number" step="1" min="5" max="100" inputmode="numeric"></label>
+      <label for="amort">Amortization (years)<input id="amort" type="number" step="1" min="5" max="40" inputmode="numeric"></label>
+      <button class="btn" id="finreset" type="button">Reset</button>
+      <p>Cash flow, cash needed, debt coverage and scores update as you type. 20% down is the minimum for a rental you don't live in; 5% if you live in one unit of a 1 to 4 unit plex.</p>
+    </div>
+
+    <div class="resultline"><span id="count" aria-live="polite"></span><button class="linkbtn" id="clear" hidden>Clear filters</button></div>
+    <div class="split" id="split">
+      <div class="list" id="list"></div>
+      <article class="detail" id="detail" tabindex="-1" aria-live="polite"></article>
+    </div>
   </section>
 
-  <section id="market" hidden>
-    <div class="controls">
-      <label for="mtype">Building type</label>
-      <select id="mtype"><option>Duplex</option><option selected>Triplex</option><option>Fourplex</option><option>Fiveplex</option><option>6+ units</option><option>House</option><option>Condo</option></select>
-    </div>
-    <p class="explain">The city's valuation per unit by borough, cheapest first. Valuations trail market prices; use them to compare boroughs and to spot listings priced far from their building's value.</p>
-    <div class="tablewrap"><table class="market"><thead><tr><th>Borough</th><th>Median per unit</th><th>Cheapest 25%</th><th>Top 25%</th><th>Buildings</th><th>Municipal tax</th></tr></thead><tbody id="mbody"></tbody></table></div>
+  <section id="p-market" role="tabpanel" aria-labelledby="tab-market" hidden>
+    <p class="explain">The city's valuation per unit by borough. Valuations trail sale prices, so use them to compare boroughs and to spot listings priced far from their building's value.</p>
+    <div class="chips" id="mtypes" role="group" aria-label="Building type" style="margin-bottom:12px"></div>
+    <div class="tablewrap"><table class="market">
+      <caption class="sr" hidden>City valuation per unit by borough</caption>
+      <thead><tr id="mhead"></tr></thead><tbody id="mbody"></tbody></table></div>
   </section>
 
-  <section id="how" hidden>
-    <dl class="assume" id="assume"></dl>
-    <p class="explain">Sources: City of Montreal open data (assessment roll and 2026 tax bills) and its welcome tax page; CMHC Rental Market Survey 2025; Tribunal administratif du logement 2026 guideline. Financing and operating costs are starting assumptions: change them to your bank's and insurer's numbers.</p>
-    <p class="explain">The score (0-100) weighs cap rate, monthly cash flow, price per unit against the borough and rent upside, then subtracts for problems found. It sorts listings for a closer look; it isn't advice.</p>
+  <section id="p-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+    <div class="how">
+      <div class="card"><h2>The agents</h2><ol>
+        <li><b>Listing reader</b> reads the listing (or text pasted from Centris) and finds the building in the city's records.</li>
+        <li><b>Revenue analyst</b> works out the rents now, next year, and at market for empty units.</li>
+        <li><b>Cash-flow analyst</b> adds the mortgage, welcome tax, taxes, insurance, vacancy and upkeep.</li>
+        <li><b>Risk inspector</b> looks for red flags: no legal warranty, pyrite, foundation, oil tank, wiring, flood zone, extra units the city doesn't know about.</li>
+        <li><b>Neighbourhood analyst</b> compares the price per unit with similar buildings in the borough.</li>
+      </ol></div>
+      <div class="card"><h2>The score</h2>
+        <p>Starts at 50. Cap rate, monthly cash flow, price against the borough and room to raise rents move it up or down; each problem takes points off (serious ones the most).</p>
+        <p>65 and up: worth a closer look. 35 to 64: possible, with work. Under 35: likely a pass. It sorts listings for a closer look; it isn't advice.</p></div>
+      <div class="card"><h2>Assumptions</h2><dl class="assume" id="assume"></dl></div>
+      <div class="card"><h2>Sources</h2><ul>
+        <li>City of Montreal open data: assessment roll and 2026 tax bills (372,000 properties matched)</li>
+        <li>City of Montreal: welcome tax brackets and comparative factors</li>
+        <li>CMHC Rental Market Survey 2025: vacancy and average rents</li>
+        <li>Tribunal administratif du logement: 2026 rent increase guideline</li></ul></div>
+    </div>
   </section>
+  </main>
 </div>
 
 <script>
-const DATA = {"built": "2026-11-30", "listings": [{"listing": {"id": "ex-hochelaga-fiveplex", "example": true, "title": "5-plex near Ontario street", "type": "Fiveplex", "price": 799000, "units": [{"bedrooms": 2, "rent": 1150}, {"bedrooms": 2, "rent": 1095}, {"bedrooms": 2, "rent": 1200}, {"bedrooms": 1, "rent": 950}, {"bedrooms": 2, "rent": 1125}], "description": "Cinq logements entièrement loués, revenus stables. Entrée électrique 200 A refaite, plomberie en cuivre. Inspection préachat disponible.", "year_built": 1920, "borough": "Mercier–Hochelaga-Maisonneuve", "tax_municipal": 5242.82}, "roll": {"units": 5, "floors": 3, "year_built": 1920, "value": 776367, "tax": 5242.82, "tax_year": 2026, "borough": "Mercier–Hochelaga-Maisonneuve", "building_m2": 316.0, "land_m2": 184.0}, "numbers": {"units": 5, "price": 799000.0, "rent_month": 5520, "gross_year": 66240, "gross_next_year": 68293, "market_gross_year": 98160, "rent_upside_pct": 48.2, "welcome_tax": 11451.93, "closing_costs": 11985, "down_payment": 159800, "cash_needed": 183236.93, "mortgage_month": 3570, "expenses": {"Vacancy": 1921, "Municipal tax": 5243, "School tax": 776, "Insurance": 4500, "Maintenance": 3312}, "noi": 50488, "cash_flow_month": 637, "cap_rate": 6.32, "cash_on_cash": 4.17, "dscr": 1.18, "grm": 12.1, "price_per_unit": 159800, "price_to_city_value": 1.03, "borough_median_per_unit": 202564, "vs_borough_pct": -21.1}, "pros": ["Strong cap rate: 6.32% (Montreal plexes often trade around 4-5%)", "Pays for itself: about $637/month after the mortgage", "Cheap for Mercier–Hochelaga-Maisonneuve: $159,800 per unit vs a typical $202,564 for a fiveplex there"], "cons": [{"severity": 1, "text": "Built in 1920: check the plumbing for lead service lines (common in Montreal before 1970), the wiring and the insulation"}], "notes": [], "score": 88}, {"listing": {"id": "ex-rosemont-triplex", "example": true, "title": "Triplex near Masson", "type": "Triplex", "price": 899000, "units": [{"bedrooms": 2, "rent": 1095}, {"bedrooms": 2, "rent": 980}, {"bedrooms": 3, "rent": null}], "description": "Triplex 1928 bien entretenu. Locataires depuis 12 ans au 2e. Logement du rez-de-chaussée libre à l'achat. Toiture refaite en 2019. Fenêtres d'origine au 3e.", "year_built": 1928, "borough": "Rosemont–La Petite-Patrie", "tax_municipal": 5142.74}, "roll": {"units": 3, "floors": 3, "year_built": 1928, "value": 780267, "tax": 5142.74, "tax_year": 2026, "borough": "Rosemont–La Petite-Patrie", "building_m2": 292.0, "land_m2": 184.0}, "numbers": {"units": 3, "price": 899000.0, "rent_month": 4138, "gross_year": 49650, "gross_next_year": 51189, "market_gross_year": 65130, "rent_upside_pct": 31.2, "welcome_tax": 13283.5, "closing_costs": 13485, "down_payment": 179800, "cash_needed": 206568.5, "mortgage_month": 4017, "expenses": {"Vacancy": 1440, "Municipal tax": 5143, "School tax": 780, "Insurance": 2700, "Maintenance": 2482}, "noi": 37105, "cash_flow_month": -925, "cap_rate": 4.13, "cash_on_cash": -5.37, "dscr": 0.77, "grm": 18.1, "price_per_unit": 299667, "price_to_city_value": 1.15, "borough_median_per_unit": 308534, "vs_borough_pct": -2.9}, "pros": ["1 vacant unit: you set the rent (about $2,062/month at today's asking rents)", "Rents are about 31% below market: upside as tenants leave", "Cheap for Rosemont–La Petite-Patrie: $299,667 per unit vs a typical $308,534 for a triplex there"], "cons": [{"severity": 2, "text": "Costs you about $925/month after the mortgage with 20% down"}, {"severity": 1, "text": "Long-term tenants: stable, but rents are usually far below market"}, {"severity": 1, "text": "Built in 1928: check the plumbing for lead service lines (common in Montreal before 1970), the wiring and the insulation"}], "notes": ["Rents can't jump to market with current tenants: the TAL guideline for 2026 is about 3.1% a year.", "Debt coverage 0.77: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 29}, {"listing": {"id": "ex-mtlnord-fourplex", "example": true, "title": "Fourplex, full brick", "type": "Fourplex", "description": "Quadruplex bien loué, aucune vacance depuis 5 ans. Stationnement pour 4 voitures.", "price": 1049000.0, "gross_income": 57600.0, "tax_municipal": 7225.0, "tax_school": 842.0, "units": [{"bedrooms": 3, "rent": null}, {"bedrooms": 3, "rent": null}, {"bedrooms": 3, "rent": null}, {"bedrooms": 3, "rent": null}], "year_built": 1962, "borough": "Montréal-Nord"}, "roll": {"units": 4, "floors": 2, "year_built": 1962, "value": 978933, "tax": 7224.53, "tax_year": 2026, "borough": "Montréal-Nord", "building_m2": 390.0, "land_m2": 474.0}, "numbers": {"units": 4, "price": 1049000.0, "rent_month": 4800, "gross_year": 57600, "gross_next_year": 59386, "market_gross_year": 99000, "rent_upside_pct": 71.9, "welcome_tax": 16283.5, "closing_costs": 15735, "down_payment": 209800, "cash_needed": 241818.5, "mortgage_month": 4687, "expenses": {"Vacancy": 1670, "Municipal tax": 7225, "School tax": 842, "Insurance": 3600, "Maintenance": 2880}, "noi": 41383, "cash_flow_month": -1238, "cap_rate": 3.94, "cash_on_cash": -6.15, "dscr": 0.74, "grm": 18.2, "price_per_unit": 262250, "price_to_city_value": 1.07, "borough_median_per_unit": 207232, "vs_borough_pct": 26.5}, "pros": [], "cons": [{"severity": 3, "text": "Costs you about $1,238/month after the mortgage with 20% down"}, {"severity": 1, "text": "Built in 1962: check for a lead water service line (Montreal is replacing them) and older wiring"}], "notes": ["Rents taken from the listing's stated gross income.", "Debt coverage 0.74: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 14}, {"listing": {"id": "ex-verdun-duplex", "example": true, "title": "Duplex steps from the river", "type": "Duplex", "price": 949000, "units": [{"bedrooms": 3, "rent": null}, {"bedrooms": 2, "rent": 1450}], "description": "Bright duplex, ideal for owner-occupants. Main floor vacant. Some foundation cracks noted by the seller's inspector in 2024.", "year_built": 1946, "borough": "Verdun", "tax_municipal": 5413.87}, "roll": {"units": 2, "floors": 2, "year_built": 1946, "value": 825033, "tax": 5413.87, "tax_year": 2026, "borough": "Verdun", "building_m2": 228.0, "land_m2": 182.0}, "numbers": {"units": 2, "price": 949000.0, "rent_month": 3512, "gross_year": 42150, "gross_next_year": 43457, "market_gross_year": 44940, "rent_upside_pct": 6.6, "welcome_tax": 14283.5, "closing_costs": 14235, "down_payment": 189800, "cash_needed": 218318.5, "mortgage_month": 4240, "expenses": {"Vacancy": 1222, "Municipal tax": 5414, "School tax": 825, "Insurance": 1800, "Maintenance": 2108}, "noi": 30781, "cash_flow_month": -1675, "cap_rate": 3.24, "cash_on_cash": -9.21, "dscr": 0.6, "grm": 22.5, "price_per_unit": 474500, "price_to_city_value": 1.15, "borough_median_per_unit": 394888, "vs_borough_pct": 20.2}, "pros": ["1 vacant unit: you set the rent (about $2,062/month at today's asking rents)"], "cons": [{"severity": 3, "text": "Costs you about $1,675/month after the mortgage with 20% down"}, {"severity": 2, "text": "Low cap rate: 3.24%, the rents don't support the price"}, {"severity": 2, "text": "Foundation or cracks mentioned: get a structural inspection"}, {"severity": 1, "text": "Built in 1946: check for a lead water service line (Montreal is replacing them) and older wiring"}], "notes": ["Debt coverage 0.6: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 0}, {"listing": {"id": "ex-villeray-sixplex", "example": true, "title": "6 units, to renovate", "type": "6+ units", "price": 1295000, "units": [{"bedrooms": 1, "rent": 690}, {"bedrooms": 1, "rent": 715}, {"bedrooms": 2, "rent": 820}, {"bedrooms": 2, "rent": 845}, {"bedrooms": 2, "rent": null}, {"bedrooms": 2, "rent": 905}, {"bedrooms": 1, "rent": 750}], "description": "Vente sans garantie légale aux risques et périls de l'acheteur. Succession. Immeuble à rénover, filage d'aluminium dans 2 logements, réservoir d'huile au sous-sol.", "year_built": 1951, "borough": "Villeray–Saint-Michel–Parc-Extension", "tax_municipal": 4779.32}, "roll": {"units": 6, "floors": 2, "year_built": 1951, "value": 724467, "tax": 4779.32, "tax_year": 2026, "borough": "Villeray–Saint-Michel–Parc-Extension", "building_m2": 367.0, "land_m2": 386.0}, "numbers": {"units": 7, "price": 1295000.0, "rent_month": 6408, "gross_year": 76890, "gross_next_year": 79274, "market_gross_year": 132960, "rent_upside_pct": 72.9, "welcome_tax": 22155.0, "closing_costs": 19425, "down_payment": 259000, "cash_needed": 300580.0, "mortgage_month": 5786, "expenses": {"Vacancy": 2230, "Municipal tax": 4779, "School tax": 724, "Insurance": 6300, "Maintenance": 3844}, "noi": 59012, "cash_flow_month": -868, "cap_rate": 4.56, "cash_on_cash": -3.47, "dscr": 0.85, "grm": 16.8, "price_per_unit": 185000, "price_to_city_value": 1.79, "borough_median_per_unit": 161546, "vs_borough_pct": 14.5}, "pros": ["1 vacant unit: you set the rent (about $1,682/month at today's asking rents)", "Rents are about 73% below market: upside as tenants leave"], "cons": [{"severity": 3, "text": "Sold without legal warranty: you take on any hidden defects"}, {"severity": 3, "text": "The listing has 7 units but the city's roll records 6: an extra unit may not be legal"}, {"severity": 2, "text": "Costs you about $868/month after the mortgage with 20% down"}, {"severity": 2, "text": "Old wiring (aluminum, knob-and-tube or fuses): insurers may refuse or charge more"}, {"severity": 2, "text": "Oil tank mentioned: insurers and lenders often require removal"}, {"severity": 1, "text": "Estate or bank sale: often sold as-is, but can be priced to move"}, {"severity": 1, "text": "Needs renovation: budget for it, but it can also be the opportunity"}, {"severity": 1, "text": "Built in 1951: check for a lead water service line (Montreal is replacing them) and older wiring"}, {"severity": 1, "text": "Asking price is 1.8x the city's valuation ($724,467)"}], "notes": ["Rents can't jump to market with current tenants: the TAL guideline for 2026 is about 3.1% a year.", "Debt coverage 0.85: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 0}, {"listing": {"id": "ex-villemarie-condo", "example": true, "title": "Downtown condo, 2 bedrooms", "type": "Condo", "price": 1189000, "units": [{"bedrooms": 2, "rent": null}], "tax_school": 1180, "description": "Condo au 18e étage, vue sur le fleuve, gym et piscine. Frais de condo 612 $/mois.", "year_built": 2008, "borough": "Ville-Marie", "tax_municipal": 7440.93}, "roll": {"units": 1, "floors": 1, "year_built": 2008, "value": 1128133, "tax": 7440.93, "tax_year": 2026, "borough": "Ville-Marie", "building_m2": 146.0, "land_m2": 18.0}, "numbers": {"units": 1, "price": 1189000.0, "rent_month": 1682, "gross_year": 20190, "gross_next_year": 20816, "market_gross_year": 20190, "rent_upside_pct": 0.0, "welcome_tax": 19505.0, "closing_costs": 17835, "down_payment": 237800, "cash_needed": 275140.0, "mortgage_month": 5312, "expenses": {"Condo fees": 7344, "Vacancy": 586, "Municipal tax": 7441, "School tax": 1180, "Insurance": 900, "Maintenance": 1010}, "noi": 1730, "cash_flow_month": -5168, "cap_rate": 0.15, "cash_on_cash": -22.54, "dscr": 0.03, "grm": 58.9, "price_per_unit": 1189000, "price_to_city_value": 1.05, "borough_median_per_unit": 489562, "vs_borough_pct": 142.9}, "pros": ["1 vacant unit: you set the rent (about $1,682/month at today's asking rents)"], "cons": [{"severity": 3, "text": "Costs you about $5,168/month after the mortgage with 20% down"}, {"severity": 2, "text": "Low cap rate: 0.15%, the rents don't support the price"}, {"severity": 1, "text": "Expensive for Ville-Marie: $1,189,000 per unit vs a typical $489,562"}], "notes": ["Debt coverage 0.03: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 0}, {"listing": {"id": "ex-ahuntsic-duplex", "example": true, "title": "Cottage-style duplex", "type": "Duplex", "price": 1150000, "units": [{"bedrooms": 3, "rent": null}, {"bedrooms": 2, "rent": 1300}], "description": "Duplex en zone inondable selon la carte de 2019. Sous-sol fini, infiltration d'eau réparée en 2023.", "year_built": 1963, "borough": "Ahuntsic-Cartierville", "tax_municipal": 4818.29}, "roll": {"units": 2, "floors": 2, "year_built": 1963, "value": 740933, "tax": 4818.29, "tax_year": 2026, "borough": "Ahuntsic-Cartierville", "building_m2": 207.0, "land_m2": 244.0}, "numbers": {"units": 2, "price": 1150000.0, "rent_month": 3362, "gross_year": 40350, "gross_next_year": 41601, "market_gross_year": 44940, "rent_upside_pct": 11.4, "welcome_tax": 18530.0, "closing_costs": 17250, "down_payment": 230000, "cash_needed": 265780.0, "mortgage_month": 5138, "expenses": {"Vacancy": 1170, "Municipal tax": 4818, "School tax": 741, "Insurance": 1800, "Maintenance": 2018}, "noi": 29803, "cash_flow_month": -2654, "cap_rate": 2.59, "cash_on_cash": -11.98, "dscr": 0.48, "grm": 28.5, "price_per_unit": 575000, "price_to_city_value": 1.55, "borough_median_per_unit": 396483, "vs_borough_pct": 45.0}, "pros": ["1 vacant unit: you set the rent (about $2,062/month at today's asking rents)"], "cons": [{"severity": 3, "text": "Costs you about $2,654/month after the mortgage with 20% down"}, {"severity": 2, "text": "Low cap rate: 2.59%, the rents don't support the price"}, {"severity": 2, "text": "Water infiltration or mould mentioned"}, {"severity": 2, "text": "Flood zone or flooding mentioned"}, {"severity": 1, "text": "Built in 1963: check for a lead water service line (Montreal is replacing them) and older wiring"}], "notes": ["Debt coverage 0.48: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 0}], "boroughs": {"Lachine": {"Condo": {"count": 2402, "median_value_per_unit": 355034, "p25_value_per_unit": 300700, "p75_value_per_unit": 421700, "tax_rate": 0.00648}, "6+ units": {"count": 476, "median_value_per_unit": 144344, "p25_value_per_unit": 128794, "p75_value_per_unit": 167344, "tax_rate": 0.00672}, "Triplex": {"count": 697, "median_value_per_unit": 234267, "p25_value_per_unit": 201778, "p75_value_per_unit": 272344, "tax_rate": 0.00656}, "Duplex": {"count": 1539, "median_value_per_unit": 286434, "p25_value_per_unit": 233734, "p75_value_per_unit": 334466, "tax_rate": 0.00652}, "House": {"count": 4325, "median_value_per_unit": 645700, "p25_value_per_unit": 546300, "p75_value_per_unit": 742733, "tax_rate": 0.0064}, "Fiveplex": {"count": 84, "median_value_per_unit": 181727, "p25_value_per_unit": 152907, "p75_value_per_unit": 216347, "tax_rate": 0.00667}, "Fourplex": {"count": 352, "median_value_per_unit": 194438, "p25_value_per_unit": 167883, "p75_value_per_unit": 230850, "tax_rate": 0.00661}}, "Le Sud-Ouest": {"Condo": {"count": 14632, "median_value_per_unit": 438467, "p25_value_per_unit": 352267, "p75_value_per_unit": 599367, "tax_rate": 0.00653}, "Fiveplex": {"count": 242, "median_value_per_unit": 208857, "p25_value_per_unit": 177580, "p75_value_per_unit": 249120, "tax_rate": 0.00653}, "Fourplex": {"count": 595, "median_value_per_unit": 228625, "p25_value_per_unit": 198675, "p75_value_per_unit": 278517, "tax_rate": 0.00653}, "House": {"count": 2627, "median_value_per_unit": 783467, "p25_value_per_unit": 601900, "p75_value_per_unit": 959533, "tax_rate": 0.00653}, "Duplex": {"count": 3159, "median_value_per_unit": 361000, "p25_value_per_unit": 310334, "p75_value_per_unit": 414684, "tax_rate": 0.00653}, "6+ units": {"count": 935, "median_value_per_unit": 195622, "p25_value_per_unit": 166556, "p75_value_per_unit": 240411, "tax_rate": 0.00653}, "Triplex": {"count": 1598, "median_value_per_unit": 276256, "p25_value_per_unit": 233078, "p75_value_per_unit": 331978, "tax_rate": 0.00653}}, "Ville-Marie": {"Condo": {"count": 31001, "median_value_per_unit": 470733, "p25_value_per_unit": 366500, "p75_value_per_unit": 640500, "tax_rate": 0.00623}, "Fourplex": {"count": 424, "median_value_per_unit": 245758, "p25_value_per_unit": 203350, "p75_value_per_unit": 325483, "tax_rate": 0.00623}, "6+ units": {"count": 1192, "median_value_per_unit": 215594, "p25_value_per_unit": 171941, "p75_value_per_unit": 284289, "tax_rate": 0.00623}, "House": {"count": 1361, "median_value_per_unit": 1207067, "p25_value_per_unit": 759100, "p75_value_per_unit": 1824100, "tax_rate": 0.00623}, "Duplex": {"count": 812, "median_value_per_unit": 395850, "p25_value_per_unit": 318666, "p75_value_per_unit": 538884, "tax_rate": 0.00623}, "Triplex": {"count": 1055, "median_value_per_unit": 295089, "p25_value_per_unit": 251511, "p75_value_per_unit": 364922, "tax_rate": 0.00623}, "Fiveplex": {"count": 253, "median_value_per_unit": 239700, "p25_value_per_unit": 205787, "p75_value_per_unit": 288720, "tax_rate": 0.00623}}, "Mercier–Hochelaga-Maisonneuve": {"Condo": {"count": 6777, "median_value_per_unit": 362733, "p25_value_per_unit": 305233, "p75_value_per_unit": 422033, "tax_rate": 0.00675}, "House": {"count": 5527, "median_value_per_unit": 559300, "p25_value_per_unit": 469367, "p75_value_per_unit": 657200, "tax_rate": 0.00675}, "Triplex": {"count": 4380, "median_value_per_unit": 250839, "p25_value_per_unit": 218578, "p75_value_per_unit": 284556, "tax_rate": 0.00675}, "Duplex": {"count": 5265, "median_value_per_unit": 325784, "p25_value_per_unit": 280134, "p75_value_per_unit": 376916, "tax_rate": 0.00675}, "6+ units": {"count": 1854, "median_value_per_unit": 170078, "p25_value_per_unit": 145314, "p75_value_per_unit": 196756, "tax_rate": 0.00675}, "Fourplex": {"count": 1994, "median_value_per_unit": 230729, "p25_value_per_unit": 190208, "p75_value_per_unit": 265942, "tax_rate": 0.00675}, "Fiveplex": {"count": 719, "median_value_per_unit": 194773, "p25_value_per_unit": 174073, "p75_value_per_unit": 221207, "tax_rate": 0.00675}}, "LaSalle": {"Condo": {"count": 4058, "median_value_per_unit": 401084, "p25_value_per_unit": 319600, "p75_value_per_unit": 476667, "tax_rate": 0.00647}, "House": {"count": 3131, "median_value_per_unit": 621700, "p25_value_per_unit": 553800, "p75_value_per_unit": 726800, "tax_rate": 0.00647}, "Duplex": {"count": 3988, "median_value_per_unit": 344542, "p25_value_per_unit": 315050, "p75_value_per_unit": 377266, "tax_rate": 0.00647}, "6+ units": {"count": 147, "median_value_per_unit": 154587, "p25_value_per_unit": 134512, "p75_value_per_unit": 196878, "tax_rate": 0.00647}, "Triplex": {"count": 3239, "median_value_per_unit": 266100, "p25_value_per_unit": 236644, "p75_value_per_unit": 290467, "tax_rate": 0.00647}, "Fiveplex": {"count": 395, "median_value_per_unit": 197820, "p25_value_per_unit": 183840, "p75_value_per_unit": 213840, "tax_rate": 0.00647}, "Fourplex": {"count": 824, "median_value_per_unit": 232367, "p25_value_per_unit": 209750, "p75_value_per_unit": 257275, "tax_rate": 0.00647}}, "Outremont": {"Condo": {"count": 1513, "median_value_per_unit": 667100, "p25_value_per_unit": 537600, "p75_value_per_unit": 915000, "tax_rate": 0.00634}, "Duplex": {"count": 412, "median_value_per_unit": 934042, "p25_value_per_unit": 749034, "p75_value_per_unit": 1103134, "tax_rate": 0.00634}, "House": {"count": 1963, "median_value_per_unit": 1979500, "p25_value_per_unit": 1629600, "p75_value_per_unit": 2535900, "tax_rate": 0.00634}, "6+ units": {"count": 141, "median_value_per_unit": 320523, "p25_value_per_unit": 257390, "p75_value_per_unit": 401011, "tax_rate": 0.00634}, "Triplex": {"count": 366, "median_value_per_unit": 600667, "p25_value_per_unit": 539344, "p75_value_per_unit": 704411, "tax_rate": 0.00634}, "Fourplex": {"count": 25, "median_value_per_unit": 457550, "p25_value_per_unit": 372092, "p75_value_per_unit": 597325, "tax_rate": 0.00634}}, "Rosemont–La Petite-Patrie": {"Condo": {"count": 7809, "median_value_per_unit": 454567, "p25_value_per_unit": 367833, "p75_value_per_unit": 544733, "tax_rate": 0.00659}, "House": {"count": 3062, "median_value_per_unit": 832316, "p25_value_per_unit": 666933, "p75_value_per_unit": 1068667, "tax_rate": 0.00659}, "Duplex": {"count": 5974, "median_value_per_unit": 398200, "p25_value_per_unit": 350634, "p75_value_per_unit": 459066, "tax_rate": 0.00659}, "Fourplex": {"count": 1832, "median_value_per_unit": 236388, "p25_value_per_unit": 207900, "p75_value_per_unit": 273083, "tax_rate": 0.00659}, "Triplex": {"count": 4571, "median_value_per_unit": 296667, "p25_value_per_unit": 259778, "p75_value_per_unit": 339756, "tax_rate": 0.00659}, "Fiveplex": {"count": 937, "median_value_per_unit": 230107, "p25_value_per_unit": 195933, "p75_value_per_unit": 270633, "tax_rate": 0.00659}, "6+ units": {"count": 2147, "median_value_per_unit": 172800, "p25_value_per_unit": 151429, "p75_value_per_unit": 203572, "tax_rate": 0.00659}}, "Côte-des-Neiges–Notre-Dame-de-Grâce": {"Condo": {"count": 6776, "median_value_per_unit": 428900, "p25_value_per_unit": 347467, "p75_value_per_unit": 560900, "tax_rate": 0.00636}, "House": {"count": 6349, "median_value_per_unit": 1106533, "p25_value_per_unit": 848367, "p75_value_per_unit": 1422000, "tax_rate": 0.00636}, "6+ units": {"count": 1954, "median_value_per_unit": 186700, "p25_value_per_unit": 157902, "p75_value_per_unit": 221214, "tax_rate": 0.00636}, "Triplex": {"count": 2216, "median_value_per_unit": 313500, "p25_value_per_unit": 267678, "p75_value_per_unit": 391856, "tax_rate": 0.00636}, "Fourplex": {"count": 287, "median_value_per_unit": 275758, "p25_value_per_unit": 255508, "p75_value_per_unit": 345908, "tax_rate": 0.00636}, "Duplex": {"count": 5860, "median_value_per_unit": 453117, "p25_value_per_unit": 383666, "p75_value_per_unit": 556316, "tax_rate": 0.00636}, "Fiveplex": {"count": 65, "median_value_per_unit": 254033, "p25_value_per_unit": 213933, "p75_value_per_unit": 311073, "tax_rate": 0.00636}}, "Ahuntsic-Cartierville": {"Condo": {"count": 6451, "median_value_per_unit": 347100, "p25_value_per_unit": 298233, "p75_value_per_unit": 420767, "tax_rate": 0.0065}, "House": {"count": 7990, "median_value_per_unit": 750400, "p25_value_per_unit": 620933, "p75_value_per_unit": 924000, "tax_rate": 0.0065}, "Triplex": {"count": 3557, "median_value_per_unit": 277456, "p25_value_per_unit": 247033, "p75_value_per_unit": 309900, "tax_rate": 0.0065}, "Fiveplex": {"count": 222, "median_value_per_unit": 213713, "p25_value_per_unit": 174040, "p75_value_per_unit": 232580, "tax_rate": 0.0065}, "Duplex": {"count": 5055, "median_value_per_unit": 381234, "p25_value_per_unit": 333200, "p75_value_per_unit": 434534, "tax_rate": 0.0065}, "Fourplex": {"count": 1873, "median_value_per_unit": 256592, "p25_value_per_unit": 215950, "p75_value_per_unit": 292600, "tax_rate": 0.0065}, "6+ units": {"count": 857, "median_value_per_unit": 150479, "p25_value_per_unit": 128624, "p75_value_per_unit": 183497, "tax_rate": 0.0065}}, "Le Plateau-Mont-Royal": {"Condo": {"count": 6219, "median_value_per_unit": 481533, "p25_value_per_unit": 385767, "p75_value_per_unit": 599867, "tax_rate": 0.00651}, "House": {"count": 2005, "median_value_per_unit": 1174000, "p25_value_per_unit": 972800, "p75_value_per_unit": 1411767, "tax_rate": 0.00651}, "Duplex": {"count": 2749, "median_value_per_unit": 489100, "p25_value_per_unit": 404534, "p75_value_per_unit": 605700, "tax_rate": 0.00651}, "Fiveplex": {"count": 813, "median_value_per_unit": 310440, "p25_value_per_unit": 260580, "p75_value_per_unit": 372173, "tax_rate": 0.00651}, "Triplex": {"count": 2909, "median_value_per_unit": 412167, "p25_value_per_unit": 348200, "p75_value_per_unit": 491667, "tax_rate": 0.00651}, "6+ units": {"count": 1782, "median_value_per_unit": 238003, "p25_value_per_unit": 195083, "p75_value_per_unit": 293281, "tax_rate": 0.00651}, "Fourplex": {"count": 773, "median_value_per_unit": 325233, "p25_value_per_unit": 266775, "p75_value_per_unit": 405817, "tax_rate": 0.00651}}, "Saint-Laurent": {"Condo": {"count": 9589, "median_value_per_unit": 411633, "p25_value_per_unit": 345833, "p75_value_per_unit": 502833, "tax_rate": 0.00653}, "House": {"count": 8738, "median_value_per_unit": 777550, "p25_value_per_unit": 622267, "p75_value_per_unit": 1062900, "tax_rate": 0.00653}, "6+ units": {"count": 275, "median_value_per_unit": 165750, "p25_value_per_unit": 141075, "p75_value_per_unit": 191483, "tax_rate": 0.00653}, "Duplex": {"count": 1974, "median_value_per_unit": 376725, "p25_value_per_unit": 336816, "p75_value_per_unit": 423984, "tax_rate": 0.00653}, "Fourplex": {"count": 296, "median_value_per_unit": 252938, "p25_value_per_unit": 215150, "p75_value_per_unit": 323583, "tax_rate": 0.00653}, "Triplex": {"count": 907, "median_value_per_unit": 287856, "p25_value_per_unit": 258122, "p75_value_per_unit": 316333, "tax_rate": 0.00653}, "Fiveplex": {"count": 167, "median_value_per_unit": 253273, "p25_value_per_unit": 206727, "p75_value_per_unit": 274453, "tax_rate": 0.00653}}, "Verdun": {"Condo": {"count": 8346, "median_value_per_unit": 540550, "p25_value_per_unit": 435300, "p75_value_per_unit": 712900, "tax_rate": 0.00656}, "House": {"count": 2768, "median_value_per_unit": 958250, "p25_value_per_unit": 785267, "p75_value_per_unit": 1260300, "tax_rate": 0.00656}, "Fourplex": {"count": 953, "median_value_per_unit": 249775, "p25_value_per_unit": 218675, "p75_value_per_unit": 272550, "tax_rate": 0.00656}, "Fiveplex": {"count": 201, "median_value_per_unit": 243060, "p25_value_per_unit": 220887, "p75_value_per_unit": 275093, "tax_rate": 0.00656}, "Duplex": {"count": 2048, "median_value_per_unit": 379700, "p25_value_per_unit": 337984, "p75_value_per_unit": 432634, "tax_rate": 0.00656}, "6+ units": {"count": 1138, "median_value_per_unit": 197606, "p25_value_per_unit": 177872, "p75_value_per_unit": 215856, "tax_rate": 0.00656}, "Triplex": {"count": 1063, "median_value_per_unit": 288856, "p25_value_per_unit": 254467, "p75_value_per_unit": 342722, "tax_rate": 0.00656}}, "Rivière-des-Prairies–Pointe-aux-Trembles": {"Condo": {"count": 4008, "median_value_per_unit": 281784, "p25_value_per_unit": 245367, "p75_value_per_unit": 320533, "tax_rate": 0.0071}, "House": {"count": 19331, "median_value_per_unit": 471233, "p25_value_per_unit": 408900, "p75_value_per_unit": 558433, "tax_rate": 0.0071}, "Duplex": {"count": 1124, "median_value_per_unit": 263925, "p25_value_per_unit": 225834, "p75_value_per_unit": 309150, "tax_rate": 0.0071}, "Fiveplex": {"count": 73, "median_value_per_unit": 189507, "p25_value_per_unit": 151007, "p75_value_per_unit": 223460, "tax_rate": 0.0071}, "Fourplex": {"count": 505, "median_value_per_unit": 220225, "p25_value_per_unit": 191692, "p75_value_per_unit": 241742, "tax_rate": 0.0071}, "Triplex": {"count": 1039, "median_value_per_unit": 233611, "p25_value_per_unit": 195722, "p75_value_per_unit": 271856, "tax_rate": 0.0071}, "6+ units": {"count": 689, "median_value_per_unit": 151242, "p25_value_per_unit": 139757, "p75_value_per_unit": 165906, "tax_rate": 0.0071}}, "L'Île-Bizard–Sainte-Geneviève": {"Duplex": {"count": 158, "median_value_per_unit": 252808, "p25_value_per_unit": 212316, "p75_value_per_unit": 337934, "tax_rate": 0.00725}, "House": {"count": 5004, "median_value_per_unit": 647667, "p25_value_per_unit": 515500, "p75_value_per_unit": 785200, "tax_rate": 0.00725}, "Fourplex": {"count": 48, "median_value_per_unit": 202188, "p25_value_per_unit": 165058, "p75_value_per_unit": 231092, "tax_rate": 0.00725}, "Condo": {"count": 296, "median_value_per_unit": 297100, "p25_value_per_unit": 263233, "p75_value_per_unit": 325867, "tax_rate": 0.00725}, "Triplex": {"count": 117, "median_value_per_unit": 214356, "p25_value_per_unit": 165733, "p75_value_per_unit": 236367, "tax_rate": 0.00725}, "6+ units": {"count": 77, "median_value_per_unit": 148111, "p25_value_per_unit": 132061, "p75_value_per_unit": 165494, "tax_rate": 0.00725}, "Fiveplex": {"count": 21, "median_value_per_unit": 214827, "p25_value_per_unit": 143973, "p75_value_per_unit": 231360, "tax_rate": 0.00725}}, "Pierrefonds-Roxboro": {"Condo": {"count": 2667, "median_value_per_unit": 319867, "p25_value_per_unit": 287667, "p75_value_per_unit": 370667, "tax_rate": 0.00668}, "House": {"count": 15285, "median_value_per_unit": 570233, "p25_value_per_unit": 505300, "p75_value_per_unit": 681100, "tax_rate": 0.00668}, "Triplex": {"count": 268, "median_value_per_unit": 263894, "p25_value_per_unit": 237322, "p75_value_per_unit": 302089, "tax_rate": 0.00668}, "Duplex": {"count": 204, "median_value_per_unit": 314442, "p25_value_per_unit": 275216, "p75_value_per_unit": 365350, "tax_rate": 0.00668}, "Fourplex": {"count": 50, "median_value_per_unit": 240267, "p25_value_per_unit": 205558, "p75_value_per_unit": 276533, "tax_rate": 0.00668}, "6+ units": {"count": 218, "median_value_per_unit": 168462, "p25_value_per_unit": 146422, "p75_value_per_unit": 184608, "tax_rate": 0.00668}, "Fiveplex": {"count": 17, "median_value_per_unit": 169727, "p25_value_per_unit": 160467, "p75_value_per_unit": 176360, "tax_rate": 0.00668}}, "Montréal-Nord": {"Condo": {"count": 1232, "median_value_per_unit": 306733, "p25_value_per_unit": 261533, "p75_value_per_unit": 354267, "tax_rate": 0.00738}, "6+ units": {"count": 1512, "median_value_per_unit": 133846, "p25_value_per_unit": 123806, "p75_value_per_unit": 146772, "tax_rate": 0.00738}, "House": {"count": 4228, "median_value_per_unit": 438833, "p25_value_per_unit": 383933, "p75_value_per_unit": 526067, "tax_rate": 0.00738}, "Duplex": {"count": 2956, "median_value_per_unit": 286308, "p25_value_per_unit": 258634, "p75_value_per_unit": 316516, "tax_rate": 0.00738}, "Fiveplex": {"count": 139, "median_value_per_unit": 161207, "p25_value_per_unit": 141273, "p75_value_per_unit": 179000, "tax_rate": 0.00738}, "Fourplex": {"count": 662, "median_value_per_unit": 199262, "p25_value_per_unit": 160808, "p75_value_per_unit": 231650, "tax_rate": 0.00738}, "Triplex": {"count": 2101, "median_value_per_unit": 211667, "p25_value_per_unit": 190233, "p75_value_per_unit": 226756, "tax_rate": 0.00738}}, "Villeray–Saint-Michel–Parc-Extension": {"6+ units": {"count": 2365, "median_value_per_unit": 155333, "p25_value_per_unit": 133833, "p75_value_per_unit": 183061, "tax_rate": 0.0066}, "Condo": {"count": 3875, "median_value_per_unit": 388800, "p25_value_per_unit": 311867, "p75_value_per_unit": 520433, "tax_rate": 0.0066}, "Triplex": {"count": 4401, "median_value_per_unit": 242689, "p25_value_per_unit": 206722, "p75_value_per_unit": 298956, "tax_rate": 0.0066}, "House": {"count": 3664, "median_value_per_unit": 603700, "p25_value_per_unit": 497067, "p75_value_per_unit": 772633, "tax_rate": 0.0066}, "Duplex": {"count": 6580, "median_value_per_unit": 334892, "p25_value_per_unit": 290366, "p75_value_per_unit": 397500, "tax_rate": 0.0066}, "Fourplex": {"count": 1857, "median_value_per_unit": 210167, "p25_value_per_unit": 178042, "p75_value_per_unit": 244667, "tax_rate": 0.0066}, "Fiveplex": {"count": 615, "median_value_per_unit": 233553, "p25_value_per_unit": 178440, "p75_value_per_unit": 271267, "tax_rate": 0.0066}}, "Saint-Léonard": {"Condo": {"count": 2406, "median_value_per_unit": 384200, "p25_value_per_unit": 320000, "p75_value_per_unit": 461767, "tax_rate": 0.00682}, "House": {"count": 2736, "median_value_per_unit": 684233, "p25_value_per_unit": 580733, "p75_value_per_unit": 848933, "tax_rate": 0.00682}, "Fourplex": {"count": 1304, "median_value_per_unit": 257458, "p25_value_per_unit": 245600, "p75_value_per_unit": 273183, "tax_rate": 0.00682}, "6+ units": {"count": 230, "median_value_per_unit": 160809, "p25_value_per_unit": 141579, "p75_value_per_unit": 182950, "tax_rate": 0.00682}, "Duplex": {"count": 2402, "median_value_per_unit": 397025, "p25_value_per_unit": 379384, "p75_value_per_unit": 417566, "tax_rate": 0.00682}, "Triplex": {"count": 1941, "median_value_per_unit": 283689, "p25_value_per_unit": 269289, "p75_value_per_unit": 304689, "tax_rate": 0.00682}, "Fiveplex": {"count": 1423, "median_value_per_unit": 231260, "p25_value_per_unit": 221133, "p75_value_per_unit": 244800, "tax_rate": 0.00682}}, "Anjou": {"6+ units": {"count": 327, "median_value_per_unit": 146824, "p25_value_per_unit": 135938, "p75_value_per_unit": 160112, "tax_rate": 0.0074}, "House": {"count": 2880, "median_value_per_unit": 576967, "p25_value_per_unit": 494133, "p75_value_per_unit": 670433, "tax_rate": 0.0074}, "Duplex": {"count": 1247, "median_value_per_unit": 358434, "p25_value_per_unit": 334050, "p75_value_per_unit": 388566, "tax_rate": 0.0074}, "Triplex": {"count": 1292, "median_value_per_unit": 246100, "p25_value_per_unit": 230122, "p75_value_per_unit": 269500, "tax_rate": 0.0074}, "Fourplex": {"count": 199, "median_value_per_unit": 225833, "p25_value_per_unit": 197242, "p75_value_per_unit": 259675, "tax_rate": 0.0074}, "Condo": {"count": 3417, "median_value_per_unit": 340200, "p25_value_per_unit": 297867, "p75_value_per_unit": 392100, "tax_rate": 0.0074}, "Fiveplex": {"count": 15, "median_value_per_unit": 198147, "p25_value_per_unit": 172887, "p75_value_per_unit": 219480, "tax_rate": 0.0074}}}, "assumptions": {"Mortgage rate": "4.59% fixed, 25-year amortization", "Down payment": "20% (rental you don't live in)", "Vacancy": "2.9%, Montreal rental vacancy (CMHC, 2025)", "Rent increases": "3.1% a year for current tenants (TAL 2026 guideline)", "New-lease rents": "CMHC average + 25% (2-bedroom: $1,682)", "Welcome tax": "City of Montreal brackets for 2027 (0.5% to 4%)", "School tax": "0.10% of value unless the listing says", "Insurance": "$900 per unit per year", "Maintenance": "5% of rent", "Closing costs": "1.5% of price (notary, inspection)"}};
+const DATA = {"built": "2026-11-30", "listings": [{"listing": {"id": "ex-hochelaga-fiveplex", "example": true, "title": "5-plex near Ontario street", "type": "Fiveplex", "price": 799000, "units": [{"bedrooms": 2, "rent": 1150}, {"bedrooms": 2, "rent": 1095}, {"bedrooms": 2, "rent": 1200}, {"bedrooms": 1, "rent": 950}, {"bedrooms": 2, "rent": 1125}], "description": "Cinq logements entièrement loués, revenus stables. Entrée électrique 200 A refaite, plomberie en cuivre. Inspection préachat disponible.", "year_built": 1920, "borough": "Mercier–Hochelaga-Maisonneuve", "tax_municipal": 5242.82}, "roll": {"units": 5, "floors": 3, "year_built": 1920, "value": 776367, "tax": 5242.82, "tax_year": 2026, "borough": "Mercier–Hochelaga-Maisonneuve", "building_m2": 316.0, "land_m2": 184.0}, "numbers": {"units": 5, "price": 799000.0, "rent_month": 5520, "gross_year": 66240, "gross_next_year": 68293, "market_gross_year": 98160, "rent_upside_pct": 48.2, "welcome_tax": 11451.93, "closing_costs": 11985, "down_payment": 159800, "cash_needed": 183236.93, "mortgage_month": 3570, "expenses": {"Vacancy": 1921, "Municipal tax": 5243, "School tax": 776, "Insurance": 4500, "Maintenance": 3312}, "noi": 50488, "cash_flow_month": 637, "cap_rate": 6.32, "cash_on_cash": 4.17, "dscr": 1.18, "grm": 12.1, "price_per_unit": 159800, "price_to_city_value": 1.03, "borough_median_per_unit": 202564, "vs_borough_pct": -21.1}, "pros": ["Strong cap rate: 6.32% (Montreal plexes often trade around 4-5%)", "Pays for itself: about $637/month after the mortgage", "Cheap for Mercier–Hochelaga-Maisonneuve: $159,800 per unit vs a typical $202,564 for a fiveplex there"], "cons": [{"severity": 1, "text": "Built in 1920: check the plumbing for lead service lines (common in Montreal before 1970), the wiring and the insulation"}], "notes": [], "score": 88}, {"listing": {"id": "ex-rosemont-triplex", "example": true, "title": "Triplex near Masson", "type": "Triplex", "price": 899000, "units": [{"bedrooms": 2, "rent": 1095}, {"bedrooms": 2, "rent": 980}, {"bedrooms": 3, "rent": null}], "description": "Triplex 1928 bien entretenu. Locataires depuis 12 ans au 2e. Logement du rez-de-chaussée libre à l'achat. Toiture refaite en 2019. Fenêtres d'origine au 3e.", "year_built": 1928, "borough": "Rosemont–La Petite-Patrie", "tax_municipal": 5142.74}, "roll": {"units": 3, "floors": 3, "year_built": 1928, "value": 780267, "tax": 5142.74, "tax_year": 2026, "borough": "Rosemont–La Petite-Patrie", "building_m2": 292.0, "land_m2": 184.0}, "numbers": {"units": 3, "price": 899000.0, "rent_month": 4138, "gross_year": 49650, "gross_next_year": 51189, "market_gross_year": 65130, "rent_upside_pct": 31.2, "welcome_tax": 13283.5, "closing_costs": 13485, "down_payment": 179800, "cash_needed": 206568.5, "mortgage_month": 4017, "expenses": {"Vacancy": 1440, "Municipal tax": 5143, "School tax": 780, "Insurance": 2700, "Maintenance": 2482}, "noi": 37105, "cash_flow_month": -925, "cap_rate": 4.13, "cash_on_cash": -5.37, "dscr": 0.77, "grm": 18.1, "price_per_unit": 299667, "price_to_city_value": 1.15, "borough_median_per_unit": 308534, "vs_borough_pct": -2.9}, "pros": ["1 vacant unit: you set the rent (about $2,062/month at today's asking rents)", "Rents are about 31% below market: upside as tenants leave", "Cheap for Rosemont–La Petite-Patrie: $299,667 per unit vs a typical $308,534 for a triplex there"], "cons": [{"severity": 2, "text": "Costs you about $925/month after the mortgage with 20% down"}, {"severity": 1, "text": "Long-term tenants: stable, but rents are usually far below market"}, {"severity": 1, "text": "Built in 1928: check the plumbing for lead service lines (common in Montreal before 1970), the wiring and the insulation"}], "notes": ["Rents can't jump to market with current tenants: the TAL guideline for 2026 is about 3.1% a year.", "Debt coverage 0.77: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 29}, {"listing": {"id": "ex-mtlnord-fourplex", "example": true, "title": "Fourplex, full brick", "type": "Fourplex", "description": "Quadruplex bien loué, aucune vacance depuis 5 ans. Stationnement pour 4 voitures.", "price": 1049000.0, "gross_income": 57600.0, "tax_municipal": 7225.0, "tax_school": 842.0, "units": [{"bedrooms": 3, "rent": null}, {"bedrooms": 3, "rent": null}, {"bedrooms": 3, "rent": null}, {"bedrooms": 3, "rent": null}], "year_built": 1962, "borough": "Montréal-Nord"}, "roll": {"units": 4, "floors": 2, "year_built": 1962, "value": 978933, "tax": 7224.53, "tax_year": 2026, "borough": "Montréal-Nord", "building_m2": 390.0, "land_m2": 474.0}, "numbers": {"units": 4, "price": 1049000.0, "rent_month": 4800, "gross_year": 57600, "gross_next_year": 59386, "market_gross_year": 99000, "rent_upside_pct": 71.9, "welcome_tax": 16283.5, "closing_costs": 15735, "down_payment": 209800, "cash_needed": 241818.5, "mortgage_month": 4687, "expenses": {"Vacancy": 1670, "Municipal tax": 7225, "School tax": 842, "Insurance": 3600, "Maintenance": 2880}, "noi": 41383, "cash_flow_month": -1238, "cap_rate": 3.94, "cash_on_cash": -6.15, "dscr": 0.74, "grm": 18.2, "price_per_unit": 262250, "price_to_city_value": 1.07, "borough_median_per_unit": 207232, "vs_borough_pct": 26.5}, "pros": [], "cons": [{"severity": 3, "text": "Costs you about $1,238/month after the mortgage with 20% down"}, {"severity": 1, "text": "Built in 1962: check for a lead water service line (Montreal is replacing them) and older wiring"}], "notes": ["Rents taken from the listing's stated gross income.", "Debt coverage 0.74: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 14}, {"listing": {"id": "ex-verdun-duplex", "example": true, "title": "Duplex steps from the river", "type": "Duplex", "price": 949000, "units": [{"bedrooms": 3, "rent": null}, {"bedrooms": 2, "rent": 1450}], "description": "Bright duplex, ideal for owner-occupants. Main floor vacant. Some foundation cracks noted by the seller's inspector in 2024.", "year_built": 1946, "borough": "Verdun", "tax_municipal": 5413.87}, "roll": {"units": 2, "floors": 2, "year_built": 1946, "value": 825033, "tax": 5413.87, "tax_year": 2026, "borough": "Verdun", "building_m2": 228.0, "land_m2": 182.0}, "numbers": {"units": 2, "price": 949000.0, "rent_month": 3512, "gross_year": 42150, "gross_next_year": 43457, "market_gross_year": 44940, "rent_upside_pct": 6.6, "welcome_tax": 14283.5, "closing_costs": 14235, "down_payment": 189800, "cash_needed": 218318.5, "mortgage_month": 4240, "expenses": {"Vacancy": 1222, "Municipal tax": 5414, "School tax": 825, "Insurance": 1800, "Maintenance": 2108}, "noi": 30781, "cash_flow_month": -1675, "cap_rate": 3.24, "cash_on_cash": -9.21, "dscr": 0.6, "grm": 22.5, "price_per_unit": 474500, "price_to_city_value": 1.15, "borough_median_per_unit": 394888, "vs_borough_pct": 20.2}, "pros": ["1 vacant unit: you set the rent (about $2,062/month at today's asking rents)"], "cons": [{"severity": 3, "text": "Costs you about $1,675/month after the mortgage with 20% down"}, {"severity": 2, "text": "Low cap rate: 3.24%, the rents don't support the price"}, {"severity": 2, "text": "Foundation or cracks mentioned: get a structural inspection"}, {"severity": 1, "text": "Built in 1946: check for a lead water service line (Montreal is replacing them) and older wiring"}], "notes": ["Debt coverage 0.6: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 0}, {"listing": {"id": "ex-villeray-sixplex", "example": true, "title": "6 units, to renovate", "type": "6+ units", "price": 1295000, "units": [{"bedrooms": 1, "rent": 690}, {"bedrooms": 1, "rent": 715}, {"bedrooms": 2, "rent": 820}, {"bedrooms": 2, "rent": 845}, {"bedrooms": 2, "rent": null}, {"bedrooms": 2, "rent": 905}, {"bedrooms": 1, "rent": 750}], "description": "Vente sans garantie légale aux risques et périls de l'acheteur. Succession. Immeuble à rénover, filage d'aluminium dans 2 logements, réservoir d'huile au sous-sol.", "year_built": 1951, "borough": "Villeray–Saint-Michel–Parc-Extension", "tax_municipal": 4779.32}, "roll": {"units": 6, "floors": 2, "year_built": 1951, "value": 724467, "tax": 4779.32, "tax_year": 2026, "borough": "Villeray–Saint-Michel–Parc-Extension", "building_m2": 367.0, "land_m2": 386.0}, "numbers": {"units": 7, "price": 1295000.0, "rent_month": 6408, "gross_year": 76890, "gross_next_year": 79274, "market_gross_year": 132960, "rent_upside_pct": 72.9, "welcome_tax": 22155.0, "closing_costs": 19425, "down_payment": 259000, "cash_needed": 300580.0, "mortgage_month": 5786, "expenses": {"Vacancy": 2230, "Municipal tax": 4779, "School tax": 724, "Insurance": 6300, "Maintenance": 3844}, "noi": 59012, "cash_flow_month": -868, "cap_rate": 4.56, "cash_on_cash": -3.47, "dscr": 0.85, "grm": 16.8, "price_per_unit": 185000, "price_to_city_value": 1.79, "borough_median_per_unit": 161546, "vs_borough_pct": 14.5}, "pros": ["1 vacant unit: you set the rent (about $1,682/month at today's asking rents)", "Rents are about 73% below market: upside as tenants leave"], "cons": [{"severity": 3, "text": "Sold without legal warranty: you take on any hidden defects"}, {"severity": 3, "text": "The listing has 7 units but the city's roll records 6: an extra unit may not be legal"}, {"severity": 2, "text": "Costs you about $868/month after the mortgage with 20% down"}, {"severity": 2, "text": "Old wiring (aluminum, knob-and-tube or fuses): insurers may refuse or charge more"}, {"severity": 2, "text": "Oil tank mentioned: insurers and lenders often require removal"}, {"severity": 1, "text": "Estate or bank sale: often sold as-is, but can be priced to move"}, {"severity": 1, "text": "Needs renovation: budget for it, but it can also be the opportunity"}, {"severity": 1, "text": "Built in 1951: check for a lead water service line (Montreal is replacing them) and older wiring"}, {"severity": 1, "text": "Asking price is 1.8x the city's valuation ($724,467)"}], "notes": ["Rents can't jump to market with current tenants: the TAL guideline for 2026 is about 3.1% a year.", "Debt coverage 0.85: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 0}, {"listing": {"id": "ex-villemarie-condo", "example": true, "title": "Downtown condo, 2 bedrooms", "type": "Condo", "price": 1189000, "units": [{"bedrooms": 2, "rent": null}], "tax_school": 1180, "description": "Condo au 18e étage, vue sur le fleuve, gym et piscine. Frais de condo 612 $/mois.", "year_built": 2008, "borough": "Ville-Marie", "tax_municipal": 7440.93}, "roll": {"units": 1, "floors": 1, "year_built": 2008, "value": 1128133, "tax": 7440.93, "tax_year": 2026, "borough": "Ville-Marie", "building_m2": 146.0, "land_m2": 18.0}, "numbers": {"units": 1, "price": 1189000.0, "rent_month": 1682, "gross_year": 20190, "gross_next_year": 20816, "market_gross_year": 20190, "rent_upside_pct": 0.0, "welcome_tax": 19505.0, "closing_costs": 17835, "down_payment": 237800, "cash_needed": 275140.0, "mortgage_month": 5312, "expenses": {"Condo fees": 7344, "Vacancy": 586, "Municipal tax": 7441, "School tax": 1180, "Insurance": 900, "Maintenance": 1010}, "noi": 1730, "cash_flow_month": -5168, "cap_rate": 0.15, "cash_on_cash": -22.54, "dscr": 0.03, "grm": 58.9, "price_per_unit": 1189000, "price_to_city_value": 1.05, "borough_median_per_unit": 489562, "vs_borough_pct": 142.9}, "pros": ["1 vacant unit: you set the rent (about $1,682/month at today's asking rents)"], "cons": [{"severity": 3, "text": "Costs you about $5,168/month after the mortgage with 20% down"}, {"severity": 2, "text": "Low cap rate: 0.15%, the rents don't support the price"}, {"severity": 1, "text": "Expensive for Ville-Marie: $1,189,000 per unit vs a typical $489,562"}], "notes": ["Debt coverage 0.03: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 0}, {"listing": {"id": "ex-ahuntsic-duplex", "example": true, "title": "Cottage-style duplex", "type": "Duplex", "price": 1150000, "units": [{"bedrooms": 3, "rent": null}, {"bedrooms": 2, "rent": 1300}], "description": "Duplex en zone inondable selon la carte de 2019. Sous-sol fini, infiltration d'eau réparée en 2023.", "year_built": 1963, "borough": "Ahuntsic-Cartierville", "tax_municipal": 4818.29}, "roll": {"units": 2, "floors": 2, "year_built": 1963, "value": 740933, "tax": 4818.29, "tax_year": 2026, "borough": "Ahuntsic-Cartierville", "building_m2": 207.0, "land_m2": 244.0}, "numbers": {"units": 2, "price": 1150000.0, "rent_month": 3362, "gross_year": 40350, "gross_next_year": 41601, "market_gross_year": 44940, "rent_upside_pct": 11.4, "welcome_tax": 18530.0, "closing_costs": 17250, "down_payment": 230000, "cash_needed": 265780.0, "mortgage_month": 5138, "expenses": {"Vacancy": 1170, "Municipal tax": 4818, "School tax": 741, "Insurance": 1800, "Maintenance": 2018}, "noi": 29803, "cash_flow_month": -2654, "cap_rate": 2.59, "cash_on_cash": -11.98, "dscr": 0.48, "grm": 28.5, "price_per_unit": 575000, "price_to_city_value": 1.55, "borough_median_per_unit": 396483, "vs_borough_pct": 45.0}, "pros": ["1 vacant unit: you set the rent (about $2,062/month at today's asking rents)"], "cons": [{"severity": 3, "text": "Costs you about $2,654/month after the mortgage with 20% down"}, {"severity": 2, "text": "Low cap rate: 2.59%, the rents don't support the price"}, {"severity": 2, "text": "Water infiltration or mould mentioned"}, {"severity": 2, "text": "Flood zone or flooding mentioned"}, {"severity": 1, "text": "Built in 1963: check for a lead water service line (Montreal is replacing them) and older wiring"}], "notes": ["Debt coverage 0.48: lenders usually want 1.1 to 1.2 or more for rental income."], "score": 0}], "boroughs": {"Lachine": {"Condo": {"count": 2402, "median_value_per_unit": 355034, "p25_value_per_unit": 300700, "p75_value_per_unit": 421700, "tax_rate": 0.00648}, "6+ units": {"count": 476, "median_value_per_unit": 144344, "p25_value_per_unit": 128794, "p75_value_per_unit": 167344, "tax_rate": 0.00672}, "Triplex": {"count": 697, "median_value_per_unit": 234267, "p25_value_per_unit": 201778, "p75_value_per_unit": 272344, "tax_rate": 0.00656}, "Duplex": {"count": 1539, "median_value_per_unit": 286434, "p25_value_per_unit": 233734, "p75_value_per_unit": 334466, "tax_rate": 0.00652}, "House": {"count": 4325, "median_value_per_unit": 645700, "p25_value_per_unit": 546300, "p75_value_per_unit": 742733, "tax_rate": 0.0064}, "Fiveplex": {"count": 84, "median_value_per_unit": 181727, "p25_value_per_unit": 152907, "p75_value_per_unit": 216347, "tax_rate": 0.00667}, "Fourplex": {"count": 352, "median_value_per_unit": 194438, "p25_value_per_unit": 167883, "p75_value_per_unit": 230850, "tax_rate": 0.00661}}, "Le Sud-Ouest": {"Condo": {"count": 14632, "median_value_per_unit": 438467, "p25_value_per_unit": 352267, "p75_value_per_unit": 599367, "tax_rate": 0.00653}, "Fiveplex": {"count": 242, "median_value_per_unit": 208857, "p25_value_per_unit": 177580, "p75_value_per_unit": 249120, "tax_rate": 0.00653}, "Fourplex": {"count": 595, "median_value_per_unit": 228625, "p25_value_per_unit": 198675, "p75_value_per_unit": 278517, "tax_rate": 0.00653}, "House": {"count": 2627, "median_value_per_unit": 783467, "p25_value_per_unit": 601900, "p75_value_per_unit": 959533, "tax_rate": 0.00653}, "Duplex": {"count": 3159, "median_value_per_unit": 361000, "p25_value_per_unit": 310334, "p75_value_per_unit": 414684, "tax_rate": 0.00653}, "6+ units": {"count": 935, "median_value_per_unit": 195622, "p25_value_per_unit": 166556, "p75_value_per_unit": 240411, "tax_rate": 0.00653}, "Triplex": {"count": 1598, "median_value_per_unit": 276256, "p25_value_per_unit": 233078, "p75_value_per_unit": 331978, "tax_rate": 0.00653}}, "Ville-Marie": {"Condo": {"count": 31001, "median_value_per_unit": 470733, "p25_value_per_unit": 366500, "p75_value_per_unit": 640500, "tax_rate": 0.00623}, "Fourplex": {"count": 424, "median_value_per_unit": 245758, "p25_value_per_unit": 203350, "p75_value_per_unit": 325483, "tax_rate": 0.00623}, "6+ units": {"count": 1192, "median_value_per_unit": 215594, "p25_value_per_unit": 171941, "p75_value_per_unit": 284289, "tax_rate": 0.00623}, "House": {"count": 1361, "median_value_per_unit": 1207067, "p25_value_per_unit": 759100, "p75_value_per_unit": 1824100, "tax_rate": 0.00623}, "Duplex": {"count": 812, "median_value_per_unit": 395850, "p25_value_per_unit": 318666, "p75_value_per_unit": 538884, "tax_rate": 0.00623}, "Triplex": {"count": 1055, "median_value_per_unit": 295089, "p25_value_per_unit": 251511, "p75_value_per_unit": 364922, "tax_rate": 0.00623}, "Fiveplex": {"count": 253, "median_value_per_unit": 239700, "p25_value_per_unit": 205787, "p75_value_per_unit": 288720, "tax_rate": 0.00623}}, "Mercier–Hochelaga-Maisonneuve": {"Condo": {"count": 6777, "median_value_per_unit": 362733, "p25_value_per_unit": 305233, "p75_value_per_unit": 422033, "tax_rate": 0.00675}, "House": {"count": 5527, "median_value_per_unit": 559300, "p25_value_per_unit": 469367, "p75_value_per_unit": 657200, "tax_rate": 0.00675}, "Triplex": {"count": 4380, "median_value_per_unit": 250839, "p25_value_per_unit": 218578, "p75_value_per_unit": 284556, "tax_rate": 0.00675}, "Duplex": {"count": 5265, "median_value_per_unit": 325784, "p25_value_per_unit": 280134, "p75_value_per_unit": 376916, "tax_rate": 0.00675}, "6+ units": {"count": 1854, "median_value_per_unit": 170078, "p25_value_per_unit": 145314, "p75_value_per_unit": 196756, "tax_rate": 0.00675}, "Fourplex": {"count": 1994, "median_value_per_unit": 230729, "p25_value_per_unit": 190208, "p75_value_per_unit": 265942, "tax_rate": 0.00675}, "Fiveplex": {"count": 719, "median_value_per_unit": 194773, "p25_value_per_unit": 174073, "p75_value_per_unit": 221207, "tax_rate": 0.00675}}, "LaSalle": {"Condo": {"count": 4058, "median_value_per_unit": 401084, "p25_value_per_unit": 319600, "p75_value_per_unit": 476667, "tax_rate": 0.00647}, "House": {"count": 3131, "median_value_per_unit": 621700, "p25_value_per_unit": 553800, "p75_value_per_unit": 726800, "tax_rate": 0.00647}, "Duplex": {"count": 3988, "median_value_per_unit": 344542, "p25_value_per_unit": 315050, "p75_value_per_unit": 377266, "tax_rate": 0.00647}, "6+ units": {"count": 147, "median_value_per_unit": 154587, "p25_value_per_unit": 134512, "p75_value_per_unit": 196878, "tax_rate": 0.00647}, "Triplex": {"count": 3239, "median_value_per_unit": 266100, "p25_value_per_unit": 236644, "p75_value_per_unit": 290467, "tax_rate": 0.00647}, "Fiveplex": {"count": 395, "median_value_per_unit": 197820, "p25_value_per_unit": 183840, "p75_value_per_unit": 213840, "tax_rate": 0.00647}, "Fourplex": {"count": 824, "median_value_per_unit": 232367, "p25_value_per_unit": 209750, "p75_value_per_unit": 257275, "tax_rate": 0.00647}}, "Outremont": {"Condo": {"count": 1513, "median_value_per_unit": 667100, "p25_value_per_unit": 537600, "p75_value_per_unit": 915000, "tax_rate": 0.00634}, "Duplex": {"count": 412, "median_value_per_unit": 934042, "p25_value_per_unit": 749034, "p75_value_per_unit": 1103134, "tax_rate": 0.00634}, "House": {"count": 1963, "median_value_per_unit": 1979500, "p25_value_per_unit": 1629600, "p75_value_per_unit": 2535900, "tax_rate": 0.00634}, "6+ units": {"count": 141, "median_value_per_unit": 320523, "p25_value_per_unit": 257390, "p75_value_per_unit": 401011, "tax_rate": 0.00634}, "Triplex": {"count": 366, "median_value_per_unit": 600667, "p25_value_per_unit": 539344, "p75_value_per_unit": 704411, "tax_rate": 0.00634}, "Fourplex": {"count": 25, "median_value_per_unit": 457550, "p25_value_per_unit": 372092, "p75_value_per_unit": 597325, "tax_rate": 0.00634}}, "Rosemont–La Petite-Patrie": {"Condo": {"count": 7809, "median_value_per_unit": 454567, "p25_value_per_unit": 367833, "p75_value_per_unit": 544733, "tax_rate": 0.00659}, "House": {"count": 3062, "median_value_per_unit": 832316, "p25_value_per_unit": 666933, "p75_value_per_unit": 1068667, "tax_rate": 0.00659}, "Duplex": {"count": 5974, "median_value_per_unit": 398200, "p25_value_per_unit": 350634, "p75_value_per_unit": 459066, "tax_rate": 0.00659}, "Fourplex": {"count": 1832, "median_value_per_unit": 236388, "p25_value_per_unit": 207900, "p75_value_per_unit": 273083, "tax_rate": 0.00659}, "Triplex": {"count": 4571, "median_value_per_unit": 296667, "p25_value_per_unit": 259778, "p75_value_per_unit": 339756, "tax_rate": 0.00659}, "Fiveplex": {"count": 937, "median_value_per_unit": 230107, "p25_value_per_unit": 195933, "p75_value_per_unit": 270633, "tax_rate": 0.00659}, "6+ units": {"count": 2147, "median_value_per_unit": 172800, "p25_value_per_unit": 151429, "p75_value_per_unit": 203572, "tax_rate": 0.00659}}, "Côte-des-Neiges–Notre-Dame-de-Grâce": {"Condo": {"count": 6776, "median_value_per_unit": 428900, "p25_value_per_unit": 347467, "p75_value_per_unit": 560900, "tax_rate": 0.00636}, "House": {"count": 6349, "median_value_per_unit": 1106533, "p25_value_per_unit": 848367, "p75_value_per_unit": 1422000, "tax_rate": 0.00636}, "6+ units": {"count": 1954, "median_value_per_unit": 186700, "p25_value_per_unit": 157902, "p75_value_per_unit": 221214, "tax_rate": 0.00636}, "Triplex": {"count": 2216, "median_value_per_unit": 313500, "p25_value_per_unit": 267678, "p75_value_per_unit": 391856, "tax_rate": 0.00636}, "Fourplex": {"count": 287, "median_value_per_unit": 275758, "p25_value_per_unit": 255508, "p75_value_per_unit": 345908, "tax_rate": 0.00636}, "Duplex": {"count": 5860, "median_value_per_unit": 453117, "p25_value_per_unit": 383666, "p75_value_per_unit": 556316, "tax_rate": 0.00636}, "Fiveplex": {"count": 65, "median_value_per_unit": 254033, "p25_value_per_unit": 213933, "p75_value_per_unit": 311073, "tax_rate": 0.00636}}, "Ahuntsic-Cartierville": {"Condo": {"count": 6451, "median_value_per_unit": 347100, "p25_value_per_unit": 298233, "p75_value_per_unit": 420767, "tax_rate": 0.0065}, "House": {"count": 7990, "median_value_per_unit": 750400, "p25_value_per_unit": 620933, "p75_value_per_unit": 924000, "tax_rate": 0.0065}, "Triplex": {"count": 3557, "median_value_per_unit": 277456, "p25_value_per_unit": 247033, "p75_value_per_unit": 309900, "tax_rate": 0.0065}, "Fiveplex": {"count": 222, "median_value_per_unit": 213713, "p25_value_per_unit": 174040, "p75_value_per_unit": 232580, "tax_rate": 0.0065}, "Duplex": {"count": 5055, "median_value_per_unit": 381234, "p25_value_per_unit": 333200, "p75_value_per_unit": 434534, "tax_rate": 0.0065}, "Fourplex": {"count": 1873, "median_value_per_unit": 256592, "p25_value_per_unit": 215950, "p75_value_per_unit": 292600, "tax_rate": 0.0065}, "6+ units": {"count": 857, "median_value_per_unit": 150479, "p25_value_per_unit": 128624, "p75_value_per_unit": 183497, "tax_rate": 0.0065}}, "Le Plateau-Mont-Royal": {"Condo": {"count": 6219, "median_value_per_unit": 481533, "p25_value_per_unit": 385767, "p75_value_per_unit": 599867, "tax_rate": 0.00651}, "House": {"count": 2005, "median_value_per_unit": 1174000, "p25_value_per_unit": 972800, "p75_value_per_unit": 1411767, "tax_rate": 0.00651}, "Duplex": {"count": 2749, "median_value_per_unit": 489100, "p25_value_per_unit": 404534, "p75_value_per_unit": 605700, "tax_rate": 0.00651}, "Fiveplex": {"count": 813, "median_value_per_unit": 310440, "p25_value_per_unit": 260580, "p75_value_per_unit": 372173, "tax_rate": 0.00651}, "Triplex": {"count": 2909, "median_value_per_unit": 412167, "p25_value_per_unit": 348200, "p75_value_per_unit": 491667, "tax_rate": 0.00651}, "6+ units": {"count": 1782, "median_value_per_unit": 238003, "p25_value_per_unit": 195083, "p75_value_per_unit": 293281, "tax_rate": 0.00651}, "Fourplex": {"count": 773, "median_value_per_unit": 325233, "p25_value_per_unit": 266775, "p75_value_per_unit": 405817, "tax_rate": 0.00651}}, "Saint-Laurent": {"Condo": {"count": 9589, "median_value_per_unit": 411633, "p25_value_per_unit": 345833, "p75_value_per_unit": 502833, "tax_rate": 0.00653}, "House": {"count": 8738, "median_value_per_unit": 777550, "p25_value_per_unit": 622267, "p75_value_per_unit": 1062900, "tax_rate": 0.00653}, "6+ units": {"count": 275, "median_value_per_unit": 165750, "p25_value_per_unit": 141075, "p75_value_per_unit": 191483, "tax_rate": 0.00653}, "Duplex": {"count": 1974, "median_value_per_unit": 376725, "p25_value_per_unit": 336816, "p75_value_per_unit": 423984, "tax_rate": 0.00653}, "Fourplex": {"count": 296, "median_value_per_unit": 252938, "p25_value_per_unit": 215150, "p75_value_per_unit": 323583, "tax_rate": 0.00653}, "Triplex": {"count": 907, "median_value_per_unit": 287856, "p25_value_per_unit": 258122, "p75_value_per_unit": 316333, "tax_rate": 0.00653}, "Fiveplex": {"count": 167, "median_value_per_unit": 253273, "p25_value_per_unit": 206727, "p75_value_per_unit": 274453, "tax_rate": 0.00653}}, "Verdun": {"Condo": {"count": 8346, "median_value_per_unit": 540550, "p25_value_per_unit": 435300, "p75_value_per_unit": 712900, "tax_rate": 0.00656}, "House": {"count": 2768, "median_value_per_unit": 958250, "p25_value_per_unit": 785267, "p75_value_per_unit": 1260300, "tax_rate": 0.00656}, "Fourplex": {"count": 953, "median_value_per_unit": 249775, "p25_value_per_unit": 218675, "p75_value_per_unit": 272550, "tax_rate": 0.00656}, "Fiveplex": {"count": 201, "median_value_per_unit": 243060, "p25_value_per_unit": 220887, "p75_value_per_unit": 275093, "tax_rate": 0.00656}, "Duplex": {"count": 2048, "median_value_per_unit": 379700, "p25_value_per_unit": 337984, "p75_value_per_unit": 432634, "tax_rate": 0.00656}, "6+ units": {"count": 1138, "median_value_per_unit": 197606, "p25_value_per_unit": 177872, "p75_value_per_unit": 215856, "tax_rate": 0.00656}, "Triplex": {"count": 1063, "median_value_per_unit": 288856, "p25_value_per_unit": 254467, "p75_value_per_unit": 342722, "tax_rate": 0.00656}}, "Rivière-des-Prairies–Pointe-aux-Trembles": {"Condo": {"count": 4008, "median_value_per_unit": 281784, "p25_value_per_unit": 245367, "p75_value_per_unit": 320533, "tax_rate": 0.0071}, "House": {"count": 19331, "median_value_per_unit": 471233, "p25_value_per_unit": 408900, "p75_value_per_unit": 558433, "tax_rate": 0.0071}, "Duplex": {"count": 1124, "median_value_per_unit": 263925, "p25_value_per_unit": 225834, "p75_value_per_unit": 309150, "tax_rate": 0.0071}, "Fiveplex": {"count": 73, "median_value_per_unit": 189507, "p25_value_per_unit": 151007, "p75_value_per_unit": 223460, "tax_rate": 0.0071}, "Fourplex": {"count": 505, "median_value_per_unit": 220225, "p25_value_per_unit": 191692, "p75_value_per_unit": 241742, "tax_rate": 0.0071}, "Triplex": {"count": 1039, "median_value_per_unit": 233611, "p25_value_per_unit": 195722, "p75_value_per_unit": 271856, "tax_rate": 0.0071}, "6+ units": {"count": 689, "median_value_per_unit": 151242, "p25_value_per_unit": 139757, "p75_value_per_unit": 165906, "tax_rate": 0.0071}}, "L'Île-Bizard–Sainte-Geneviève": {"Duplex": {"count": 158, "median_value_per_unit": 252808, "p25_value_per_unit": 212316, "p75_value_per_unit": 337934, "tax_rate": 0.00725}, "House": {"count": 5004, "median_value_per_unit": 647667, "p25_value_per_unit": 515500, "p75_value_per_unit": 785200, "tax_rate": 0.00725}, "Fourplex": {"count": 48, "median_value_per_unit": 202188, "p25_value_per_unit": 165058, "p75_value_per_unit": 231092, "tax_rate": 0.00725}, "Condo": {"count": 296, "median_value_per_unit": 297100, "p25_value_per_unit": 263233, "p75_value_per_unit": 325867, "tax_rate": 0.00725}, "Triplex": {"count": 117, "median_value_per_unit": 214356, "p25_value_per_unit": 165733, "p75_value_per_unit": 236367, "tax_rate": 0.00725}, "6+ units": {"count": 77, "median_value_per_unit": 148111, "p25_value_per_unit": 132061, "p75_value_per_unit": 165494, "tax_rate": 0.00725}, "Fiveplex": {"count": 21, "median_value_per_unit": 214827, "p25_value_per_unit": 143973, "p75_value_per_unit": 231360, "tax_rate": 0.00725}}, "Pierrefonds-Roxboro": {"Condo": {"count": 2667, "median_value_per_unit": 319867, "p25_value_per_unit": 287667, "p75_value_per_unit": 370667, "tax_rate": 0.00668}, "House": {"count": 15285, "median_value_per_unit": 570233, "p25_value_per_unit": 505300, "p75_value_per_unit": 681100, "tax_rate": 0.00668}, "Triplex": {"count": 268, "median_value_per_unit": 263894, "p25_value_per_unit": 237322, "p75_value_per_unit": 302089, "tax_rate": 0.00668}, "Duplex": {"count": 204, "median_value_per_unit": 314442, "p25_value_per_unit": 275216, "p75_value_per_unit": 365350, "tax_rate": 0.00668}, "Fourplex": {"count": 50, "median_value_per_unit": 240267, "p25_value_per_unit": 205558, "p75_value_per_unit": 276533, "tax_rate": 0.00668}, "6+ units": {"count": 218, "median_value_per_unit": 168462, "p25_value_per_unit": 146422, "p75_value_per_unit": 184608, "tax_rate": 0.00668}, "Fiveplex": {"count": 17, "median_value_per_unit": 169727, "p25_value_per_unit": 160467, "p75_value_per_unit": 176360, "tax_rate": 0.00668}}, "Montréal-Nord": {"Condo": {"count": 1232, "median_value_per_unit": 306733, "p25_value_per_unit": 261533, "p75_value_per_unit": 354267, "tax_rate": 0.00738}, "6+ units": {"count": 1512, "median_value_per_unit": 133846, "p25_value_per_unit": 123806, "p75_value_per_unit": 146772, "tax_rate": 0.00738}, "House": {"count": 4228, "median_value_per_unit": 438833, "p25_value_per_unit": 383933, "p75_value_per_unit": 526067, "tax_rate": 0.00738}, "Duplex": {"count": 2956, "median_value_per_unit": 286308, "p25_value_per_unit": 258634, "p75_value_per_unit": 316516, "tax_rate": 0.00738}, "Fiveplex": {"count": 139, "median_value_per_unit": 161207, "p25_value_per_unit": 141273, "p75_value_per_unit": 179000, "tax_rate": 0.00738}, "Fourplex": {"count": 662, "median_value_per_unit": 199262, "p25_value_per_unit": 160808, "p75_value_per_unit": 231650, "tax_rate": 0.00738}, "Triplex": {"count": 2101, "median_value_per_unit": 211667, "p25_value_per_unit": 190233, "p75_value_per_unit": 226756, "tax_rate": 0.00738}}, "Villeray–Saint-Michel–Parc-Extension": {"6+ units": {"count": 2365, "median_value_per_unit": 155333, "p25_value_per_unit": 133833, "p75_value_per_unit": 183061, "tax_rate": 0.0066}, "Condo": {"count": 3875, "median_value_per_unit": 388800, "p25_value_per_unit": 311867, "p75_value_per_unit": 520433, "tax_rate": 0.0066}, "Triplex": {"count": 4401, "median_value_per_unit": 242689, "p25_value_per_unit": 206722, "p75_value_per_unit": 298956, "tax_rate": 0.0066}, "House": {"count": 3664, "median_value_per_unit": 603700, "p25_value_per_unit": 497067, "p75_value_per_unit": 772633, "tax_rate": 0.0066}, "Duplex": {"count": 6580, "median_value_per_unit": 334892, "p25_value_per_unit": 290366, "p75_value_per_unit": 397500, "tax_rate": 0.0066}, "Fourplex": {"count": 1857, "median_value_per_unit": 210167, "p25_value_per_unit": 178042, "p75_value_per_unit": 244667, "tax_rate": 0.0066}, "Fiveplex": {"count": 615, "median_value_per_unit": 233553, "p25_value_per_unit": 178440, "p75_value_per_unit": 271267, "tax_rate": 0.0066}}, "Saint-Léonard": {"Condo": {"count": 2406, "median_value_per_unit": 384200, "p25_value_per_unit": 320000, "p75_value_per_unit": 461767, "tax_rate": 0.00682}, "House": {"count": 2736, "median_value_per_unit": 684233, "p25_value_per_unit": 580733, "p75_value_per_unit": 848933, "tax_rate": 0.00682}, "Fourplex": {"count": 1304, "median_value_per_unit": 257458, "p25_value_per_unit": 245600, "p75_value_per_unit": 273183, "tax_rate": 0.00682}, "6+ units": {"count": 230, "median_value_per_unit": 160809, "p25_value_per_unit": 141579, "p75_value_per_unit": 182950, "tax_rate": 0.00682}, "Duplex": {"count": 2402, "median_value_per_unit": 397025, "p25_value_per_unit": 379384, "p75_value_per_unit": 417566, "tax_rate": 0.00682}, "Triplex": {"count": 1941, "median_value_per_unit": 283689, "p25_value_per_unit": 269289, "p75_value_per_unit": 304689, "tax_rate": 0.00682}, "Fiveplex": {"count": 1423, "median_value_per_unit": 231260, "p25_value_per_unit": 221133, "p75_value_per_unit": 244800, "tax_rate": 0.00682}}, "Anjou": {"6+ units": {"count": 327, "median_value_per_unit": 146824, "p25_value_per_unit": 135938, "p75_value_per_unit": 160112, "tax_rate": 0.0074}, "House": {"count": 2880, "median_value_per_unit": 576967, "p25_value_per_unit": 494133, "p75_value_per_unit": 670433, "tax_rate": 0.0074}, "Duplex": {"count": 1247, "median_value_per_unit": 358434, "p25_value_per_unit": 334050, "p75_value_per_unit": 388566, "tax_rate": 0.0074}, "Triplex": {"count": 1292, "median_value_per_unit": 246100, "p25_value_per_unit": 230122, "p75_value_per_unit": 269500, "tax_rate": 0.0074}, "Fourplex": {"count": 199, "median_value_per_unit": 225833, "p25_value_per_unit": 197242, "p75_value_per_unit": 259675, "tax_rate": 0.0074}, "Condo": {"count": 3417, "median_value_per_unit": 340200, "p25_value_per_unit": 297867, "p75_value_per_unit": 392100, "tax_rate": 0.0074}, "Fiveplex": {"count": 15, "median_value_per_unit": 198147, "p25_value_per_unit": 172887, "p75_value_per_unit": 219480, "tax_rate": 0.0074}}}, "finance": {"rate": 0.0459, "down": 0.2, "amort": 25}, "assumptions": {"Mortgage rate": "4.59% fixed, 25-year amortization", "Down payment": "20% (rental you don't live in)", "Vacancy": "2.9%, Montreal rental vacancy (CMHC, 2025)", "Rent increases": "3.1% a year for current tenants (TAL 2026 guideline)", "New-lease rents": "CMHC average + 25% (2-bedroom: $1,682)", "Welcome tax": "City of Montreal brackets for 2027 (0.5% to 4%)", "School tax": "0.10% of value unless the listing says", "Insurance": "$900 per unit per year", "Maintenance": "5% of rent", "Closing costs": "1.5% of price (notary, inspection)"}};
+const FIN0 = DATA.finance;
 const $ = (s) => document.querySelector(s);
-const money = (v) => v == null ? "—" : (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-CA");
-const pct = (v, d = 1) => v == null ? "—" : v.toFixed(d) + "%";
+const fmt = new Intl.NumberFormat("en-CA");
+const money = (v) => v == null || isNaN(v) ? "—" : (v < 0 ? "−$" : "$") + fmt.format(Math.abs(Math.round(v)));
+const short = (v) => v >= 1e6 ? "$" + (v / 1e6).toFixed(v % 1e6 ? 2 : 0).replace(/\.?0+$/, "") + "M" : "$" + Math.round(v / 1000) + "K";
+const pct = (v, d = 1) => v == null || isNaN(v) ? "—" : v.toFixed(d) + "%";
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-function metric(label, value, cls) {
+/* ---- financing: same maths as the Python cash-flow analyst ---- */
+let fin = Object.assign({}, FIN0, store.get("fin") || {});
+function payment(principal, rate, years) {
+  if (principal <= 0) return 0;
+  const r = Math.pow(1 + rate / 2, 1 / 6) - 1, n = years * 12;   // Canadian: semi-annual compounding
+  return principal * r / (1 - Math.pow(1 + r, -n));
+}
+function analyse(r) {
+  const n = Object.assign({}, r.numbers);
+  const price = n.price;
+  n.down_payment = price * fin.down;
+  n.cash_needed = n.down_payment + n.welcome_tax + n.closing_costs;
+  n.mortgage_month = payment(price - n.down_payment, fin.rate, fin.amort);
+  const debt = n.mortgage_month * 12;
+  n.cash_flow_month = Math.round((n.noi - debt) / 12);
+  n.cash_on_cash = n.cash_needed ? (n.noi - debt) / n.cash_needed * 100 : null;
+  n.dscr = debt ? n.noi / debt : null;
+  const pros = r.pros.filter((p) => !p.startsWith("Pays for itself"));
+  const cons = r.cons.filter((c) => !c.text.startsWith("Costs you about"));
+  if (n.cash_flow_month > 0) pros.push(`Pays for itself: about ${money(n.cash_flow_month)}/month after the mortgage`);
+  else cons.push({ severity: n.cash_flow_month > -300 ? 1 : n.cash_flow_month > -1200 ? 2 : 3,
+    text: `Costs you about ${money(-n.cash_flow_month)}/month after the mortgage with ${Math.round(fin.down * 100)}% down` });
+  cons.sort((a, b) => b.severity - a.severity);
+  let s = 50;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (n.cap_rate != null) s += clamp((n.cap_rate - 4.5) * 8, -20, 20);
+  s += clamp(n.cash_flow_month / 60, -15, 15);
+  if (n.vs_borough_pct != null) s += clamp(-n.vs_borough_pct / 3, -10, 10);
+  if (n.rent_upside_pct) s += clamp(n.rent_upside_pct / 5, 0, 8);
+  s -= cons.reduce((t, c) => t + ({ 1: 2, 2: 6, 3: 14 })[c.severity], 0);
+  return Object.assign({}, r, { n, pros, cons, score: Math.round(clamp(s, 0, 100)) });
+}
+const grade = (s) => s >= 65 ? ["good", "Strong", "Worth a closer look"] : s >= 35 ? ["ok", "Fair", "Possible, with work"] : ["bad", "Weak", "Likely a pass"];
+
+/* ---- state ---- */
+const state = { q: "", types: new Set(), cfOnly: false, maxp: "", sort: "score", selected: null };
+let rows = [];
+
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  const get = { score: (r) => r.score, cf: (r) => r.n.cash_flow_month, cap: (r) => r.n.cap_rate ?? -99, price: (r) => -r.n.price, vs: (r) => -(r.n.vs_borough_pct ?? 999) };
+  return rows.filter((r) => {
+    const L = r.listing;
+    if (state.types.size && !state.types.has(L.type)) return false;
+    if (state.cfOnly && r.n.cash_flow_month <= 0) return false;
+    if (state.maxp && r.n.price > +state.maxp) return false;
+    if (q) {
+      const hay = [L.title, L.type, L.borough, L.description, ...r.pros, ...r.cons.map((c) => c.text)].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => get[state.sort](b) - get[state.sort](a));
+}
+
+function renderStats() {
+  const pos = rows.filter((r) => r.n.cash_flow_month > 0).length;
+  const caps = rows.map((r) => r.n.cap_rate).filter((v) => v != null).sort((a, b) => a - b);
+  const med = caps.length ? caps[Math.floor(caps.length / 2)] : null;
+  const best = rows.reduce((a, b) => (b.score > a.score ? b : a), rows[0]);
+  const items = [["Listings analysed", rows.length], ["Pay for themselves", `${pos} of ${rows.length}`], ["Median cap rate", pct(med, 2)], ["Top score", best ? `${best.score} · ${best.listing.title}` : "—"]];
+  $("#stats").replaceChildren(...items.map(([k, v]) => { const d = el("div", "stat"); d.append(el("b", null, String(v)), k); return d; }));
+}
+
+function rowEl(r) {
+  const [g, word] = grade(r.score);
+  const b = el("button", "row");
+  b.type = "button";
+  b.dataset.id = r.listing.id;
+  if (state.selected === r.listing.id) b.setAttribute("aria-current", "true");
+  const badge = el("span", "badge " + g); badge.append(String(r.score), el("small", null, word));
+  badge.setAttribute("aria-label", `Score ${r.score}, ${word}`);
+  const body = el("span");
+  body.append(el("h3", null, r.listing.title), el("span", "sub", [r.listing.type, r.listing.borough].filter(Boolean).join(" · ")));
+  const figs = el("span", "figs");
+  const f = (label, val, cls) => { const s = el("span"); const v = el("b", cls || null, val); s.append(v, " " + label); figs.append(s); };
+  f("", short(r.n.price));
+  f("cap", pct(r.n.cap_rate, 1));
+  f("/mo", money(r.n.cash_flow_month), r.n.cash_flow_month > 0 ? "good-t" : "bad-t");
+  body.append(figs);
+  b.append(badge, body);
+  b.addEventListener("click", () => { location.hash = r.listing.id; });
+  return b;
+}
+
+function metric(k, v, why, cls) {
   const m = el("div", "metric");
-  m.append(el("span", null, label));
-  const s = el("strong", cls || null, value);
-  m.append(s);
+  m.append(el("div", "k", k), el("b", cls || null, v), el("div", "why", why));
   return m;
 }
 
-function card(r) {
-  const n = r.numbers, L = r.listing, roll = r.roll || {};
-  const c = el("article", "card");
-  const sc = el("div", "score " + (r.score >= 65 ? "good" : r.score >= 35 ? "ok" : "bad"), String(r.score));
-  sc.title = "Score out of 100";
-  c.append(sc);
-  const body = el("div");
-  const head = el("div", "head");
-  head.append(el("h2", null, L.title || L.type));
-  head.append(el("span", "where", [L.type, L.borough || roll.borough].filter(Boolean).join(" · ")));
+function renderDetail(r) {
+  const d = $("#detail");
+  if (!r) { d.replaceChildren(el("div", "empty", "Pick a listing to see the full analysis.")); return; }
+  const n = r.n, L = r.listing, roll = r.roll || {};
+  const [g, , verdict] = grade(r.score);
+  const back = el("button", "btn back", "← All listings"); back.type = "button";
+  back.addEventListener("click", () => { location.hash = "listings"; });
+  const head = el("div", "dhead");
+  head.append(el("h2", null, L.title), el("span", "sub", [L.type, L.borough].filter(Boolean).join(" · ")));
   if (L.example) head.append(el("span", "tag", "Example"));
   head.append(el("span", "price", money(n.price)));
-  body.append(head);
+
+  const v = el("div", "verdict " + g);
+  const badge = el("span", "badge " + g, String(r.score));
+  const vt = el("div");
+  const serious = r.cons.filter((c) => c.severity === 3).length;
+  vt.append(el("strong", null, verdict),
+    el("span", null, `${n.cash_flow_month > 0 ? "Pays for itself" : "Costs you money each month"}, ${n.vs_borough_pct == null ? "no borough comparison" : n.vs_borough_pct <= 0 ? Math.abs(Math.round(n.vs_borough_pct)) + "% below the borough" : Math.round(n.vs_borough_pct) + "% above the borough"}, ${serious ? serious + " serious problem" + (serious > 1 ? "s" : "") : "no serious problems"}.`));
+  v.append(badge, vt);
 
   const m = el("div", "metrics");
-  m.append(metric("Cap rate", pct(n.cap_rate, 2), n.cap_rate >= 5 ? "good-t" : n.cap_rate < 3.5 ? "bad-t" : ""));
-  m.append(metric("Cash flow / month", money(n.cash_flow_month), n.cash_flow_month >= 0 ? "good-t" : "bad-t"));
-  m.append(metric("Cash needed", money(n.cash_needed)));
-  m.append(metric("Price per unit", money(n.price_per_unit)));
-  m.append(metric("vs borough", n.vs_borough_pct == null ? "—" : (n.vs_borough_pct > 0 ? "+" : "") + pct(n.vs_borough_pct, 0), n.vs_borough_pct < -10 ? "good-t" : n.vs_borough_pct > 25 ? "warn-t" : ""));
-  body.append(m);
+  m.append(
+    metric("Cash flow / month", money(n.cash_flow_month), "Left after every cost and the mortgage", n.cash_flow_month > 0 ? "good-t" : "bad-t"),
+    metric("Cap rate", pct(n.cap_rate, 2), "Yearly profit before the mortgage, as a share of the price", n.cap_rate >= 5 ? "good-t" : n.cap_rate < 3.5 ? "bad-t" : ""),
+    metric("Cash needed", money(n.cash_needed), "Down payment, welcome tax and closing costs"),
+    metric("Price per unit", money(n.price_per_unit), "Price divided by the number of apartments"),
+    metric("vs borough", n.vs_borough_pct == null ? "—" : (n.vs_borough_pct > 0 ? "+" : "") + pct(n.vs_borough_pct, 0), "Price per unit against similar buildings nearby", n.vs_borough_pct < -10 ? "good-t" : n.vs_borough_pct > 25 ? "warn-t" : ""),
+    metric("Debt coverage", n.dscr == null ? "—" : n.dscr.toFixed(2), "Rent profit ÷ mortgage. Banks want 1.1 or more", n.dscr >= 1.2 ? "good-t" : n.dscr < 1 ? "bad-t" : ""),
+  );
 
-  const f = el("div", "findings");
-  const good = el("div"); good.append(el("h3", null, "Good"));
-  const ul1 = el("ul"); (r.pros.length ? r.pros : ["Nothing stands out"]).forEach((p) => ul1.append(el("li", r.pros.length ? "pro" : "", p)));
-  good.append(ul1);
-  const bad = el("div"); bad.append(el("h3", null, "Problems"));
-  const ul2 = el("ul"); (r.cons.length ? r.cons : [{ severity: 1, text: "None found in the listing" }]).forEach((x) => ul2.append(el("li", "s" + x.severity, x.text)));
-  bad.append(ul2);
-  f.append(good, bad);
-  body.append(f);
+  const list = (title, items) => {
+    const s = el("section", "block"); s.append(el("h3", null, title));
+    const ul = el("ul", "items");
+    items.forEach(([tag, cls, text]) => { const li = el("li"); li.append(el("span", "sev " + cls, tag), el("span", null, text)); ul.append(li); });
+    s.append(ul); return s;
+  };
+  const SEV = { 3: "Serious", 2: "Check", 1: "Note" };
+  const probs = list(`Problems (${r.cons.length})`, r.cons.length ? r.cons.map((c) => [SEV[c.severity], "s" + c.severity, c.text]) : [["None", "s1", "Nothing found in the listing"]]);
+  const goods = list(`Good (${r.pros.length})`, r.pros.length ? r.pros.map((p) => ["Good", "pro", p]) : [["—", "s1", "Nothing stands out"]]);
 
-  const d = el("details");
-  d.append(el("summary", null, "Full numbers"));
-  const det = el("div", "detail");
-  const t1 = el("div"); t1.append(el("h4", null, "Income and costs, per year"));
-  const tb = el("table");
-  const row = (k, v, cls) => { const tr = el("tr"); tr.append(el("td", null, k), el("td", cls || null, v)); tb.append(tr); };
-  row("Gross rent", money(n.gross_year));
-  row("Next year (TAL guideline)", money(n.gross_next_year));
-  row("At market rents", money(n.market_gross_year));
-  Object.entries(n.expenses || {}).forEach(([k, v]) => row(k, "−" + money(v).replace("$", "$")));
-  row("Net operating income", money(n.noi));
-  row("Mortgage", "−" + money(n.mortgage_month * 12));
-  t1.append(tb);
-  const t2 = el("div"); t2.append(el("h4", null, "Buying it"));
-  const tb2 = el("table");
-  const row2 = (k, v) => { const tr = el("tr"); tr.append(el("td", null, k), el("td", null, v)); tb2.append(tr); };
-  row2("Down payment", money(n.down_payment)); row2("Welcome tax", money(n.welcome_tax)); row2("Closing costs", money(n.closing_costs));
-  row2("Mortgage / month", money(n.mortgage_month)); row2("Cash-on-cash return", pct(n.cash_on_cash)); row2("Debt coverage", n.dscr == null ? "—" : n.dscr.toFixed(2));
-  t2.append(tb2);
-  const t3 = el("div"); t3.append(el("h4", null, "City record"));
-  const tb3 = el("table");
-  const row3 = (k, v) => { const tr = el("tr"); tr.append(el("td", null, k), el("td", null, v)); tb3.append(tr); };
-  row3("Units on the roll", roll.units ?? "—"); row3("Year built", roll.year_built ?? "—"); row3("Floors", roll.floors ?? "—");
-  row3("City valuation " + (roll.tax_year || ""), money(roll.value)); row3("Municipal tax " + (roll.tax_year || ""), money(roll.tax));
-  row3("Price / valuation", n.price_to_city_value == null ? "—" : n.price_to_city_value.toFixed(2) + "×");
-  t3.append(tb3);
-  det.append(t1, t2, t3);
-  d.append(det);
-  if (r.notes.length) { const ul = el("ul", "notes"); r.notes.forEach((x) => ul.append(el("li", null, x))); d.append(ul); }
-  body.append(d);
-  c.append(body);
-  return c;
+  const money_ = el("section", "block"); money_.append(el("h3", null, "The numbers"));
+  const tables = el("div", "tables");
+  const table = (title, rowsIn) => {
+    const w = el("div"); w.append(el("h4", null, title));
+    const t = el("table");
+    rowsIn.forEach(([k, val, cls]) => { const tr = el("tr", cls || null); tr.append(el("td", null, k), el("td", null, val)); t.append(tr); });
+    w.append(t); return w;
+  };
+  tables.append(
+    table("Per year", [["Rent now", money(n.gross_year)], ["Rent next year (TAL guideline)", money(n.gross_next_year)], ["Rent at market", money(n.market_gross_year)],
+      ...Object.entries(n.expenses || {}).map(([k, x]) => [k, money(-x)]), ["Net operating income", money(n.noi), "total"], ["Mortgage", money(-n.mortgage_month * 12)],
+      ["Cash flow", money(n.cash_flow_month * 12), "total"]]),
+    table("Buying it", [["Down payment (" + Math.round(fin.down * 100) + "%)", money(n.down_payment)], ["Welcome tax", money(n.welcome_tax)], ["Closing costs", money(n.closing_costs)],
+      ["Cash needed", money(n.cash_needed), "total"], ["Mortgage / month", money(n.mortgage_month)], ["Cash-on-cash return", pct(n.cash_on_cash)]]),
+    table("City record", [["Units on record", roll.units ?? "—"], ["Year built", roll.year_built ?? "—"], ["Floors", roll.floors ?? "—"],
+      ["City valuation " + (roll.tax_year || ""), money(roll.value)], ["Municipal tax " + (roll.tax_year || ""), money(roll.tax)],
+      ["Price ÷ valuation", n.price_to_city_value == null ? "—" : n.price_to_city_value.toFixed(2) + "×"]]),
+  );
+  money_.append(tables);
+  if (r.notes.length) { const ul = el("ul", "notes"); r.notes.forEach((x) => ul.append(el("li", null, x))); money_.append(ul); }
+  d.replaceChildren(back, head, v, m, probs, goods, money_);
 }
 
 function renderList() {
-  const key = $("#sort").value, type = $("#type").value;
-  const get = { score: (r) => r.score, cap: (r) => r.numbers.cap_rate ?? -99, cf: (r) => r.numbers.cash_flow_month ?? -1e9, price: (r) => -r.numbers.price };
-  const rows = DATA.listings.filter((r) => !type || r.listing.type === type).sort((a, b) => get[key](b) - get[key](a));
-  $("#list").replaceChildren(...rows.map(card));
+  const list = filtered();
+  const filtersOn = state.q || state.types.size || state.cfOnly || state.maxp;
+  $("#count").textContent = `${list.length} of ${rows.length} listings`;
+  $("#clear").hidden = !filtersOn;
+  if (!list.length) {
+    const e = el("div", "empty"); e.append("No listings match these filters. ");
+    const c = el("button", "linkbtn", "Clear filters"); c.addEventListener("click", clearFilters); e.append(c);
+    $("#list").replaceChildren(e);
+  } else $("#list").replaceChildren(...list.map(rowEl));
+  if (!list.some((r) => r.listing.id === state.selected) && matchMedia("(min-width: 901px)").matches) state.selected = list[0]?.listing.id ?? null;
+  [...$("#list").children].forEach((b) => b.dataset && b.toggleAttribute("aria-current", b.dataset.id === state.selected));
+  renderDetail(rows.find((r) => r.listing.id === state.selected));
 }
 
+function recompute() { rows = DATA.listings.map(analyse); renderStats(); renderList(); }
+
+function clearFilters() {
+  state.q = ""; state.types.clear(); state.cfOnly = false; state.maxp = "";
+  $("#q").value = ""; $("#maxp").value = ""; $("#cfonly").setAttribute("aria-pressed", "false");
+  $("#types").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+  renderList();
+}
+
+/* ---- market ---- */
+const MCOLS = [["Borough", (b, s) => b], ["Median per unit", (b, s) => s.median_value_per_unit], ["Cheapest 25%", (b, s) => s.p25_value_per_unit], ["Top 25%", (b, s) => s.p75_value_per_unit], ["Buildings", (b, s) => s.count], ["Tax rate", (b, s) => s.tax_rate]];
+const mstate = { type: "Triplex", col: 1, dir: 1 };
 function renderMarket() {
-  const t = $("#mtype").value;
-  const rows = Object.entries(DATA.boroughs).filter(([, v]) => v[t]).map(([b, v]) => [b, v[t]]).sort((a, b) => a[1].median_value_per_unit - b[1].median_value_per_unit);
-  const max = Math.max(...rows.map(([, s]) => s.median_value_per_unit));
-  $("#mbody").replaceChildren(...rows.map(([b, s]) => {
+  const t = mstate.type;
+  const data = Object.entries(DATA.boroughs).filter(([, v]) => v[t]).map(([b, v]) => [b, v[t]]);
+  const key = MCOLS[mstate.col][1];
+  data.sort((a, b) => { const x = key(...a), y = key(...b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * mstate.dir; });
+  const max = Math.max(...data.map(([, s]) => s.median_value_per_unit));
+  $("#mhead").replaceChildren(...MCOLS.map(([label], i) => {
+    const th = el("th"); th.scope = "col";
+    if (i === mstate.col) th.setAttribute("aria-sort", mstate.dir > 0 ? "ascending" : "descending");
+    const b = el("button", null, label + (i === mstate.col ? (mstate.dir > 0 ? " ↑" : " ↓") : "")); b.type = "button";
+    b.addEventListener("click", () => { mstate.dir = mstate.col === i ? -mstate.dir : 1; mstate.col = i; renderMarket(); });
+    th.append(b); return th;
+  }));
+  $("#mbody").replaceChildren(...data.map(([b, s]) => {
     const tr = el("tr");
     const med = el("td"); med.append(money(s.median_value_per_unit));
-    const bar = el("span", "bar"); bar.style.width = Math.round(s.median_value_per_unit / max * 80) + "px"; med.append(bar);
+    const bar = el("span", "bar"); bar.style.width = Math.round(s.median_value_per_unit / max * 70) + "px"; bar.setAttribute("aria-hidden", "true"); med.append(bar);
     tr.append(el("td", null, b), med, el("td", null, money(s.p25_value_per_unit)), el("td", null, money(s.p75_value_per_unit)),
-      el("td", null, s.count.toLocaleString("en-CA")), el("td", null, (s.tax_rate * 100).toFixed(2) + "%"));
+      el("td", null, fmt.format(s.count)), el("td", null, (s.tax_rate * 100).toFixed(2) + "%"));
     return tr;
   }));
 }
 
-for (const t of [...new Set(DATA.listings.map((r) => r.listing.type))]) $("#type").append(el("option", null, t));
-for (const [k, v] of Object.entries(DATA.assumptions)) { $("#assume").append(el("dt", null, k), el("dd", null, v)); }
-document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll("nav button").forEach((o) => o.setAttribute("aria-selected", String(o === b)));
-  for (const id of ["opps", "market", "how"]) document.getElementById(id).hidden = id !== b.dataset.tab;
-}));
-$("#sort").addEventListener("change", renderList);
-$("#type").addEventListener("change", renderList);
-$("#mtype").addEventListener("change", renderMarket);
-renderList();
+/* ---- routing: #listings, #market, #how, or a listing id ---- */
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const isListing = DATA.listings.some((r) => r.listing.id === h);
+  const tab = h === "market" || h === "how" ? h : "listings";
+  document.querySelectorAll('[role="tab"]').forEach((a) => a.setAttribute("aria-selected", String(a.id === "tab-" + tab)));
+  for (const id of ["listings", "market", "how"]) $("#p-" + id).hidden = id !== tab;
+  $("#split").classList.toggle("show-detail", isListing);
+  $("#p-listings").classList.toggle("detail-mode", isListing);
+  if (isListing) { state.selected = h; renderList(); if (matchMedia("(max-width: 900px)").matches) { scrollTo(0, 0); $("#detail").focus({ preventScroll: true }); } }
+}
+
+/* ---- wire up ---- */
+for (const t of [...new Set(DATA.listings.map((r) => r.listing.type))]) {
+  const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", "false");
+  c.addEventListener("click", () => { state.types.has(t) ? state.types.delete(t) : state.types.add(t); c.setAttribute("aria-pressed", String(state.types.has(t))); renderList(); });
+  $("#types").append(c);
+}
+for (const t of ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"]) {
+  const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", String(t === mstate.type));
+  c.addEventListener("click", () => { mstate.type = t; $("#mtypes").querySelectorAll(".chip").forEach((o) => o.setAttribute("aria-pressed", String(o === c))); renderMarket(); });
+  $("#mtypes").append(c);
+}
+for (const [k, v] of Object.entries(DATA.assumptions)) $("#assume").append(el("dt", null, k), el("dd", null, v));
+let qt; $("#q").addEventListener("input", (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value; renderList(); }, 120); });
+$("#cfonly").addEventListener("click", (e) => { state.cfOnly = !state.cfOnly; e.currentTarget.setAttribute("aria-pressed", String(state.cfOnly)); renderList(); });
+$("#maxp").addEventListener("change", (e) => { state.maxp = e.target.value; renderList(); });
+for (const o of $("#maxp").options) if (o.value) o.textContent = "Up to " + short(+o.value);
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
+$("#clear").addEventListener("click", clearFilters);
+$("#filtbtn").addEventListener("click", (e) => { const open = $("#more").classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", String(open)); });
+$("#finbtn").addEventListener("click", (e) => { const open = $("#finance").classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", String(open)); });
+function syncFinInputs() { $("#rate").value = (fin.rate * 100).toFixed(2); $("#down").value = Math.round(fin.down * 100); $("#amort").value = fin.amort; }
+function readFin() {
+  const rate = parseFloat($("#rate").value), down = parseFloat($("#down").value), amort = parseInt($("#amort").value, 10);
+  if (rate >= 0 && rate <= 15) fin.rate = rate / 100;
+  if (down >= 5 && down <= 100) fin.down = down / 100;
+  if (amort >= 5 && amort <= 40) fin.amort = amort;
+  store.set("fin", fin); recompute();
+}
+["rate", "down", "amort"].forEach((id) => $("#" + id).addEventListener("input", readFin));
+$("#finreset").addEventListener("click", () => { fin = Object.assign({}, FIN0); store.set("fin", null); syncFinInputs(); recompute(); });
+window.addEventListener("hashchange", route);
+syncFinInputs();
+recompute();
 renderMarket();
+route();
 </script>

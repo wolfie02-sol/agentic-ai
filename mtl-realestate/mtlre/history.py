@@ -1,6 +1,6 @@
 """Valuation history (every tax-bill year) and the roll number (matricule) for each address.
 
-site/hist/<n>.json, bucketed like site/addr: "civic|street key" -> {"m": matricule, "h": {borough: {year: value}}}
+site/hist/<n>.json, 64 buckets by fnv(street key) % 64: "civic|street key" -> {"m": matricule, "h": {borough: {year: value}}}
 Condo buildings sum their units' values. The borough is kept so same-named streets in
 different boroughs aren't mixed up; the page picks the entry for the report's borough.
 """
@@ -23,7 +23,7 @@ def bkey(name: str) -> str:
 
 
 def build(history_csv: Path, roll_csv: Path, site: Path) -> dict:
-    nb = json.loads((site / "addr" / "manifest.json").read_text())["buckets"]
+    nb = 64  # few files: a published version may hold at most 511
     hist: dict[str, dict[str, dict[str, int]]] = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
     with open(history_csv, newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
@@ -47,6 +47,8 @@ def build(history_csv: Path, roll_csv: Path, site: Path) -> dict:
                 mat[k] = "-".join(m.split("-")[:4])  # the lot part; condo units add -unit numbers
     out = site / "hist"
     out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.json"):
+        old.unlink()
     buckets: list[dict] = [dict() for _ in range(nb)]
     for k in set(hist) | set(mat):
         e = {}

@@ -5690,7 +5690,7 @@ ${r.cons.length ? `<h2>Points to verify</h2><ul>${r.cons.slice(0, 8).map((c) => 
 
 /* ==== due diligence: valuation history, roll number, rules that apply here ==== */
 const Hist = { files: {}, async get(civic, skey) {
-  const m = await Rec.man(), b = fnv(skey) % m.buckets;
+  const b = fnv(skey) % 64;
   if (!this.files[b]) this.files[b] = fetch(`hist/${b}.json`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
   return (await this.files[b])[`${civic}|${skey}`] || null;
 } };

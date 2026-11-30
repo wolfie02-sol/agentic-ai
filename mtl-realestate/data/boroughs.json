@@ -9,46 +9,59 @@
    "median_value_per_m2": 4534
   },
   "6+ units": {
-   "count": 476,
-   "median_value_per_unit": 144344,
-   "p25_value_per_unit": 128794,
-   "p75_value_per_unit": 167344,
+   "count": 479,
+   "median_value_per_unit": 143952,
+   "p25_value_per_unit": 128121,
+   "p75_value_per_unit": 167235,
    "tax_rate": 0.00672
   },
   "Triplex": {
-   "count": 697,
-   "median_value_per_unit": 234267,
-   "p25_value_per_unit": 201778,
-   "p75_value_per_unit": 272344,
+   "count": 698,
+   "median_value_per_unit": 233628,
+   "p25_value_per_unit": 198422,
+   "p75_value_per_unit": 270600,
    "tax_rate": 0.00656
   },
   "Duplex": {
-   "count": 1539,
-   "median_value_per_unit": 286434,
-   "p25_value_per_unit": 233734,
-   "p75_value_per_unit": 334466,
+   "count": 1576,
+   "median_value_per_unit": 283883,
+   "p25_value_per_unit": 231384,
+   "p75_value_per_unit": 332100,
    "tax_rate": 0.00652
   },
   "House": {
-   "count": 4325,
-   "median_value_per_unit": 645700,
-   "p25_value_per_unit": 546300,
-   "p75_value_per_unit": 742733,
+   "count": 4268,
+   "median_value_per_unit": 641833,
+   "p25_value_per_unit": 542667,
+   "p75_value_per_unit": 736333,
    "tax_rate": 0.0064
   },
   "Fiveplex": {
-   "count": 84,
-   "median_value_per_unit": 181727,
+   "count": 83,
+   "median_value_per_unit": 182967,
    "p25_value_per_unit": 152907,
    "p75_value_per_unit": 216347,
    "tax_rate": 0.00667
   },
   "Fourplex": {
-   "count": 352,
-   "median_value_per_unit": 194438,
-   "p25_value_per_unit": 167883,
-   "p75_value_per_unit": 230850,
+   "count": 353,
+   "median_value_per_unit": 194842,
+   "p25_value_per_unit": 167792,
+   "p75_value_per_unit": 230617,
    "tax_rate": 0.00661
+  },
+  "signals": {
+   "buildings": 7499,
+   "median_ppu": 235656,
+   "growth": 38.0,
+   "walk": 34,
+   "reno": 14.3,
+   "metro_800": 5,
+   "lead_found": 9,
+   "value_add": 582,
+   "underbuilt": 1038,
+   "median_year": 1952,
+   "city_growth": 37.0
   }
  },
  "Le Sud-Ouest": {
@@ -61,31 +74,31 @@
    "median_value_per_m2": 7322
   },
   "Fiveplex": {
-   "count": 242,
-   "median_value_per_unit": 208857,
-   "p25_value_per_unit": 177580,
+   "count": 243,
+   "median_value_per_unit": 208260,
+   "p25_value_per_unit": 176540,
    "p75_value_per_unit": 249120,
    "tax_rate": 0.00653
   },
   "Fourplex": {
-   "count": 595,
-   "median_value_per_unit": 228625,
+   "count": 594,
+   "median_value_per_unit": 228575,
    "p25_value_per_unit": 198675,
-   "p75_value_per_unit": 278517,
+   "p75_value_per_unit": 278483,
    "tax_rate": 0.00653
   },
   "House": {
-   "count": 2627,
-   "median_value_per_unit": 783467,
-   "p25_value_per_unit": 601900,
-   "p75_value_per_unit": 959533,
+   "count": 2609,
+   "median_value_per_unit": 781533,
+   "p25_value_per_unit": 600400,
+   "p75_value_per_unit": 956933,
    "tax_rate": 0.00653
   },
   "Duplex": {
-   "count": 3159,
+   "count": 3161,
    "median_value_per_unit": 361000,
    "p25_value_per_unit": 310334,
-   "p75_value_per_unit": 414684,
+   "p75_value_per_unit": 414666,
    "tax_rate": 0.00653
   },
   "6+ units": {
@@ -96,11 +109,24 @@
    "tax_rate": 0.00653
   },
   "Triplex": {
-   "count": 1598,
-   "median_value_per_unit": 276256,
-   "p25_value_per_unit": 233078,
-   "p75_value_per_unit": 331978,
+   "count": 1593,
+   "median_value_per_unit": 276233,
+   "p25_value_per_unit": 233133,
+   "p75_value_per_unit": 331800,
    "tax_rate": 0.00653
+  },
+  "signals": {
+   "buildings": 9754,
+   "median_ppu": 304100,
+   "growth": 40.0,
+   "walk": 76,
+   "reno": 26.2,
+   "metro_800": 60,
+   "lead_found": 70,
+   "value_add": 817,
+   "underbuilt": 599,
+   "median_year": 1941,
+   "city_growth": 37.0
   }
  },
  "Ville-Marie": {
@@ -113,24 +139,24 @@
    "median_value_per_m2": 7430
   },
   "Fourplex": {
-   "count": 424,
-   "median_value_per_unit": 245758,
-   "p25_value_per_unit": 203350,
-   "p75_value_per_unit": 325483,
+   "count": 422,
+   "median_value_per_unit": 245279,
+   "p25_value_per_unit": 203150,
+   "p75_value_per_unit": 325283,
    "tax_rate": 0.00623
   },
   "6+ units": {
-   "count": 1192,
+   "count": 1188,
    "median_value_per_unit": 215594,
-   "p25_value_per_unit": 171941,
-   "p75_value_per_unit": 284289,
+   "p25_value_per_unit": 172593,
+   "p75_value_per_unit": 283250,
    "tax_rate": 0.00623
   },
   "House": {
-   "count": 1361,
-   "median_value_per_unit": 1207067,
-   "p25_value_per_unit": 759100,
-   "p75_value_per_unit": 1824100,
+   "count": 1327,
+   "median_value_per_unit": 1204033,
+   "p25_value_per_unit": 753600,
+   "p75_value_per_unit": 1818100,
    "tax_rate": 0.00623
   },
   "Duplex": {
@@ -153,6 +179,19 @@
    "p25_value_per_unit": 205787,
    "p75_value_per_unit": 288720,
    "tax_rate": 0.00623
+  },
+  "signals": {
+   "buildings": 6043,
+   "median_ppu": 278564,
+   "growth": 38.0,
+   "walk": 82,
+   "reno": 56.2,
+   "metro_800": 82,
+   "lead_found": 57,
+   "value_add": 364,
+   "underbuilt": 39,
+   "median_year": 1916,
+   "city_growth": 37.0
   }
  },
  "Mercier–Hochelaga-Maisonneuve": {
@@ -165,46 +204,59 @@
    "median_value_per_m2": 4833
   },
   "House": {
-   "count": 5527,
-   "median_value_per_unit": 559300,
-   "p25_value_per_unit": 469367,
-   "p75_value_per_unit": 657200,
+   "count": 5520,
+   "median_value_per_unit": 559133,
+   "p25_value_per_unit": 469267,
+   "p75_value_per_unit": 657100,
    "tax_rate": 0.00675
   },
   "Triplex": {
-   "count": 4380,
-   "median_value_per_unit": 250839,
-   "p25_value_per_unit": 218578,
+   "count": 4378,
+   "median_value_per_unit": 250856,
+   "p25_value_per_unit": 218611,
    "p75_value_per_unit": 284556,
    "tax_rate": 0.00675
   },
   "Duplex": {
-   "count": 5265,
-   "median_value_per_unit": 325784,
-   "p25_value_per_unit": 280134,
-   "p75_value_per_unit": 376916,
+   "count": 5261,
+   "median_value_per_unit": 325684,
+   "p25_value_per_unit": 280166,
+   "p75_value_per_unit": 376850,
    "tax_rate": 0.00675
   },
   "6+ units": {
-   "count": 1854,
-   "median_value_per_unit": 170078,
-   "p25_value_per_unit": 145314,
-   "p75_value_per_unit": 196756,
+   "count": 1852,
+   "median_value_per_unit": 170163,
+   "p25_value_per_unit": 145450,
+   "p75_value_per_unit": 196844,
    "tax_rate": 0.00675
   },
   "Fourplex": {
-   "count": 1994,
-   "median_value_per_unit": 230729,
-   "p25_value_per_unit": 190208,
+   "count": 1993,
+   "median_value_per_unit": 230775,
+   "p25_value_per_unit": 190258,
    "p75_value_per_unit": 265942,
    "tax_rate": 0.00675
   },
   "Fiveplex": {
    "count": 719,
-   "median_value_per_unit": 194773,
-   "p25_value_per_unit": 174073,
+   "median_value_per_unit": 194647,
+   "p25_value_per_unit": 174047,
    "p75_value_per_unit": 221207,
    "tax_rate": 0.00675
+  },
+  "signals": {
+   "buildings": 20291,
+   "median_ppu": 259821,
+   "growth": 39.0,
+   "walk": 58,
+   "reno": 22.9,
+   "metro_800": 31,
+   "lead_found": 75,
+   "value_add": 1149,
+   "underbuilt": 1942,
+   "median_year": 1957,
+   "city_growth": 37.0
   }
  },
  "LaSalle": {
@@ -217,46 +269,59 @@
    "median_value_per_m2": 5513
   },
   "House": {
-   "count": 3131,
-   "median_value_per_unit": 621700,
-   "p25_value_per_unit": 553800,
-   "p75_value_per_unit": 726800,
+   "count": 3099,
+   "median_value_per_unit": 618700,
+   "p25_value_per_unit": 551300,
+   "p75_value_per_unit": 718367,
    "tax_rate": 0.00647
   },
   "Duplex": {
-   "count": 3988,
-   "median_value_per_unit": 344542,
-   "p25_value_per_unit": 315050,
-   "p75_value_per_unit": 377266,
+   "count": 4034,
+   "median_value_per_unit": 343700,
+   "p25_value_per_unit": 313816,
+   "p75_value_per_unit": 376600,
    "tax_rate": 0.00647
   },
   "6+ units": {
-   "count": 147,
-   "median_value_per_unit": 154587,
-   "p25_value_per_unit": 134512,
+   "count": 148,
+   "median_value_per_unit": 154242,
+   "p25_value_per_unit": 135272,
    "p75_value_per_unit": 196878,
    "tax_rate": 0.00647
   },
   "Triplex": {
-   "count": 3239,
-   "median_value_per_unit": 266100,
-   "p25_value_per_unit": 236644,
-   "p75_value_per_unit": 290467,
+   "count": 3249,
+   "median_value_per_unit": 266033,
+   "p25_value_per_unit": 236311,
+   "p75_value_per_unit": 290300,
    "tax_rate": 0.00647
   },
   "Fiveplex": {
-   "count": 395,
-   "median_value_per_unit": 197820,
-   "p25_value_per_unit": 183840,
-   "p75_value_per_unit": 213840,
+   "count": 399,
+   "median_value_per_unit": 197607,
+   "p25_value_per_unit": 183520,
+   "p75_value_per_unit": 213360,
    "tax_rate": 0.00647
   },
   "Fourplex": {
-   "count": 824,
-   "median_value_per_unit": 232367,
-   "p25_value_per_unit": 209750,
-   "p75_value_per_unit": 257275,
+   "count": 832,
+   "median_value_per_unit": 232117,
+   "p25_value_per_unit": 209050,
+   "p75_value_per_unit": 256717,
    "tax_rate": 0.00647
+  },
+  "signals": {
+   "buildings": 11856,
+   "median_ppu": 289878,
+   "growth": 33.0,
+   "walk": 40,
+   "reno": 14.2,
+   "metro_800": 1,
+   "lead_found": 10,
+   "value_add": 475,
+   "underbuilt": 1819,
+   "median_year": 1967,
+   "city_growth": 37.0
   }
  },
  "Outremont": {
@@ -269,16 +334,16 @@
    "median_value_per_m2": 6412
   },
   "Duplex": {
-   "count": 412,
+   "count": 410,
    "median_value_per_unit": 934042,
-   "p25_value_per_unit": 749034,
+   "p25_value_per_unit": 743200,
    "p75_value_per_unit": 1103134,
    "tax_rate": 0.00634
   },
   "House": {
-   "count": 1963,
-   "median_value_per_unit": 1979500,
-   "p25_value_per_unit": 1629600,
+   "count": 1895,
+   "median_value_per_unit": 1978733,
+   "p25_value_per_unit": 1626767,
    "p75_value_per_unit": 2535900,
    "tax_rate": 0.00634
   },
@@ -290,8 +355,8 @@
    "tax_rate": 0.00634
   },
   "Triplex": {
-   "count": 366,
-   "median_value_per_unit": 600667,
+   "count": 365,
+   "median_value_per_unit": 599556,
    "p25_value_per_unit": 539344,
    "p75_value_per_unit": 704411,
    "tax_rate": 0.00634
@@ -302,6 +367,19 @@
    "p25_value_per_unit": 372092,
    "p75_value_per_unit": 597325,
    "tax_rate": 0.00634
+  },
+  "signals": {
+   "buildings": 2937,
+   "median_ppu": 666400,
+   "growth": 36.0,
+   "walk": 71,
+   "reno": 55.5,
+   "metro_800": 55,
+   "lead_found": 72,
+   "value_add": 134,
+   "underbuilt": 88,
+   "median_year": 1925,
+   "city_growth": 37.0
   }
  },
  "Rosemont–La Petite-Patrie": {
@@ -314,10 +392,10 @@
    "median_value_per_m2": 5854
   },
   "House": {
-   "count": 3062,
-   "median_value_per_unit": 832316,
-   "p25_value_per_unit": 666933,
-   "p75_value_per_unit": 1068667,
+   "count": 3060,
+   "median_value_per_unit": 832534,
+   "p25_value_per_unit": 667300,
+   "p75_value_per_unit": 1069133,
    "tax_rate": 0.00659
   },
   "Duplex": {
@@ -354,6 +432,19 @@
    "p25_value_per_unit": 151429,
    "p75_value_per_unit": 203572,
    "tax_rate": 0.00659
+  },
+  "signals": {
+   "buildings": 19173,
+   "median_ppu": 311439,
+   "growth": 34.0,
+   "walk": 63,
+   "reno": 39.3,
+   "metro_800": 28,
+   "lead_found": 77,
+   "value_add": 1117,
+   "underbuilt": 1573,
+   "median_year": 1946,
+   "city_growth": 37.0
   }
  },
  "Côte-des-Neiges–Notre-Dame-de-Grâce": {
@@ -366,10 +457,10 @@
    "median_value_per_m2": 5634
   },
   "House": {
-   "count": 6349,
-   "median_value_per_unit": 1106533,
-   "p25_value_per_unit": 848367,
-   "p75_value_per_unit": 1422000,
+   "count": 6317,
+   "median_value_per_unit": 1106167,
+   "p25_value_per_unit": 848400,
+   "p75_value_per_unit": 1421500,
    "tax_rate": 0.00636
   },
   "6+ units": {
@@ -380,24 +471,24 @@
    "tax_rate": 0.00636
   },
   "Triplex": {
-   "count": 2216,
-   "median_value_per_unit": 313500,
-   "p25_value_per_unit": 267678,
-   "p75_value_per_unit": 391856,
+   "count": 2211,
+   "median_value_per_unit": 313667,
+   "p25_value_per_unit": 267878,
+   "p75_value_per_unit": 392133,
    "tax_rate": 0.00636
   },
   "Fourplex": {
-   "count": 287,
+   "count": 286,
    "median_value_per_unit": 275758,
    "p25_value_per_unit": 255508,
    "p75_value_per_unit": 345908,
    "tax_rate": 0.00636
   },
   "Duplex": {
-   "count": 5860,
+   "count": 5858,
    "median_value_per_unit": 453117,
    "p25_value_per_unit": 383666,
-   "p75_value_per_unit": 556316,
+   "p75_value_per_unit": 556216,
    "tax_rate": 0.00636
   },
   "Fiveplex": {
@@ -406,6 +497,19 @@
    "p25_value_per_unit": 213933,
    "p75_value_per_unit": 311073,
    "tax_rate": 0.00636
+  },
+  "signals": {
+   "buildings": 16930,
+   "median_ppu": 381050,
+   "growth": 41.0,
+   "walk": 62,
+   "reno": 21.5,
+   "metro_800": 34,
+   "lead_found": 75,
+   "value_add": 1384,
+   "underbuilt": 2788,
+   "median_year": 1948,
+   "city_growth": 37.0
   }
  },
  "Ahuntsic-Cartierville": {
@@ -418,15 +522,15 @@
    "median_value_per_m2": 4337
   },
   "House": {
-   "count": 7990,
-   "median_value_per_unit": 750400,
-   "p25_value_per_unit": 620933,
-   "p75_value_per_unit": 924000,
+   "count": 7984,
+   "median_value_per_unit": 749834,
+   "p25_value_per_unit": 620800,
+   "p75_value_per_unit": 923400,
    "tax_rate": 0.0065
   },
   "Triplex": {
-   "count": 3557,
-   "median_value_per_unit": 277456,
+   "count": 3556,
+   "median_value_per_unit": 277433,
    "p25_value_per_unit": 247033,
    "p75_value_per_unit": 309900,
    "tax_rate": 0.0065
@@ -439,7 +543,7 @@
    "tax_rate": 0.0065
   },
   "Duplex": {
-   "count": 5055,
+   "count": 5056,
    "median_value_per_unit": 381234,
    "p25_value_per_unit": 333200,
    "p75_value_per_unit": 434534,
@@ -458,6 +562,19 @@
    "p25_value_per_unit": 128624,
    "p75_value_per_unit": 183497,
    "tax_rate": 0.0065
+  },
+  "signals": {
+   "buildings": 19810,
+   "median_ppu": 303800,
+   "growth": 36.0,
+   "walk": 49,
+   "reno": 22.7,
+   "metro_800": 15,
+   "lead_found": 77,
+   "value_add": 1882,
+   "underbuilt": 4038,
+   "median_year": 1957,
+   "city_growth": 37.0
   }
  },
  "Le Plateau-Mont-Royal": {
@@ -470,17 +587,17 @@
    "median_value_per_m2": 6108
   },
   "House": {
-   "count": 2005,
-   "median_value_per_unit": 1174000,
-   "p25_value_per_unit": 972800,
-   "p75_value_per_unit": 1411767,
+   "count": 1997,
+   "median_value_per_unit": 1173633,
+   "p25_value_per_unit": 972567,
+   "p75_value_per_unit": 1410267,
    "tax_rate": 0.00651
   },
   "Duplex": {
-   "count": 2749,
-   "median_value_per_unit": 489100,
+   "count": 2742,
+   "median_value_per_unit": 488933,
    "p25_value_per_unit": 404534,
-   "p75_value_per_unit": 605700,
+   "p75_value_per_unit": 605550,
    "tax_rate": 0.00651
   },
   "Fiveplex": {
@@ -491,17 +608,17 @@
    "tax_rate": 0.00651
   },
   "Triplex": {
-   "count": 2909,
+   "count": 2907,
    "median_value_per_unit": 412167,
    "p25_value_per_unit": 348200,
    "p75_value_per_unit": 491667,
    "tax_rate": 0.00651
   },
   "6+ units": {
-   "count": 1782,
-   "median_value_per_unit": 238003,
+   "count": 1781,
+   "median_value_per_unit": 237914,
    "p25_value_per_unit": 195083,
-   "p75_value_per_unit": 293281,
+   "p75_value_per_unit": 292950,
    "tax_rate": 0.00651
   },
   "Fourplex": {
@@ -510,6 +627,19 @@
    "p25_value_per_unit": 266775,
    "p75_value_per_unit": 405817,
    "tax_rate": 0.00651
+  },
+  "signals": {
+   "buildings": 11719,
+   "median_ppu": 385944,
+   "growth": 33.0,
+   "walk": 75,
+   "reno": 43.5,
+   "metro_800": 42,
+   "lead_found": 61,
+   "value_add": 898,
+   "underbuilt": 42,
+   "median_year": 1910,
+   "city_growth": 37.0
   }
  },
  "Saint-Laurent": {
@@ -522,10 +652,10 @@
    "median_value_per_m2": 4808
   },
   "House": {
-   "count": 8738,
-   "median_value_per_unit": 777550,
-   "p25_value_per_unit": 622267,
-   "p75_value_per_unit": 1062900,
+   "count": 8737,
+   "median_value_per_unit": 777500,
+   "p25_value_per_unit": 621967,
+   "p75_value_per_unit": 1063067,
    "tax_rate": 0.00653
   },
   "6+ units": {
@@ -536,24 +666,24 @@
    "tax_rate": 0.00653
   },
   "Duplex": {
-   "count": 1974,
+   "count": 1980,
    "median_value_per_unit": 376725,
-   "p25_value_per_unit": 336816,
-   "p75_value_per_unit": 423984,
+   "p25_value_per_unit": 336700,
+   "p75_value_per_unit": 424166,
    "tax_rate": 0.00653
   },
   "Fourplex": {
-   "count": 296,
-   "median_value_per_unit": 252938,
-   "p25_value_per_unit": 215150,
-   "p75_value_per_unit": 323583,
+   "count": 299,
+   "median_value_per_unit": 252925,
+   "p25_value_per_unit": 214783,
+   "p75_value_per_unit": 323050,
    "tax_rate": 0.00653
   },
   "Triplex": {
    "count": 907,
-   "median_value_per_unit": 287856,
-   "p25_value_per_unit": 258122,
-   "p75_value_per_unit": 316333,
+   "median_value_per_unit": 288744,
+   "p25_value_per_unit": 258333,
+   "p75_value_per_unit": 316433,
    "tax_rate": 0.00653
   },
   "Fiveplex": {
@@ -562,6 +692,19 @@
    "p25_value_per_unit": 206727,
    "p75_value_per_unit": 274453,
    "tax_rate": 0.00653
+  },
+  "signals": {
+   "buildings": 12619,
+   "median_ppu": 327816,
+   "growth": 34.0,
+   "walk": 38,
+   "reno": 11.3,
+   "metro_800": 12,
+   "lead_found": 14,
+   "value_add": 754,
+   "underbuilt": 1906,
+   "median_year": 1961,
+   "city_growth": 37.0
   }
  },
  "Verdun": {
@@ -574,46 +717,59 @@
    "median_value_per_m2": 5990
   },
   "House": {
-   "count": 2768,
-   "median_value_per_unit": 958250,
-   "p25_value_per_unit": 785267,
-   "p75_value_per_unit": 1260300,
-   "tax_rate": 0.00656
-  },
-  "Fourplex": {
-   "count": 953,
-   "median_value_per_unit": 249775,
-   "p25_value_per_unit": 218675,
-   "p75_value_per_unit": 272550,
+   "count": 2599,
+   "median_value_per_unit": 957467,
+   "p25_value_per_unit": 787800,
+   "p75_value_per_unit": 1265533,
    "tax_rate": 0.00656
   },
   "Fiveplex": {
-   "count": 201,
-   "median_value_per_unit": 243060,
-   "p25_value_per_unit": 220887,
-   "p75_value_per_unit": 275093,
+   "count": 198,
+   "median_value_per_unit": 244270,
+   "p25_value_per_unit": 221407,
+   "p75_value_per_unit": 275280,
    "tax_rate": 0.00656
   },
   "Duplex": {
-   "count": 2048,
-   "median_value_per_unit": 379700,
-   "p25_value_per_unit": 337984,
-   "p75_value_per_unit": 432634,
+   "count": 1956,
+   "median_value_per_unit": 376342,
+   "p25_value_per_unit": 336150,
+   "p75_value_per_unit": 425684,
    "tax_rate": 0.00656
   },
   "6+ units": {
-   "count": 1138,
-   "median_value_per_unit": 197606,
-   "p25_value_per_unit": 177872,
-   "p75_value_per_unit": 215856,
+   "count": 1133,
+   "median_value_per_unit": 197639,
+   "p25_value_per_unit": 177939,
+   "p75_value_per_unit": 216333,
    "tax_rate": 0.00656
   },
   "Triplex": {
-   "count": 1063,
-   "median_value_per_unit": 288856,
-   "p25_value_per_unit": 254467,
-   "p75_value_per_unit": 342722,
+   "count": 1045,
+   "median_value_per_unit": 287900,
+   "p25_value_per_unit": 254256,
+   "p75_value_per_unit": 340644,
    "tax_rate": 0.00656
+  },
+  "Fourplex": {
+   "count": 943,
+   "median_value_per_unit": 249525,
+   "p25_value_per_unit": 218550,
+   "p75_value_per_unit": 271975,
+   "tax_rate": 0.00656
+  },
+  "signals": {
+   "buildings": 7908,
+   "median_ppu": 286650,
+   "growth": 41.0,
+   "walk": 69,
+   "reno": 53.8,
+   "metro_800": 47,
+   "lead_found": 30,
+   "value_add": 302,
+   "underbuilt": 375,
+   "median_year": 1941,
+   "city_growth": 37.0
   }
  },
  "Rivière-des-Prairies–Pointe-aux-Trembles": {
@@ -626,67 +782,80 @@
    "median_value_per_m2": 3089
   },
   "House": {
-   "count": 19331,
-   "median_value_per_unit": 471233,
-   "p25_value_per_unit": 408900,
-   "p75_value_per_unit": 558433,
+   "count": 19397,
+   "median_value_per_unit": 470600,
+   "p25_value_per_unit": 408367,
+   "p75_value_per_unit": 557700,
    "tax_rate": 0.0071
   },
   "Duplex": {
-   "count": 1124,
-   "median_value_per_unit": 263925,
-   "p25_value_per_unit": 225834,
-   "p75_value_per_unit": 309150,
-   "tax_rate": 0.0071
-  },
-  "Fiveplex": {
-   "count": 73,
-   "median_value_per_unit": 189507,
-   "p25_value_per_unit": 151007,
-   "p75_value_per_unit": 223460,
+   "count": 1137,
+   "median_value_per_unit": 262034,
+   "p25_value_per_unit": 223184,
+   "p75_value_per_unit": 307466,
    "tax_rate": 0.0071
   },
   "Fourplex": {
-   "count": 505,
+   "count": 507,
    "median_value_per_unit": 220225,
    "p25_value_per_unit": 191692,
    "p75_value_per_unit": 241742,
    "tax_rate": 0.0071
   },
+  "Fiveplex": {
+   "count": 73,
+   "median_value_per_unit": 188713,
+   "p25_value_per_unit": 151007,
+   "p75_value_per_unit": 223400,
+   "tax_rate": 0.0071
+  },
   "Triplex": {
-   "count": 1039,
-   "median_value_per_unit": 233611,
-   "p25_value_per_unit": 195722,
-   "p75_value_per_unit": 271856,
+   "count": 1044,
+   "median_value_per_unit": 232528,
+   "p25_value_per_unit": 195056,
+   "p75_value_per_unit": 271300,
    "tax_rate": 0.0071
   },
   "6+ units": {
-   "count": 689,
-   "median_value_per_unit": 151242,
+   "count": 691,
+   "median_value_per_unit": 151161,
    "p25_value_per_unit": 139757,
    "p75_value_per_unit": 165906,
    "tax_rate": 0.0071
+  },
+  "signals": {
+   "buildings": 23272,
+   "median_ppu": 223115,
+   "growth": 37.0,
+   "walk": 36,
+   "reno": 12.4,
+   "metro_800": 3,
+   "lead_found": 41,
+   "value_add": 1495,
+   "underbuilt": 2223,
+   "median_year": 1983,
+   "city_growth": 37.0
   }
  },
  "L'Île-Bizard–Sainte-Geneviève": {
   "Duplex": {
-   "count": 158,
-   "median_value_per_unit": 252808,
-   "p25_value_per_unit": 212316,
-   "p75_value_per_unit": 337934,
+   "count": 148,
+   "median_value_per_unit": 251175,
+   "p25_value_per_unit": 208766,
+   "p75_value_per_unit": 321400,
    "tax_rate": 0.00725
   },
   "House": {
-   "count": 5004,
+   "count": 4928,
    "median_value_per_unit": 647667,
-   "p25_value_per_unit": 515500,
-   "p75_value_per_unit": 785200,
+   "p25_value_per_unit": 517233,
+   "p75_value_per_unit": 782400,
    "tax_rate": 0.00725
   },
   "Fourplex": {
-   "count": 48,
-   "median_value_per_unit": 202188,
-   "p25_value_per_unit": 165058,
+   "count": 47,
+   "median_value_per_unit": 199225,
+   "p25_value_per_unit": 162200,
    "p75_value_per_unit": 231092,
    "tax_rate": 0.00725
   },
@@ -699,25 +868,38 @@
    "median_value_per_m2": 3489
   },
   "Triplex": {
-   "count": 117,
-   "median_value_per_unit": 214356,
+   "count": 114,
+   "median_value_per_unit": 214928,
    "p25_value_per_unit": 165733,
    "p75_value_per_unit": 236367,
    "tax_rate": 0.00725
   },
   "6+ units": {
-   "count": 77,
-   "median_value_per_unit": 148111,
-   "p25_value_per_unit": 132061,
-   "p75_value_per_unit": 165494,
+   "count": 75,
+   "median_value_per_unit": 148600,
+   "p25_value_per_unit": 133100,
+   "p75_value_per_unit": 166128,
    "tax_rate": 0.00725
   },
   "Fiveplex": {
-   "count": 21,
-   "median_value_per_unit": 214827,
-   "p25_value_per_unit": 143973,
+   "count": 22,
+   "median_value_per_unit": 192650,
+   "p25_value_per_unit": 138540,
    "p75_value_per_unit": 231360,
    "tax_rate": 0.00725
+  },
+  "signals": {
+   "buildings": 5316,
+   "median_ppu": 215357,
+   "growth": 40.0,
+   "walk": 22,
+   "reno": 5.1,
+   "metro_800": 52,
+   "lead_found": 43,
+   "value_add": 294,
+   "underbuilt": 314,
+   "median_year": 1986,
+   "city_growth": 37.0
   }
  },
  "Pierrefonds-Roxboro": {
@@ -730,46 +912,59 @@
    "median_value_per_m2": 3566
   },
   "House": {
-   "count": 15285,
-   "median_value_per_unit": 570233,
-   "p25_value_per_unit": 505300,
-   "p75_value_per_unit": 681100,
+   "count": 15328,
+   "median_value_per_unit": 569900,
+   "p25_value_per_unit": 504867,
+   "p75_value_per_unit": 679433,
    "tax_rate": 0.00668
   },
   "Triplex": {
-   "count": 268,
-   "median_value_per_unit": 263894,
+   "count": 264,
+   "median_value_per_unit": 263556,
    "p25_value_per_unit": 237322,
    "p75_value_per_unit": 302089,
    "tax_rate": 0.00668
   },
   "Duplex": {
-   "count": 204,
-   "median_value_per_unit": 314442,
-   "p25_value_per_unit": 275216,
-   "p75_value_per_unit": 365350,
+   "count": 189,
+   "median_value_per_unit": 313834,
+   "p25_value_per_unit": 275034,
+   "p75_value_per_unit": 364566,
    "tax_rate": 0.00668
   },
   "Fourplex": {
-   "count": 50,
+   "count": 48,
    "median_value_per_unit": 240267,
-   "p25_value_per_unit": 205558,
+   "p25_value_per_unit": 206467,
    "p75_value_per_unit": 276533,
    "tax_rate": 0.00668
   },
   "6+ units": {
    "count": 218,
-   "median_value_per_unit": 168462,
-   "p25_value_per_unit": 146422,
+   "median_value_per_unit": 168315,
+   "p25_value_per_unit": 146262,
    "p75_value_per_unit": 184608,
    "tax_rate": 0.00668
   },
   "Fiveplex": {
-   "count": 17,
-   "median_value_per_unit": 169727,
-   "p25_value_per_unit": 160467,
-   "p75_value_per_unit": 176360,
+   "count": 15,
+   "median_value_per_unit": 171167,
+   "p25_value_per_unit": 161240,
+   "p75_value_per_unit": 188453,
    "tax_rate": 0.00668
+  },
+  "signals": {
+   "buildings": 16135,
+   "median_ppu": 251603,
+   "growth": 47.0,
+   "walk": 29,
+   "reno": 6.6,
+   "metro_800": 0,
+   "lead_found": 5,
+   "value_add": 509,
+   "underbuilt": 637,
+   "median_year": 1972,
+   "city_growth": 37.0
   }
  },
  "Montréal-Nord": {
@@ -789,10 +984,10 @@
    "tax_rate": 0.00738
   },
   "House": {
-   "count": 4228,
-   "median_value_per_unit": 438833,
-   "p25_value_per_unit": 383933,
-   "p75_value_per_unit": 526067,
+   "count": 4224,
+   "median_value_per_unit": 438800,
+   "p25_value_per_unit": 383833,
+   "p75_value_per_unit": 525900,
    "tax_rate": 0.00738
   },
   "Duplex": {
@@ -822,6 +1017,19 @@
    "p25_value_per_unit": 190233,
    "p75_value_per_unit": 226756,
    "tax_rate": 0.00738
+  },
+  "signals": {
+   "buildings": 11649,
+   "median_ppu": 221480,
+   "growth": 36.0,
+   "walk": 39,
+   "reno": 10.4,
+   "metro_800": 0,
+   "lead_found": 10,
+   "value_add": 1078,
+   "underbuilt": 2598,
+   "median_year": 1963,
+   "city_growth": 37.0
   }
  },
  "Villeray–Saint-Michel–Parc-Extension": {
@@ -855,8 +1063,8 @@
    "tax_rate": 0.0066
   },
   "Duplex": {
-   "count": 6580,
-   "median_value_per_unit": 334892,
+   "count": 6581,
+   "median_value_per_unit": 334916,
    "p25_value_per_unit": 290366,
    "p75_value_per_unit": 397500,
    "tax_rate": 0.0066
@@ -874,6 +1082,19 @@
    "p25_value_per_unit": 178440,
    "p75_value_per_unit": 271267,
    "tax_rate": 0.0066
+  },
+  "signals": {
+   "buildings": 19837,
+   "median_ppu": 266133,
+   "growth": 37.0,
+   "walk": 68,
+   "reno": 21.4,
+   "metro_800": 52,
+   "lead_found": 50,
+   "value_add": 1532,
+   "underbuilt": 786,
+   "median_year": 1952,
+   "city_growth": 37.0
   }
  },
  "Saint-Léonard": {
@@ -926,6 +1147,19 @@
    "p25_value_per_unit": 221133,
    "p75_value_per_unit": 244800,
    "tax_rate": 0.00682
+  },
+  "signals": {
+   "buildings": 10102,
+   "median_ppu": 282517,
+   "growth": 33.0,
+   "walk": 43,
+   "reno": 12.3,
+   "metro_800": 0,
+   "lead_found": 0,
+   "value_add": 303,
+   "underbuilt": 3076,
+   "median_year": 1969,
+   "city_growth": 37.0
   }
  },
  "Anjou": {
@@ -937,10 +1171,10 @@
    "tax_rate": 0.0074
   },
   "House": {
-   "count": 2880,
+   "count": 2881,
    "median_value_per_unit": 576967,
    "p25_value_per_unit": 494133,
-   "p75_value_per_unit": 670433,
+   "p75_value_per_unit": 669900,
    "tax_rate": 0.0074
   },
   "Duplex": {
@@ -978,6 +1212,19 @@
    "p25_value_per_unit": 172887,
    "p75_value_per_unit": 219480,
    "tax_rate": 0.0074
+  },
+  "signals": {
+   "buildings": 6103,
+   "median_ppu": 271711,
+   "growth": 35.0,
+   "walk": 40,
+   "reno": 24.1,
+   "metro_800": 0,
+   "lead_found": 18,
+   "value_add": 326,
+   "underbuilt": 1025,
+   "median_year": 1967,
+   "city_growth": 37.0
   }
  }
 }

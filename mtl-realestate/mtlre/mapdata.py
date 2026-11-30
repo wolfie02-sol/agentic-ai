@@ -45,7 +45,32 @@ def r5(v):
     return round(v, 5)
 
 
-def export(site_dir: Path, limits_geojson: Path, gtfs_zip: Path, food_csv: Path, parks_json: Path, bixi_json: Path, signs_csv: Path) -> dict:
+def streets(geobase: Path, out: Path) -> int:
+    """Every street of the Géobase network, simplified, with its name and class (for drawing and labels)."""
+    names, idx = [], {}
+    segs = []
+    for f in json.load(open(geobase, encoding="utf-8"))["features"]:
+        p, g = f["properties"], f["geometry"]
+        nm = " ".join(x for x in ((p.get("TYP_VOIE") or "").capitalize() if p.get("TYP_VOIE") not in ("voie",) else "", p.get("LIE_VOIE") or "", p.get("NOM_VOIE") or "", p.get("DIR_VOIE") or "") if x).strip()
+        if "Non-nommée" in nm or not p.get("NOM_VOIE"):
+            nm = ""
+        i = idx.get(nm)
+        if i is None:
+            i = idx[nm] = len(names)
+            names.append(nm)
+        lines = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+        for pts in lines:
+            pts = [(x, y) for x, y, *_ in pts]
+            simp = _simplify(pts, 0.00002) if len(pts) > 2 else pts
+            flat = []
+            for x, y in simp:
+                flat += [round(x * 1e5) + 7_400_000, round(y * 1e5) - 4_500_000]
+            segs.append([i, int(p.get("CLASSE") or 0), flat])
+    (out / "streets.json").write_text(json.dumps({"names": names, "segs": segs}, ensure_ascii=False, separators=(",", ":")))
+    return len(segs)
+
+
+def export(site_dir: Path, limits_geojson: Path, gtfs_zip: Path, food_csv: Path, parks_json: Path, bixi_json: Path, signs_csv: Path, geobase: Path | None = None) -> dict:
     out = site_dir / "map"
     out.mkdir(parents=True, exist_ok=True)
     # boroughs and cities of the island
@@ -101,4 +126,6 @@ def export(site_dir: Path, limits_geojson: Path, gtfs_zip: Path, food_csv: Path,
         mask = sum(1 << k for k, c in enumerate(["resident", "cleaning", "paid", "limit", "none", "ev"]) if c in cats)
         rows += [round(la * 1e5) - 4_500_000, round(lo * 1e5) + 7_400_000, mask, i]
     (out / "parking.json").write_text(json.dumps({"texts": texts, "flat": rows, "lat0": 45, "lon0": -74}, ensure_ascii=False, separators=(",", ":")))
+    if geobase:
+        streets(geobase, out)
     return {f.name: f.stat().st_size // 1000 for f in out.glob("*.json")}

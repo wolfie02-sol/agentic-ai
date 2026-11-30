@@ -17,7 +17,7 @@ import re
 import sqlite3
 import statistics
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROLL_URL = ("https://donnees.montreal.ca/dataset/4ad6baea-4d2c-460f-a8bf-5d000db498f7/resource/"
@@ -90,6 +90,17 @@ def build(roll_csv: Path, taxes_csv: Path, db_path: Path) -> dict:
             if c is not None:
                 taxes[(c, street_key(t["street"], t["orient"]))].append(t)
 
+    # The roll's own borough code (NO_ARROND_ILE_CUM, e.g. REM12) maps to the tax data's borough name; learn the
+    # mapping from addresses that exist in a single borough, then only match tax bills within the right borough.
+    votes: dict[str, Counter] = defaultdict(Counter)
+    with open(roll_csv, encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f):
+            cands = taxes.get((civic(r["CIVIQUE_DEBUT"]), street_key(r["NOM_RUE"])), [])
+            bs = {t["borough"] for t in cands}
+            if len(bs) == 1:
+                votes[r["NO_ARROND_ILE_CUM"]][bs.pop()] += 1
+    code_borough = {code: c.most_common(1)[0][0] for code, c in votes.items() if c and c.most_common(1)[0][1] >= 200}
+
     db = sqlite3.connect(db_path)
     db.executescript("""
         DROP TABLE IF EXISTS properties;
@@ -107,7 +118,8 @@ def build(roll_csv: Path, taxes_csv: Path, db_path: Path) -> dict:
             key = (c, street_key(r["NOM_RUE"]))
             area = re.search(r"\((.*?)\)", r["NOM_RUE"] or "")
             hit = None
-            cands = taxes.get(key, [])
+            want = code_borough.get(r["NO_ARROND_ILE_CUM"])
+            cands = [t for t in taxes.get(key, []) if t["borough"] == want] if want else []
             if r["CATEGORIE_UEF"] == "Condominium":
                 suite = (r["SUITE_DEBUT"] or "").strip().lstrip("0")
                 hit = next((t for t in cands if t["suite"].strip().lstrip("0") == suite and suite), None)

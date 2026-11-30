@@ -357,11 +357,11 @@ class RecordsAnalyst:
                 return None if hide else n[i] if isinstance(n[i], str) else None
             metro, metro_m = name(0), n[1]
             if metro_m is not None and metro_m <= 600:
-                ctx.pros.append(f"{metro_m} m from {metro + ' metro' if metro else 'a metro station'}")
+                ctx.pros.append(f"{metro_m} m walk to {metro + ' metro' if metro else 'a metro station'}")
             elif metro_m is not None and metro_m > 2000:
-                ctx.notes.append(f"Nearest metro{' (' + metro + ')' if metro else ''} is {metro_m / 1000:.1f} km away: renters often pay less without a metro nearby.")
+                ctx.notes.append(f"Nearest metro{' (' + metro + ')' if metro else ''} is a {metro_m / 1000:.1f} km walk: renters often pay less without a metro nearby.")
             if n[3] is not None and n[3] <= 500:
-                ctx.pros.append(f"Supermarket {n[3]} m away" + (f" ({name(2)})" if name(2) else ""))
+                ctx.pros.append(f"Supermarket {n[3]} m walk" + (f" ({name(2)})" if name(2) else ""))
             ctx.numbers["nearby"] = {"metro": [metro, metro_m], "supermarket": [name(2), n[3]], "grocery": [name(4), n[5]],
                                      "daycare": [name(6), n[7]], "park": [name(8), n[9]], "bixi": [name(10), n[11]]}
         k = r.get("k")
@@ -372,7 +372,50 @@ class RecordsAnalyst:
             ctx.numbers["parking"] = {"rules": cats, "signs": k[1]}
 
 
-# ----- 7. Condo analyst --------------------------------------------------------------------------
+# ----- 7. Market analyst ------------------------------------------------------------------------
+
+class MarketAnalyst:
+    """Where the building sits in its market: valuation growth, neighbours, renovation activity, new supply, walkability."""
+    name = "Market analyst"
+
+    def run(self, ctx: Context) -> None:
+        x = (ctx.records or {}).get("x") or {}
+        if not x:
+            return
+        n = ctx.numbers
+        n["signals"] = x
+        sig = (ctx.boroughs.get(ctx.listing.get("borough") or "", {}) or {}).get("signals", {})
+        bg = sig.get("growth")
+        g = x.get("growth")
+        if g is not None:
+            ref = f"the borough's median was +{bg:.0f}%" if bg is not None else "the city's median was +37%"
+            if bg is not None and g >= bg + 8:
+                ctx.pros.append(f"City valuation rose {g:+.0f}% from 2022 to 2025; {ref}")
+            elif bg is not None and g <= bg - 12:
+                ctx.notes.append(f"City valuation rose only {g:+.0f}% from 2022 to 2025; {ref}.")
+        v = x.get("vs_nbr")
+        if v is not None and v <= -15:
+            ctx.pros.append(f"Valued {abs(v):.0f}% below similar buildings within 400 m")
+        elif v is not None and v >= 30:
+            ctx.notes.append(f"Valued {v:.0f}% above similar buildings within 400 m: check what justifies it.")
+        r = x.get("reno")
+        if r is not None and sig.get("reno") is not None and r >= sig["reno"] * 1.4 and r >= 30:
+            ctx.pros.append(f"Busy renovation area: {r:.0f} permits per 100 buildings within 400 m since 2023 (borough: {sig['reno']:.0f})")
+        p = x.get("pipeline")
+        if p and p >= 300:
+            ctx.notes.append(f"{p:,} new units in construction permits within 1 km since 2023: more choice for tenants nearby.")
+        w = x.get("walk")
+        if w is not None and w >= 80:
+            ctx.pros.append(f"Walk access score {w}/100: metro, groceries and parks within an easy walk")
+        elif w is not None and w <= 30:
+            ctx.notes.append(f"Walk access score {w}/100: most errands need a car.")
+        if x.get("value_add"):
+            ctx.pros.append("Value-add candidate: older building, no permit in 20 years, valued below its neighbours")
+        if x.get("underbuilt"):
+            ctx.pros.append("Large lot for the building: there may be room to add units (zoning decides)")
+
+
+# ----- 8. Condo analyst --------------------------------------------------------------------------
 
 CONDO_FLAGS = [
     (3, r"cotisations? sp[ée]ciales?|special assessments?", "A special assessment is mentioned: owners are being asked for extra money"),
@@ -430,7 +473,7 @@ class CondoAnalyst:
 
 # ----- Orchestrator ------------------------------------------------------------------------------
 
-TEAM = [ListingReader(), RevenueAnalyst(), CostAnalyst(), RiskInspector(), NeighbourhoodAnalyst(), RecordsAnalyst(), CondoAnalyst()]
+TEAM = [ListingReader(), RevenueAnalyst(), CostAnalyst(), RiskInspector(), NeighbourhoodAnalyst(), RecordsAnalyst(), MarketAnalyst(), CondoAnalyst()]
 
 
 def score(ctx: Context) -> int:

@@ -13,6 +13,7 @@ A team of analysis agents that reads Montreal real estate listings and scores th
 | Neighbourhood analyst | Price per unit against the borough's typical value for the same building type. |
 
 | Records analyst | Building permits since 1990, the city's lead service line test, distances to metro, supermarket, grocery, daycare, park and Bixi, and the parking rules posted out front. |
+| Market analyst | Valuation change 2022→2025 against the borough, value against similar buildings within 400 m, renovation activity nearby, new units in permits within 1 km, a walk access score, and value-add or large-lot flags. |
 | Condo analyst | Fees per square foot, price per square foot against the borough, condo red flags (special assessments, contingency fund, lawsuits, rental rules), and the cost of living in it against renting. |
 
 Each listing gets a score from 0 to 100, a list of good points, and problems graded by severity.
@@ -29,6 +30,8 @@ Each listing gets a score from 0 to 100, a list of good points, and problems gra
 All public:
 - [donnees.montreal.ca](https://donnees.montreal.ca): assessment roll, 2026 tax bills, building permits, lead service line screening, food establishments (supermarkets, groceries, daycares), green spaces, street parking signs, borough limits.
 - STM GTFS (metro lines and stations) and Bixi GBFS (stations).
+- Géobase (city street network): every address is placed on its street from the civic ranges, and walking distances follow the streets (`mtlre/walk.py`).
+- Tax history 2021-2026: valuation growth compares 2022 and 2025, the last fully phased-in years of the 2020 and 2023 rolls.
 
 Rules and sources are in `mtlre/rules.py`. Lead result codes follow the city's own lead map.
 

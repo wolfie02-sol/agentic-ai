@@ -72,6 +72,10 @@ def _records(db: sqlite3.Connection, names: "Dict", signs: "Dict") -> dict[str, 
         r = recs.get(f"{c}|{sk}")
         if r is not None:
             r["l"] = [status, date]
+    for c, sk, data in db.execute("SELECT civic, skey, data FROM signals"):
+        r = recs.get(f"{c}|{sk}")
+        if r is not None:
+            r["x"] = json.loads(data)
     for row in db.execute("SELECT civic, skey, lat, lon, metro, metro_m, super, super_m, grocery, grocery_m, daycare, daycare_m, "
                           "park, park_m, bixi, bixi_m, parking, signs FROM places"):
         r = recs.get(f"{row[0]}|{row[1]}")
@@ -127,9 +131,12 @@ def export(db_path: Path, site_dir: Path, bucket_bytes: int = 600_000) -> dict:
         p = r.get("p") or []
         last = int(p[0][0][:4]) if p and p[0][0][:4].isdigit() else None
         g = r.get("g") or [None, None]
+        x = r.get("x") or {}
         rows_by_b[r["o"]].append([r["a"], TYPES.index(t), units, year, floors, bld, land, value, tax,
                                   si, m("metro"), m("super"), m("grocery"), m("daycare"), m("park"), m("bixi"),
-                                  LEAD[(r.get("l") or [None])[0]], r.get("pc", 0), last, flags, g[0], g[1]])
+                                  LEAD[(r.get("l") or [None])[0]], r.get("pc", 0), last, flags, g[0], g[1],
+                                  x.get("walk"), x.get("growth"), x.get("vs_nbr"), x.get("reno"), x.get("pipeline"),
+                                  (1 if x.get("value_add") else 0) | (2 if x.get("underbuilt") else 0)])
     files = {}
     for i, (borough, rows) in enumerate(sorted(rows_by_b.items())):
         name = re.sub(r"[^a-z0-9]+", "-", borough.lower().encode("ascii", "ignore").decode()).strip("-") or f"b{i}"
@@ -138,13 +145,38 @@ def export(db_path: Path, site_dir: Path, bucket_bytes: int = 600_000) -> dict:
     meta = {"boroughs": files, "types": TYPES, "parking": PARK_FLAGS,
             "columns": ["address", "type", "units", "year", "floors", "building_m2", "land_m2", "value", "tax",
                         "metro", "metro_m", "super_m", "grocery_m", "daycare_m", "park_m", "bixi_m", "lead", "permits", "last_permit",
-                        "parking", "lat", "lon"]}
+                        "parking", "lat", "lon", "walk", "growth", "vs_nbr", "reno", "pipeline", "flags2"],
+            "scorecards": scorecards(rows_by_b)}
     (search / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
     sizes_addr = [p.stat().st_size for p in addr.glob("*.json")]
     sizes_search = [p.stat().st_size for p in search.glob("*.json")]
     return {"addresses": len(recs), "addr_files": len(sizes_addr), "addr_mb": round(sum(sizes_addr) / 1e6, 1), "addr_max_kb": max(sizes_addr) // 1000,
             "search_rows": sum(len(v) for v in rows_by_b.values()), "search_files": len(sizes_search), "search_mb": round(sum(sizes_search) / 1e6, 1),
             "search_max_kb": max(sizes_search) // 1000}
+
+
+def scorecards(rows_by_b: dict) -> dict:
+    """Borough-level market signals from the search rows."""
+    import statistics as st
+    out = {}
+    for b, rows in rows_by_b.items():
+        plex = [r for r in rows if r[1] in (1, 2, 3, 4, 5) and r[7] and r[2]]
+        ppu = [r[7] / r[2] for r in plex]
+        g = [r[23] for r in rows if r[23] is not None]
+        w = [r[22] for r in rows if r[22] is not None]
+        reno = [r[25] for r in rows if r[25] is not None]
+        near_metro = [r for r in rows if r[10] is not None]
+        tested = [r for r in rows if r[16] in (1, 2)]
+        out[b] = {
+            "buildings": len(rows), "median_ppu": round(st.median(ppu)) if ppu else None,
+            "growth": round(st.median(g), 1) if g else None, "walk": round(st.median(w)) if w else None,
+            "reno": round(st.median(reno), 1) if reno else None,
+            "metro_800": round(sum(1 for r in near_metro if r[10] <= 800) / len(near_metro) * 100) if near_metro else None,
+            "lead_found": round(sum(1 for r in tested if r[16] == 2) / len(tested) * 100) if tested else None,
+            "value_add": sum(1 for r in rows if (r[27] or 0) & 1), "underbuilt": sum(1 for r in rows if (r[27] or 0) & 2),
+            "median_year": round(st.median([r[3] for r in rows if r[3]])) if rows else None,
+        }
+    return out
 
 
 def record_for(db_path: Path, civic_no: int, street: str) -> dict | None:
@@ -159,6 +191,9 @@ def record_for(db_path: Path, civic_no: int, street: str) -> dict | None:
     l = db.execute("SELECT status, date FROM lead WHERE civic=? AND skey=?", (civic_no, sk)).fetchone()
     if l:
         out["l"] = list(l)
+    x = db.execute("SELECT data FROM signals WHERE civic=? AND skey=?", (civic_no, sk)).fetchone()
+    if x:
+        out["x"] = json.loads(x[0])
     row = db.execute("SELECT lat, lon, metro, metro_m, super, super_m, grocery, grocery_m, daycare, daycare_m, park, park_m, bixi, bixi_m, "
                      "parking, signs FROM places WHERE civic=? AND skey=?", (civic_no, sk)).fetchone()
     if row:

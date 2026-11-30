@@ -86,4 +86,4 @@ def test_records_analyst_reads_lead_and_permits():
     RecordsAnalyst().run(ctx)
     assert any("roof (2021)" in p and "windows (2021)" in p for p in ctx.pros)
     assert any("lead service line" in c[1] for c in ctx.cons)
-    assert any("450 m from Mont-Royal metro" in p for p in ctx.pros)
+    assert any("450 m walk to Mont-Royal metro" in p for p in ctx.pros)

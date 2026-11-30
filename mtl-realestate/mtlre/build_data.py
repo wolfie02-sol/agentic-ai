@@ -32,8 +32,11 @@ def download_roll(dest: Path) -> None:
 
 
 def download_taxes(dest: Path) -> None:
-    """One row per tax account for the latest year: taxable value and total tax."""
+    """One row per tax account for the latest year (taxable value, total tax), plus every year's value in taxes_history.csv."""
     meta = json.load(_open(market.TAX_DATASET))
+    hist_f = open(dest.with_name("taxes_history.csv"), "w", newline="", encoding="utf-8")
+    hist = csv.writer(hist_f)
+    hist.writerow(["borough", "account", "civic", "street", "orient", "suite", "values"])
     with open(dest, "w", newline="", encoding="utf-8") as fh:
         out = csv.writer(fh)
         out.writerow(["borough", "year", "account", "civic", "civic2", "street_type", "street", "orient", "suite", "value", "tax"])
@@ -50,13 +53,20 @@ def download_taxes(dest: Path) -> None:
                     except (KeyError, ValueError):
                         continue
                     a = acc.get(row["NO_COMPTE"])
-                    if a is None or y > a["year"]:
-                        a = acc[row["NO_COMPTE"]] = {"year": y, "value": 0.0, "tax": 0.0, "row": row}
+                    if a is None:
+                        a = acc[row["NO_COMPTE"]] = {"year": y, "value": 0.0, "tax": 0.0, "row": row, "hist": {}}
+                    a["hist"][y] = max(a["hist"].get(y, 0), v)
+                    if y > a["year"]:
+                        a.update(year=y, value=0.0, tax=0.0, row=row)
                     if y == a["year"]:
                         a["value"] = max(a["value"], v)
                         a["tax"] += m
             if not acc:
                 continue
+            for k, a in acc.items():
+                x = a["row"]
+                hist.writerow([x["NOM_ARRONDISSEMENT"], k, x["AD_EMPLAC_CIV1"].strip(), x["AD_EMPLAC_RUE"].strip(), x["AD_EMPLAC_ORIENT"].strip(),
+                               x["AD_EMPLAC_SUITE1"].strip(), json.dumps({str(y): round(v) for y, v in sorted(a["hist"].items())})])
             latest = max(a["year"] for a in acc.values())
             for k, a in acc.items():
                 if a["year"] == latest:
@@ -74,6 +84,7 @@ OPEN_DATA = {  # CKAN package -> file name; each is the dataset's CSV or JSON re
     "stationnement-sur-rue-signalisation-courant": ("parking_signs.csv", "CSV"),
     "grands-parcs-parcs-d-arrondissements-et-espaces-publics": ("parks.json", "JSON"),
     "limites-administratives-agglomeration": ("limits.geojson", "GeoJSON"),
+    "geobase": ("geobase.geojson", "GeoJSON"),
 }
 OTHER = {"stm_gtfs.zip": "https://www.stm.info/sites/default/files/gtfs/gtfs_stm.zip",
          "bixi.json": "https://gbfs.velobixi.com/gbfs/en/station_information.json"}
@@ -99,12 +110,22 @@ def download_open_data(raw: Path) -> None:
 
 def build_site_data(raw: Path, site: Path) -> None:
     """Permits, lead tests, nearby places and parking for every address; then the files the site fetches."""
-    from . import export, mapdata, places, records
+    from . import export, mapdata, places, records, signals
     db = DATA / "market.sqlite"
     print(records.build(db, raw / "permits.csv", raw / "lead.csv", raw / "stm_gtfs.zip"))
-    print(places.build(db, raw / "food.csv", raw / "parks.json", raw / "bixi.json", raw / "parking_signs.csv", raw / "stm_gtfs.zip"))
+    print(places.build(db, raw / "food.csv", raw / "parks.json", raw / "bixi.json", raw / "parking_signs.csv", raw / "stm_gtfs.zip", raw / "geobase.geojson"))
+    # valuation growth between the last (fully phased-in) years of the 2020 and 2023 rolls
+    print(signals.build(db, raw / "taxes_history.csv", ("2022", "2025")))
     print(export.export(db, site))
-    print(mapdata.export(site, raw / "limits.geojson", raw / "stm_gtfs.zip", raw / "food.csv", raw / "parks.json", raw / "bixi.json", raw / "parking_signs.csv"))
+    print(mapdata.export(site, raw / "limits.geojson", raw / "stm_gtfs.zip", raw / "food.csv", raw / "parks.json", raw / "bixi.json",
+                         raw / "parking_signs.csv", raw / "geobase.geojson"))
+    # borough scorecards go into boroughs.json so the page and the agents can use them
+    cards = json.loads((site / "search" / "meta.json").read_text())["scorecards"]
+    b = json.loads((DATA / "boroughs.json").read_text())
+    for k, v in cards.items():
+        if k in b:
+            b[k]["signals"] = v
+    (DATA / "boroughs.json").write_text(json.dumps(b, ensure_ascii=False, indent=1))
 
 
 def main() -> None:

@@ -149,67 +149,43 @@ def signs(csv_path: Path):
     return out
 
 
-def build(db_path: Path, food_csv: Path, parks_json: Path, bixi_json: Path, signs_csv: Path, gtfs_zip: Path) -> dict:
+def build(db_path: Path, food_csv: Path, parks_json: Path, bixi_json: Path, signs_csv: Path, gtfs_zip: Path, geobase: Path) -> dict:
+    """Position every address on its street (Géobase), walk the street network to each kind of place, read parking signs."""
+    from .walk import Network, walking
     db = sqlite3.connect(db_path)
-    coords = {(c, k): (la, lo) for c, k, la, lo in db.execute("SELECT civic, skey, lat, lon FROM metro")}
-    # fill missing coordinates from the nearest civic number on the same street (same side when possible)
-    by_street = defaultdict(list)
-    for (c, k), ll in coords.items():
-        by_street[k].append((c, ll))
-    for v in by_street.values():
-        v.sort()
-    filled = 0
-    for c, st in db.execute("SELECT DISTINCT civic, street FROM properties WHERE civic IS NOT NULL"):
+    fallback = {(c, k): (la, lo) for c, k, la, lo in db.execute("SELECT civic, skey, lat, lon FROM metro")}
+    addrs = {}
+    for c, st, b in db.execute("SELECT civic, street, borough FROM properties WHERE civic IS NOT NULL"):
         k = (c, street_key(st))
-        if k in coords:
-            continue
-        cand = by_street.get(k[1])
-        if not cand:
-            continue
-        same = [x for x in cand if x[0] % 2 == c % 2] or cand
-        best = min(same, key=lambda x: abs(x[0] - c))
-        if abs(best[0] - c) <= 80:
-            coords[k] = best[1]
-            filled += 1
+        if b or k not in addrs:
+            addrs[k] = b
     sup, groc, day = food(food_csv)
-    sets = {"metro": metro_stations(gtfs_zip), "super": sup, "grocery": groc, "daycare": day,
-            "park": parks(parks_json), "bixi": bixi(bixi_json)}
-    keys = list(coords)
-    lat = np.array([coords[k][0] for k in keys]); lon = np.array([coords[k][1] for k in keys])
-    kx = math.cos(math.radians(45.53)) * 111_320
-    ax, ay = lon * kx, lat * 111_320
-    nearest = {}
-    for name, pts in sets.items():
-        px = np.array([p[2] for p in pts]) * kx; py = np.array([p[1] for p in pts]) * 111_320
-        idx = np.empty(len(keys), dtype=np.int64); dist = np.empty(len(keys))
-        for a in range(0, len(keys), 4000):
-            dx = ax[a:a + 4000, None] - px[None, :]; dy = ay[a:a + 4000, None] - py[None, :]
-            d2 = dx * dx + dy * dy
-            i = d2.argmin(axis=1)
-            idx[a:a + 4000] = i; dist[a:a + 4000] = np.sqrt(d2[np.arange(len(i)), i])
-        nearest[name] = (pts, idx, dist)
+    sets = {"metro": metro_stations(gtfs_zip), "super": sup, "grocery": groc, "daycare": day, "park": parks(parks_json), "bixi": bixi(bixi_json)}
+    net = Network(geobase)
+    res = walking(net, sets, [(c, k, *(fallback.get((c, k)) or (None, None)), b) for (c, k), b in sorted(addrs.items())])
     S = Grid(signs(signs_csv), cell=0.0008)
-    rows = []
-    for n, k in enumerate(keys):
-        row = [k[0], k[1], round(float(lat[n]), 6), round(float(lon[n]), 6)]
+    rows, on_street = [], 0
+    for (c, k), (lat, lon, matched, near) in res.items():
+        on_street += matched
+        row = [c, k, lat, lon]
         for name in sets:
-            pts, idx, dist = nearest[name]
-            row += [pts[idx[n]][0], int(round(dist[n] / 10) * 10)]
-        near = S.within(lat[n], lon[n], 60)
-        cats = sorted({cat for p, _ in near for cat in p[3]})
-        texts = [t for t, _ in Counter(p[0] for p, _ in near).most_common(4)]
-        row += [",".join(cats), json.dumps(texts, ensure_ascii=False)]
+            v = near.get(name)
+            row += [v[0], v[1]] if v else [None, None]
+        hits = S.within(lat, lon, 60)
+        cats = sorted({cat for p, _ in hits for cat in p[3]})
+        texts = [t for t, _ in Counter(p[0] for p, _ in hits).most_common(4)]
+        row += [",".join(cats), json.dumps(texts, ensure_ascii=False), int(matched)]
         rows.append(row)
     db.executescript("""
         DROP TABLE IF EXISTS places;
         CREATE TABLE places (civic INTEGER, skey TEXT, lat REAL, lon REAL,
             metro TEXT, metro_m INTEGER, super TEXT, super_m INTEGER, grocery TEXT, grocery_m INTEGER,
             daycare TEXT, daycare_m INTEGER, park TEXT, park_m INTEGER, bixi TEXT, bixi_m INTEGER,
-            parking TEXT, signs TEXT);
+            parking TEXT, signs TEXT, on_street INTEGER);
     """)
-    db.executemany("INSERT INTO places VALUES (" + ",".join("?" * 18) + ")", rows)
+    db.executemany("INSERT INTO places VALUES (" + ",".join("?" * 19) + ")", rows)
     db.execute("CREATE INDEX idx_places ON places(civic, skey)")
     db.commit()
     db.close()
-    return {"addresses": len(rows), "coords_filled_from_street": filled, "supermarkets": len(sup), "groceries": len(groc),
-            "daycares": len(day), "signs": sum(len(v) for v in S.cells.values())}
+    return {"addresses": len(rows), "placed_on_street": on_street, "network_nodes": len(net.node_xy), "segments": len(net.segs),
+            "supermarkets": len(sup), "groceries": len(groc), "daycares": len(day)}

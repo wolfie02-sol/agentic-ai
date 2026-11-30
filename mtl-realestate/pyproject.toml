@@ -1,0 +1,9 @@
+[project]
+name = "mtlre"
+version = "0.1.0"
+description = "Montreal plex finder: a team of analysis agents that scores real estate listings"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest"]

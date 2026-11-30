@@ -1,0 +1,4 @@
+data/market.sqlite
+data/raw/
+__pycache__/
+.pytest_cache/

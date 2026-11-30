@@ -15,7 +15,8 @@ from pathlib import Path
 from .market import plex_type, street_key
 from .records import shard_of
 
-TYPES = ["House", "Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "Condo building", "Other"]
+TYPES = ["House", "Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "Condo building", "Other", "Land"]
+LAND_USE = "Espace de terrain non aménagé%"
 PARK_FLAGS = ["resident", "cleaning", "paid", "limit", "none", "ev"]
 LEAD = {None: 0, "no": 1, "yes": 2, "unknown": 3}
 
@@ -74,20 +75,29 @@ def risk_bits(r) -> int:
 
 def _records(db: sqlite3.Connection, names: "Dict", signs: "Dict") -> dict[str, dict]:
     recs: dict[str, dict] = {}
-    for c, st, suite, cat, units, floors, year, land, bld, value, tax, borough in db.execute(
-            "SELECT civic, street, suite, category, units, floors, year_built, land_m2, building_m2, value, tax, borough "
-            "FROM properties WHERE civic IS NOT NULL AND borough IS NOT NULL AND (use = 'Logement' OR category = 'Condominium')"):
+    for c, st, suite, cat, use, units, floors, year, land, bld, value, tax, borough in db.execute(
+            "SELECT civic, street, suite, category, use, units, floors, year_built, land_m2, building_m2, value, tax, borough "
+            "FROM properties WHERE civic IS NOT NULL AND borough IS NOT NULL AND (use = 'Logement' OR category = 'Condominium' OR use LIKE ?)", (LAND_USE,)):
         key = f"{c}|{street_key(st)}"
         r = recs.setdefault(key, {"a": f"{c} {st}", "o": borough})
+        if use and use.startswith("Espace de terrain"):
+            if "b" not in r and value:
+                r["b"] = [0, None, None, None, land, value, round(tax) if tax else None, "L"]
+            continue
         if cat == "Condominium":
             r.setdefault("s", {})[(suite or "").lstrip("0") or "?"] = [bld, value, round(tax) if tax else None]
+            cu = r.setdefault("cu", [None, None, None, None])
+            if bld:
+                cu[0] = bld if cu[0] is None else min(cu[0], bld); cu[1] = bld if cu[1] is None else max(cu[1], bld)
+            if value:
+                cu[2] = value if cu[2] is None else min(cu[2], value); cu[3] = value if cu[3] is None else max(cu[3], value)
             b = r.setdefault("b", [0, floors, year, None, land, 0, 0, "C"])
             b[0] += 1
             b[5] += value or 0
             b[6] += round(tax or 0)
         else:
             prev = r.get("b")
-            if not prev or prev[7] == "C" or (units or 0) > (prev[0] or 0):
+            if not prev or prev[7] in ("C", "L") or (units or 0) > (prev[0] or 0):
                 r["b"] = [units, floors, year, bld, land, value, round(tax) if tax else None, "P"]
     for c, sk, month, kind, text, units in db.execute("SELECT civic, skey, month, kind, text, units FROM permits ORDER BY month DESC"):
         r = recs.get(f"{c}|{sk}")
@@ -144,8 +154,8 @@ def export(db_path: Path, site_dir: Path, bucket_bytes: int = 600_000) -> dict:
         if not b:
             continue
         units, floors, year, bld, land, value, tax, cat = b
-        t = "Condo building" if cat == "C" else plex_type(units, "")
-        if t == "Other" and cat != "C":
+        t = "Condo building" if cat == "C" else "Land" if cat == "L" else plex_type(units, "")
+        if t == "Other":
             continue
         n_ = r.get("n") or [None] * 12
         order = ["metro", "super", "grocery", "daycare", "park", "bixi"]
@@ -167,7 +177,7 @@ def export(db_path: Path, site_dir: Path, bucket_bytes: int = 600_000) -> dict:
                                   (1 if x.get("value_add") else 0) | (2 if x.get("underbuilt") else 0),
                                   *((r.get("t") or [None] * 5)[i] for i in (0, 4, 2)), (r.get("e") or {}).get("hwy"), (r.get("e") or {}).get("rail"),
                                   (r.get("e") or {}).get("can"), (r.get("e") or {}).get("heat"), (r.get("d") or {}).get("str", 0), risk_bits(r),
-                                  (r.get("d") or {}).get("zone")])
+                                  (r.get("d") or {}).get("zone"), *(r.get("cu") or [None] * 4)])
     files = {}
     for i, (borough, rows) in enumerate(sorted(rows_by_b.items())):
         name = re.sub(r"[^a-z0-9]+", "-", borough.lower().encode("ascii", "ignore").decode()).strip("-") or f"b{i}"
@@ -177,7 +187,7 @@ def export(db_path: Path, site_dir: Path, bucket_bytes: int = 600_000) -> dict:
             "columns": ["address", "type", "units", "year", "floors", "building_m2", "land_m2", "value", "tax",
                         "metro", "metro_m", "super_m", "grocery_m", "daycare_m", "park_m", "bixi_m", "lead", "permits", "last_permit",
                         "parking", "lat", "lon", "walk", "growth", "vs_nbr", "reno", "pipeline", "flags2",
-                        "bus", "blue_m", "rem_m", "hwy", "rail", "canopy", "heat", "str", "risk", "zone"],
+                        "bus", "blue_m", "rem_m", "hwy", "rail", "canopy", "heat", "str", "risk", "zone", "unit_m2_min", "unit_m2_max", "unit_value_min", "unit_value_max"],
             "scorecards": scorecards(rows_by_b)}
     (search / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
     sizes_addr = [p.stat().st_size for p in addr.glob("*.json")]
@@ -192,6 +202,7 @@ def scorecards(rows_by_b: dict) -> dict:
     import statistics as st
     out = {}
     for b, rows in rows_by_b.items():
+        rows = [r for r in rows if r[1] != TYPES.index("Land")]
         plex = [r for r in rows if r[1] in (1, 2, 3, 4, 5) and r[7] and r[2]]
         ppu = [r[7] / r[2] for r in plex]
         g = [r[23] for r in rows if r[23] is not None]

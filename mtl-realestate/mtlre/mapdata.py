@@ -67,6 +67,9 @@ def streets(geobase: Path, out: Path) -> int:
                 flat += [round(x * 1e5) + 7_400_000, round(y * 1e5) - 4_500_000]
             segs.append([i, int(p.get("CLASSE") or 0), flat])
     (out / "streets.json").write_text(json.dumps({"names": names, "segs": segs}, ensure_ascii=False, separators=(",", ":")))
+    seen: set = set()  # the address box's autocomplete only needs the names
+    uniq = [n for n in names if n and not (n in seen or seen.add(n))]
+    (out / "names.json").write_text(json.dumps(uniq, ensure_ascii=False, separators=(",", ":")))
     return len(segs)
 
 

@@ -693,6 +693,38 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
   .lcta { padding: 34px 16px; border-radius: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { #v-landing * { animation: none !important; } }
+
+/* ---- broker tools ---- */
+.drawchip .icon { margin-right: 6px; vertical-align: -3px; }
+.drawchip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.areabar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 10px; padding: 10px 12px 10px 16px; border-radius: var(--r-sm); background: var(--accent-soft); border: 1px solid rgba(15, 118, 110, .25); font-weight: 600; color: var(--accent); }
+.areabar #areamsg { margin-right: auto; }
+.areabar .btn { min-height: 36px; text-decoration: none; }
+.bcwrap { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px; }
+.bcform { display: flex; flex-direction: column; gap: 10px; }
+.bcform label:not(.check1) { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.bcform input[type=text], .bcform select { min-height: 42px; border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 6px 12px; background: #fff; font-size: 15px; color: var(--text); }
+.bcform input:focus { border-color: var(--accent); outline: 3px solid rgba(20, 184, 166, .2); outline-offset: 0; }
+.bctiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.bcbig { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); }
+.bcbig span { color: var(--muted); font-size: 13px; font-weight: 600; } .bcbig b { font-size: 24px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .bcbig small { color: var(--faint); font-size: 12px; line-height: 1.4; }
+.bcbig.main { background: linear-gradient(140deg, #0f766e, #0b5f58); border-color: transparent; color: #fff; } .bcbig.main span, .bcbig.main small { color: rgba(255, 255, 255, .85); }
+.brokerform { margin-top: 14px; padding: 16px; border-radius: var(--r-sm); background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.printhead { display: none; }
+@media (max-width: 900px) { .bcwrap, .bctiles { grid-template-columns: 1fr; } }
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff !important; }
+  .top, .skip, footer, .crumbs, .dactions, .brokerform, #tray, .tray, .cmptray, .rart, .bcform, details.acc > summary::after { display: none !important; }
+  main.wrap { max-width: none; padding: 0; }
+  .printhead { display: flex !important; justify-content: space-between; gap: 20px; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 2px solid #0f766e; font-size: 12px; }
+  .printhead b { display: block; font-size: 14px; color: #0f766e; } .printhead .ph-r { text-align: right; }
+  .rhead { background: none !important; border: 0; box-shadow: none; } .rhead > div:first-child { padding: 0; }
+  .panel, .kpi, .stat, .bcbig { box-shadow: none !important; break-inside: avoid; }
+  .bcwrap { grid-template-columns: 1fr; }
+  * { animation: none !important; transition: none !important; }
+  a { text-decoration: none; }
+}
 @media (prefers-reduced-motion: reduce) { .rank li .rbar::after { animation: none; } [data-view] *, .grid > .card { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .card:hover { transform: none; } }
 </style>
@@ -950,7 +982,7 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
           <label for="s-lead">Lead service line</label>
           <select id="s-lead"><option value="">Any</option><option value="no">Tested, no lead</option><option value="yes">Lead found</option><option value="untested">Not tested or unclear</option></select>
           <label for="s-permits">Building permits</label>
-          <select id="s-permits"><option value="">Any</option><option value="2020">Work since 2020</option><option value="2015">Work since 2015</option><option value="2010">Work since 2010</option><option value="none">None on file</option></select>
+          <select id="s-permits"><option value="">Any</option><option value="2020">Work since 2020</option><option value="2015">Work since 2015</option><option value="2010">Work since 2010</option><option value="old2015">No work since 2015 (prospects)</option><option value="old2010">No work since 2010 (prospects)</option><option value="none">None on file</option></select>
         </fieldset></details>
         <details class="acc"><summary><span>Market signals</span><span class="acnt"></span></summary><fieldset class="accbody"><legend class="sr">Market signals</legend>
           <label for="s-walk">Walk access score at least</label>
@@ -1003,7 +1035,11 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
       <div class="field"><label for="mapcolor">Colour buildings by</label><select id="mapcolor"></select></div>
       <button class="chip" id="maponly" type="button" aria-pressed="false" hidden>Only my search results</button>
       <button class="chip" id="mapheat" type="button" aria-pressed="false">Heat map by block</button>
+      <button class="chip drawchip" id="areadraw" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l6-3 9 4-2 10-9 2-4-6z"/></svg>Draw an area</button>
     </div>
+    <div class="areabar" id="areabar" hidden role="status"><span id="areamsg"></span>
+      <button class="btn ghost" id="areaundo" type="button">Undo</button><button class="btn primary" id="areadone" type="button">Done</button>
+      <a class="btn primary" id="arealist" href="#search">See them as a list</a><button class="btn ghost" id="areaclear" type="button">Clear area</button></div>
     <div class="mapwrap">
       <canvas id="mapcv" tabindex="0" role="img" aria-label="Map of Montreal. Use the search page for the same data as a table."></canvas>
       <div class="mapbtns"><button class="round" id="mapin" type="button" aria-label="Zoom in">+</button><button class="round" id="mapout" type="button" aria-label="Zoom out">−</button><button class="round" id="mapreset" type="button" aria-label="Show all of Montreal">⤢</button></div>
@@ -1706,6 +1742,13 @@ function renderDetail(id) {
   kpi("5-year return", n.ret5 == null ? "—" : pct(n.ret5, 1) + " / yr", `On your cash, with ${pct(fin.growth * 100, 1)} price growth`, n.ret5 >= 8 ? "good-t" : n.ret5 != null && n.ret5 < 3 ? "bad-t" : "");
   sum.append(k);
   const act = el("div", "dactions");
+  const bro = el("button", "btn primary", "Client brochure (PDF)"); bro.type = "button";
+  bro.addEventListener("click", () => { if (Broker.get().name || act.nextElementSibling?.classList.contains("brokerform")) return brochure(r, bro);
+    const fm = brokerForm((ok) => { if (ok) brochure(r, bro); }); fm.querySelector("button[type=submit]").textContent = "Save and make the brochure"; act.after(fm); fm.querySelector("input").focus(); });
+  const broDl = el("button", "btn", "Download brochure"); broDl.type = "button"; broDl.hidden = true;
+  broDl.addEventListener("click", async () => offerDownload(`${(L.title || "listing").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "listing"} - brochure.html`, await brochureHTML(r), broDl));
+  capReady.then((c) => { broDl.hidden = !c.downloads; });
+  act.append(bro, broDl);
   const sheet = el("button", "btn", "Download deal sheet"); sheet.type = "button";
   sheet.addEventListener("click", () => offerDownload(`${(L.title || "listing").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "listing"} - deal sheet.html`, dealSheetHTML(r), sheet));
   const copy = el("button", "btn", "Copy summary"); copy.type = "button";
@@ -2281,7 +2324,7 @@ async function runSearch() {
       if (f.ppu != null && !(r[C.value] && u && r[C.value] / u <= f.ppu)) return false;
       for (const k in f.d) { const d = r[C[k]]; if (d == null || d > f.d[k]) return false; }
       if (f.lead === "no" && r[C.lead] !== 1) return false; if (f.lead === "yes" && r[C.lead] !== 2) return false; if (f.lead === "untested" && (r[C.lead] === 1 || r[C.lead] === 2)) return false;
-      if (f.permits === "none" && r[C.permits]) return false; if (f.permits && f.permits !== "none" && !(r[C.last] >= +f.permits)) return false;
+      if (f.permits === "none" && r[C.permits]) return false; if (f.permits && f.permits.startsWith("old")) { if (r[C.last] && r[C.last] >= +f.permits.slice(3)) return false; } else if (f.permits && f.permits !== "none" && !(r[C.last] >= +f.permits)) return false;
       for (const k of S.park) { if (k === "noresident") { if (r[C.flags] & pm.resident) return false; } else if (!(r[C.flags] & pm[k])) return false; }
       if (f.walk != null && !(r[C.walk] >= f.walk)) return false;
       if (f.bus != null && !(r[C.bus] >= f.bus)) return false;
@@ -2298,6 +2341,7 @@ async function runSearch() {
       if (f.underbuilt && !(r[C.flags2] & 2)) return false;
       if (f.q && !foldW(r[C.addr]).includes(f.q)) return false;
       if (!searchExtraPass(r, f)) return false;
+      if (!areaPass(r)) return false;
       return true;
     });
     const key = {
@@ -2357,7 +2401,10 @@ function renderResults() {
   const csv = el("button", "btn ghost", "Export CSV"); csv.type = "button"; csv.hidden = true;
   capReady.then((c) => { csv.hidden = !c.downloads; });
   csv.addEventListener("click", () => offerDownload("montreal-search-results.csv", resultsCSV(), csv));
-  pager.append(prev, el("span", null, `Page ${S.page + 1} of ${pages} · ${fmt.format(r.length)} results`), next, onmap, copy, csv);
+  const dk = el("button", "btn", "Door-knocking list"); dk.type = "button"; dk.hidden = true; capReady.then((c) => { dk.hidden = !c.downloads; });
+  dk.title = "A printable route of these addresses, by street and side";
+  dk.addEventListener("click", () => offerDownload("door-knocking-list.html", doorKnockHTML(), dk));
+  pager.append(prev, el("span", null, `Page ${S.page + 1} of ${pages} · ${fmt.format(r.length)} results`), next, onmap, copy, dk, csv);
   box.replaceChildren(pager, wrap);
 }
 const walkShort = (m) => m < 1000 ? m + " m" : (m / 1000).toFixed(1) + " km";
@@ -2564,11 +2611,12 @@ const MapView = {
       if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); this.zoom(pinch.s * d / pinch.d / this.scale, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); moved = true; return; }
       if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; this.cx = drag.cx - dx / this.scale; this.cy = drag.cy - dy / this.scale; this.draw(); }
     });
-    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { if (drag && !moved) this.pick(e.offsetX, e.offsetY); drag = null; } };
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { if (drag && !moved) { if (Area.drawing) Area.add(e.offsetX, e.offsetY); else this.pick(e.offsetX, e.offsetY); } drag = null; } };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     cv.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY); }, { passive: false });
     cv.addEventListener("dblclick", (e) => this.zoom(2, e.offsetX, e.offsetY));
     cv.addEventListener("keydown", (e) => {
+      if (Area.drawing && ["Enter", "Escape", "Backspace"].includes(e.key)) { e.preventDefault(); return e.key === "Enter" ? Area.finish() : e.key === "Escape" ? Area.clear() : Area.undo(); }
       const step = 80 / this.scale, k = e.key;
       if (k === "ArrowLeft") this.cx -= step; else if (k === "ArrowRight") this.cx += step; else if (k === "ArrowUp") this.cy -= step; else if (k === "ArrowDown") this.cy += step;
       else if (k === "+" || k === "=") return this.zoom(1.5, this.w / 2, this.h / 2); else if (k === "-") return this.zoom(1 / 1.5, this.w / 2, this.h / 2); else return;
@@ -3594,7 +3642,8 @@ async function renderReport(h) {
   MAPS(rec, rec.address).forEach(([label, href]) => { const a = el("a", "btn"); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.innerHTML = esc(label) + " " + ICON.ext; act.append(a); });
   const dl = el("button", "btn ghost", "Download report"); dl.type = "button"; dl.hidden = true; capReady.then((c) => { dl.hidden = !c.downloads; });
   dl.addEventListener("click", () => offerDownload(`${(rec.address || "property").replace(/[^\w\- ]+/g, "").slice(0, 60)} - property report.html`, reportHTML(rec, type, row), dl));
-  act.append(dl);
+  const prn = el("button", "btn", "Client report (print or PDF)"); prn.type = "button"; prn.addEventListener("click", () => printReport(act));
+  act.append(prn, dl);
   left.append(act); head.append(left);
   const art = el("div", "rart"); art.innerHTML = facade({ id: rec.address || h, type: isCondo ? "Condo" : type === "Condo building" ? "Condo" : type, units: Array.from({ length: Math.min(b[0] || 1, 6) }, () => ({})), year_built: b[2] }, { floors: b[1], year_built: b[2] }); head.append(art);
   // key figures
@@ -3623,6 +3672,7 @@ async function renderReport(h) {
   const fakeR = { listing: { borough: rec.borough, units: [], type }, n: { rent_zone: (rec.demand || {}).zone, units: b[0] || 1, price: b[5] || 0, price_per_unit: b[5] && b[0] ? b[5] / b[0] : 0 }, rec, roll: { year_built: b[2] } };
   const p1 = panel("At a glance", flags.length ? "What stands out in the records." : "Nothing unusual in the records.", true); if (flags.length) { const ch = el("div", "chips"); ch.append(...flags); p1.append(ch); }
   secs.append(p1);
+  secs.append(buyCostsPanel(rec, b, isCondo));
   if (rec.signals) secs.append(signalsPanel(fakeR));
   secs.append(surroundingsPanel(fakeR));
   const pw = panel("Walking distance", "Walks along the street network to the nearest of each.", true); if (rec.near) pw.append(nearbyGrid(rec)); secs.append(pw);
@@ -3639,14 +3689,15 @@ async function renderReport(h) {
   }
   if (row && b[0]) { const pcmp = panel("Similar buildings nearby", null, true); pcmp.append(compsTool({ listing: { report: true, type: isCondo ? "Condo" : type, borough: rec.borough, year_built: b[2] }, n: { units: b[0], price_per_unit: b[5] / b[0] }, rec, roll: { year_built: b[2] } })); secs.append(pcmp); }
   const notes = el("p", "notes", "From City of Montreal and Quebec open data, CMHC and STM. Valuations are the city's taxable values; they trail sale prices. Check anything important with the seller, the city and an inspector.");
-  v.replaceChildren(crumbs, head, k, secs, notes);
+  const ph = el("div", "printhead"); ph.append(...printHead());
+  v.replaceChildren(ph, crumbs, head, k, secs, notes);
   scrollTo(0, 0); v.focus({ preventScroll: true });
 }
 function reportHTML(rec, type, row) {
   const h = (s) => esc(s), b = rec.b || [], x = rec.signals || {}, fl = rec.flags || {}, en = rec.env || {}, tr = rec.transit;
   const rows = (pairs) => pairs.filter(([, v]) => v != null && v !== "").map(([k, v]) => `<tr><td>${h(k)}</td><td style="text-align:right">${h(v)}</td></tr>`).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><title>${h(rec.address)} · property report</title><style>body{font:14px/1.5 Inter,system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 20px;color:#111}h1{margin:0}table{width:100%;border-collapse:collapse;margin:8px 0 18px}td{padding:5px 0;border-bottom:1px solid #e5e5e5}h2{font-size:16px;margin:20px 0 4px;color:#0f766e}</style></head><body>
-<h1>${h(rec.address)}</h1><p>${h([rec.borough, type].filter(Boolean).join(" · "))}</p>
+${Broker.get().name ? `<p style="color:#0f766e;font-weight:600">${h(Broker.line())}</p>` : ""}<h1>${h(rec.address)}</h1><p>${h([rec.borough, type].filter(Boolean).join(" · "))}</p>
 <h2>Building</h2><table>${rows([["Units", b[0]], ["Year built", b[2]], ["Floors", b[1]], ["Building area", b[3] ? Math.round(b[3] * R.sqft) + " sq ft" : null], ["Lot", b[4] ? Math.round(b[4] * R.sqft) + " sq ft" : null], ["City valuation 2026", money(b[5])], ["Municipal tax 2026", money(b[6])]])}</table>
 <h2>Market</h2><table>${rows([["Valuation change 2022→2025", x.growth != null ? x.growth + "%" : null], ["Against similar buildings within 400 m", x.vs_nbr != null ? x.vs_nbr + "%" : null], ["Renovation permits per 100 buildings nearby (since 2023)", x.reno], ["New units in permits within 1 km", x.pipeline], ["Walk access score", x.walk]])}</table>
 <h2>Risks and surroundings</h2><table>${rows([["Bed bugs declared", (fl.bb || []).join(", ") || "None"], ["Fire calls", (fl.fire || []).map((f) => f.join(" ")).join("; ") || "None since 2020"], ["Salubrity / convictions", (fl.sal || fl.conv) ? "On file" : "None"], ["Flood zone", en.flood || "No"], ["Contaminated land on the lot", en.contam ? "Yes" : "No"], ["Lead service line", rec.lead ? rec.lead.join(" ") : "Not tested"], ["Heritage", en.lpc || (en.her ? en.her[0] : "Not listed")], ["Highway / rail", `${en.hwy ?? "> 2000"} m / ${en.rail ?? "> 2000"} m`], ["Buses at rush hour", tr ? tr[0] + "/hour" : null], ["Future Blue line", tr && tr[4] != null ? tr[3] + ", " + tr[4] + " m walk" : null]])}</table>
@@ -3796,6 +3847,7 @@ const SF_LABEL = { "s-borough": "", "s-q": "Street", "s-umin": "Units from", "s-
 function searchActive() {
   const out = [];
   const form = $("#s-form");
+  if (S.area) out.push(["Inside the area you drew on the map", () => { Area.clear(); }]);
   S.types.forEach((t) => out.push([t, () => { S.types.delete(t); $("#s-types").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(S.types.has(c.textContent)))); }]));
   S.park.forEach((k) => { const c = $("#s-park").querySelector(`[data-k="${k}"]`); out.push([c ? c.textContent : k, () => { S.park.delete(k); if (c) c.setAttribute("aria-pressed", "false"); }]); });
   form.querySelectorAll("input, select").forEach((x) => {
@@ -3912,6 +3964,243 @@ function countUp(node) {
   requestAnimationFrame(step);
 }
 
+
+/* ==== buying costs: Montreal transfer duties (welcome tax), mortgage, cash to close ==== */
+// City of Montreal, "How property transfer duties are calculated" (updated Nov 24, 2026)
+const DUTY = {
+  2026: { factor: 1.00, br: [[62900, .005], [315000, .01], [552300, .015], [1104700, .02], [2136500, .025], [3113000, .035], [Infinity, .04]] },
+  2027: { factor: 1.04, br: [[64400, .005], [322600, .01], [552300, .015], [1104700, .02], [2136500, .025], [3113000, .035], [Infinity, .04]] },
+};
+function transferDuty(base, year) {
+  const t = DUTY[year] || DUTY[2027]; let tax = 0, lo = 0;
+  for (const [hi, rate] of t.br) { if (base > lo) tax += (Math.min(base, hi) - lo) * rate; lo = hi; }
+  return tax;
+}
+function buyCostsPanel(rec, b, isCondo) {
+  const p = panel("Buying costs", "What it would take to buy: cash at closing, the welcome tax and the monthly payment. Change any number.", true);
+  const suites = rec.suites ? Object.values(rec.suites).map((s) => s[1]).filter(Boolean).sort((a, c) => a - c) : [];
+  const guess = isCondo ? (suites.length ? suites[Math.floor(suites.length / 2)] : null) : b[5];
+  const form = el("div", "bcform");
+  const field = (id, label, val, hint) => { const l = el("label", null, label); const i = el("input"); i.id = id; i.type = "text"; i.inputMode = "decimal"; i.value = val ?? ""; l.append(i); if (hint) l.append(el("span", "hint", hint)); form.append(l); return i; };
+  const price = field("bc-price", "Purchase price ($)", guess ? fmt.format(Math.round(guess)) : "", isCondo ? "Starts at the median unit's city valuation" : "Starts at the city valuation; type the asking or offer price");
+  const down = field("bc-down", "Down payment (%)", Math.round(fin.down * 100), "Minimum if you live there: 5% of the first $500K, 10% above; 20% for a rental or $1.5M+");
+  const rate = field("bc-rate", "Mortgage rate (%)", (fin.rate * 100).toFixed(2));
+  const am = field("bc-am", "Amortization (years)", fin.amort);
+  const yr = el("label", null, "Closing year"); const ys = el("select"); ys.id = "bc-year"; ["2026", "2027"].forEach((y) => { const o = el("option", null, y); o.value = y; ys.append(o); }); ys.value = new Date() >= new Date("2027-01-01") ? "2027" : "2026"; yr.append(ys); form.append(yr);
+  const first = el("label", "check1"); const fb = el("input"); fb.type = "checkbox"; fb.id = "bc-first"; first.append(fb, " First-time buyer"); form.append(first);
+  const out = el("div", "bcout");
+  const calc = () => {
+    const n = (i) => +String(i.value).replace(/[^\d.]/g, "") || 0;
+    const P = n(price), d = Math.min(1, n(down) / 100), r = n(rate) / 100, a = n(am) || 25, y = +ys.value;
+    if (!P) { out.replaceChildren(el("p", "sub", "Type a purchase price to see the costs.")); return; }
+    const dp = P * d, prem = cmhcRate(d) * (P - dp), loan = P - dp + prem, pay = payment(loan, r, a);
+    const val = isCondo ? 0 : (b[5] || 0) * DUTY[y].factor, base = Math.max(P, val), duty = transferDuty(base, y);
+    const notary = 1800, insp = isCondo ? 600 : 800, cash = dp + duty + notary + insp;
+    const taxMo = isCondo ? null : (b[6] || 0) / 12;
+    const big = (k, v, s, cls) => { const d2 = el("div", "bcbig " + (cls || "")); d2.append(el("span", null, k), el("b", null, v), el("small", null, s)); return d2; };
+    const tiles = el("div", "bctiles");
+    tiles.append(big("Cash to close", money(cash), "Down payment, welcome tax, notary and inspection", "main"),
+      big("Mortgage payment", money(pay) + "/mo", `${money(loan)} borrowed over ${a} years` + (prem ? `, incl. ${money(prem)} CMHC insurance` : "")),
+      big("Welcome tax", money(duty), `On ${money(base)}${base > P ? " (the city's value × " + DUTY[y].factor.toFixed(2) + " is higher than the price)" : ""}` + (fb.checked ? " · first-time buyers may get some of it back" : "")));
+    const det = factsList([["Down payment", money(dp)], ["CMHC insurance (added to the loan)", prem ? money(prem) : d >= .2 ? "Not needed with 20% down" : "—"],
+      ["Notary (typical)", money(notary)], ["Inspection (typical)", money(insp)], ["Municipal tax", taxMo != null ? money(taxMo) + "/mo" : "See the unit's bill"],
+      ["Monthly payment + municipal tax", taxMo != null ? money(pay + taxMo) : "—"]]);
+    out.replaceChildren(tiles, det, el("p", "hint", `Welcome tax uses the City of Montreal's ${y} brackets: 0.5% up to ${money(DUTY[y].br[0][0])}, then 1%, 1.5%, 2%, 2.5%, 3.5% and 4% above ${money(3113000)}. School tax, insurance and adjustments are not included. Notary and inspection are typical amounts, not quotes.`));
+  };
+  form.addEventListener("input", calc); form.addEventListener("change", calc);
+  const w = el("div", "bcwrap"); w.append(form, out); p.append(w); calc();
+  return p;
+}
+
+/* ==== your details on client reports ==== */
+const Broker = {
+  get() { return store.get("broker") || {}; },
+  set(v) { store.set("broker", v); },
+  line(sep = " · ") { const b = this.get(); return [b.name, b.agency, b.phone, b.email].filter(Boolean).join(sep); },
+};
+function brokerForm(onDone) {
+  const b = Broker.get(), f = el("form", "brokerform"); f.noValidate = true;
+  f.append(el("p", "sub", "Your details go at the top of client reports. They stay in this browser only."));
+  const g = el("div", "formgrid");
+  [["name", "Your name", "name"], ["agency", "Agency", "organization"], ["phone", "Phone", "tel"], ["email", "Email", "email"]].forEach(([k, l, ac]) => {
+    const lb = el("label", null, l); const i = el("input"); i.name = k; i.type = k === "email" ? "email" : k === "phone" ? "tel" : "text"; i.autocomplete = ac; i.value = b[k] || ""; lb.append(i); g.append(lb);
+  });
+  const act = el("div", "actions"); const ok = el("button", "btn primary", "Save and print"); ok.type = "submit"; const cancel = el("button", "btn ghost", "Cancel"); cancel.type = "button";
+  act.append(ok, cancel); f.append(g, act);
+  f.addEventListener("submit", (e) => { e.preventDefault(); const v = {}; new FormData(f).forEach((val, k) => { v[k] = String(val).trim(); }); Broker.set(v); f.remove(); onDone(true); });
+  cancel.addEventListener("click", () => { f.remove(); onDone(false); });
+  return f;
+}
+function printReport(anchor) {
+  const go = () => { const ph = $("#v-report .printhead"); if (ph) ph.replaceChildren(...printHead()); window.print(); };
+  if (Broker.get().name) return go();
+  if ($("#v-report .brokerform")) return;
+  const f = brokerForm((ok) => { if (ok) go(); }); anchor.after(f); f.querySelector("input").focus();
+}
+function printHead() {
+  const b = Broker.get(), l = el("div"), r = el("div", "ph-r");
+  l.append(el("b", null, "Propri property report"), el("span", null, new Date().toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })));
+  if (b.name) r.append(el("b", null, b.name), el("span", null, [b.agency, b.phone, b.email].filter(Boolean).join(" · ")));
+  return [l, r];
+}
+
+/* ==== draw an area on the map ==== */
+function inPoly(x, y, poly) {
+  let ins = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+const Area = {
+  pts: [], drawing: false, poly: null,
+  start() {
+    this.drawing = true; this.pts = []; this.poly = null; S.area = null;
+    $("#areabar").hidden = false; $("#areadraw").setAttribute("aria-pressed", "true"); this.status();
+    MapView.cv.focus(); MapView.draw();
+  },
+  add(x, y) { const M = MapView; const p = [(x - M.w / 2) / M.scale + M.cx, (y - M.h / 2) / M.scale + M.cy];
+    if (this.pts.length >= 3) { const f = this.pts[0]; if (Math.hypot(M.sx(f[0]) - x, M.sy(f[1]) - y) < 14) return this.finish(); }
+    this.pts.push(p); this.status(); M.draw(); },
+  undo() { this.pts.pop(); this.status(); MapView.draw(); },
+  status() {
+    const n = this.pts.length;
+    $("#areamsg").textContent = this.drawing ? (n < 3 ? `Click the map to place corners (${n} so far, at least 3).` : `${n} corners. Click the first corner or press Done to finish.`)
+      : this.poly ? `${fmt.format(S.results.length)} buildings inside your area.` : "";
+    $("#areadone").hidden = !this.drawing; $("#areadone").disabled = n < 3; $("#areaundo").hidden = !this.drawing || !n;
+    $("#arealist").hidden = this.drawing || !this.poly;
+  },
+  async finish() {
+    if (this.pts.length < 3) return;
+    if (!MapView.mx) { $("#areamsg").textContent = "Still loading buildings…"; await MapView.loadBuildings(); }
+    this.drawing = false; this.poly = this.pts.slice(); S.area = this.poly; $("#areadraw").setAttribute("aria-pressed", "false");
+    const M = MapView, inside = [];
+    for (let i = 0; i < M.rows.length; i++) if (inPoly(M.mx[i], M.my[i], this.poly)) inside.push(M.rows[i]);
+    inside.sort((a, c) => (a[C.value] && a[C.units] ? a[C.value] / a[C.units] : Infinity) - (c[C.value] && c[C.units] ? c[C.value] / c[C.units] : Infinity));
+    S.results = inside; S.page = 0; S.ran = true; M.onlyResults = true; M.resultsChanged(); $("#maponly").setAttribute("aria-pressed", "true");
+    this.status(); M.draw();
+  },
+  clear() {
+    this.drawing = false; this.pts = []; this.poly = null; S.area = null; $("#areabar").hidden = true; $("#areadraw").setAttribute("aria-pressed", "false");
+    MapView.onlyResults = false; $("#maponly").setAttribute("aria-pressed", "false"); MapView.legend(); MapView.draw();
+  },
+  paint(M) {
+    const pts = this.drawing ? this.pts : this.poly; if (!pts || !pts.length) return;
+    const g = M.ctx; g.save(); g.beginPath();
+    pts.forEach(([x, y], i) => { const X = M.sx(x), Y = M.sy(y); i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+    if (!this.drawing) g.closePath();
+    g.fillStyle = "rgba(20,184,166,.12)"; if (!this.drawing) g.fill();
+    g.setLineDash(this.drawing ? [6, 5] : []); g.strokeStyle = "#0f766e"; g.lineWidth = 2.5; g.stroke(); g.setLineDash([]);
+    pts.forEach(([x, y], i) => { g.beginPath(); g.arc(M.sx(x), M.sy(y), i === 0 && this.drawing ? 7 : 5, 0, 7); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#0f766e"; g.lineWidth = 2.5; g.stroke(); });
+    g.restore();
+  },
+};
+function areaPass(r) {
+  if (!S.area || r[C.lat] == null) return true;
+  return inPoly(MapView.px(r[C.lon]), MapView.py(r[C.lat]), S.area);
+}
+
+/* ==== prospecting: a door-knocking route from any search ==== */
+function doorKnockHTML() {
+  const by = new Map();
+  S.results.slice(0, 3000).forEach((x) => { const [civic, street] = splitAddr(x[C.addr]); const k = street + "|" + x[x.length - 1]; if (!by.has(k)) by.set(k, []); by.get(k).push([civic, x]); });
+  const h = (s) => esc(s), b = Broker.get();
+  const streets = [...by.entries()].sort((a, c) => a[0].localeCompare(c[0], "fr"));
+  let body = "";
+  for (const [k, list] of streets) {
+    const [street, borough] = k.split("|");
+    const sides = [["Even side", list.filter(([c]) => c % 2 === 0)], ["Odd side", list.filter(([c]) => c % 2 === 1)]];
+    body += `<h2>${h(street)} <small>${h(borough)}</small></h2>`;
+    for (const [lab, rows] of sides) {
+      if (!rows.length) continue;
+      rows.sort((a, c) => a[0] - c[0]);
+      body += `<h3>${lab}</h3><table><tr><th></th><th>Address</th><th>Type</th><th>Built</th><th>Valuation</th><th>Last permit</th><th>Notes</th></tr>` +
+        rows.map(([, x]) => `<tr><td class="box">☐</td><td>${h(x[C.addr])}</td><td>${h(Data.meta.types[x[C.type]])}${x[C.units] ? " · " + x[C.units] + " u." : ""}</td><td>${x[C.year] || ""}</td><td>${money(x[C.value])}</td><td>${x[C.last] || "none"}</td><td class="n"></td></tr>`).join("") + "</table>";
+    }
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Door-knocking list</title><style>body{font:13px/1.45 system-ui,sans-serif;margin:28px;color:#111}h1{font-size:20px;margin:0}h2{font-size:15px;margin:22px 0 4px;color:#0f766e;page-break-after:avoid}h2 small{color:#666;font-weight:400}h3{font-size:12px;margin:8px 0 2px;color:#444}table{width:100%;border-collapse:collapse;page-break-inside:auto}tr{page-break-inside:avoid}th,td{text-align:left;border-bottom:1px solid #ddd;padding:5px 6px}th{font-size:11px;color:#555}.box{width:18px;font-size:15px}.n{width:30%}.top{display:flex;justify-content:space-between;border-bottom:2px solid #0f766e;padding-bottom:8px}</style></head><body>
+<div class="top"><div><h1>Door-knocking list</h1><div>${fmt.format(Math.min(3000, S.results.length))} addresses on ${streets.length} streets, sorted by street and side</div></div><div style="text-align:right">${h(Broker.line(" · "))}<br>${new Date().toLocaleDateString("en-CA")}</div></div>${body}
+<p style="color:#777;font-size:11px;margin-top:24px">From the City of Montreal property roll and permits. No owner information. Respect "no solicitation" signs.</p></body></html>`;
+}
+
+
+/* ==== client brochure: a one-page PDF for buyers, from any listing ==== */
+async function brochureHTML(r) {
+  const L = r.listing, n = r.n, rec = r.rec || {}, roll = r.roll || {}, f = featuresOf(r), h = (s) => esc(s), B = Broker.get();
+  let photo = "";
+  if (L.mine) { try { const ph = await Photos.load(L.id); if (ph.length) photo = `<img src="${ph[0]}" alt="">`; } catch {} }
+  if (!photo) photo = facade(L, roll);
+  const units = L.units || [], area = f.area_m2 ? Math.round(f.area_m2 * R.sqft) : null, lot = f.lot_m2 ? Math.round(f.lot_m2 * R.sqft) : null;
+  const facts = [
+    ["Price", money(n.price)], ["Type", L.type], units.length > 1 ? ["Units", unitsText(units)] : null,
+    f.beds != null ? ["Bedrooms", f.beds] : null, f.baths != null ? ["Bathrooms", f.baths + (f.powder ? ` + ${f.powder} powder` : "")] : null,
+    f.parking != null ? ["Parking", f.parking + (f.garages ? ` (${f.garages} garage)` : "")] : null,
+    f.year ? ["Built", f.year] : null, area ? ["Living area", fmt.format(area) + " sq ft"] : null, lot ? ["Lot", fmt.format(lot) + " sq ft"] : null,
+    L.tax_municipal ? ["Municipal tax", money(L.tax_municipal) + " / year"] : null, L.tax_school ? ["School tax", money(L.tax_school) + " / year"] : null,
+    L.condo_fees ? ["Condo fees", money(L.condo_fees) + " / month"] : null, L.value ? ["City valuation", money(L.value)] : null,
+  ].filter(Boolean);
+  const chips = [...FEAT_FLAGS, ...FEAT_OTHER].filter(([k]) => f[k]).map(([, l]) => l).concat((f.style || []).map((s) => (STYLES.find((x) => x[0] === s) || [, s])[1]));
+  if (f.attach) chips.push((ATTACH.find((x) => x[0] === f.attach) || [, ""])[1]);
+  // monthly cost at three down payments
+  const year = new Date() >= new Date("2027-01-01") ? 2027 : 2026, duty = transferDuty(Math.max(n.price, (L.value || 0) * DUTY[year].factor), year);
+  const taxMo = ((+L.tax_municipal || 0) + (+L.tax_school || 0)) / 12 + (+L.condo_fees || 0);
+  const dmin = n.price ? minDown(n.price) / n.price : 0.2;
+  const scen = [dmin, 0.10, 0.20].filter((d, i, arr) => d >= dmin - 1e-9 && arr.findIndex((o) => Math.abs(o - d) < 1e-3) === i).map((d) => {
+    const dp = n.price * d, prem = cmhcRate(d) * (n.price - dp), pay = payment(n.price - dp + prem, fin.rate, fin.amort);
+    return `<tr><td>${d === dmin && d < 0.2 ? "Minimum (" + (d * 100).toFixed(1).replace(/\.0$/, "") + "%)" : Math.round(d * 100) + "% down"}</td><td>${money(dp)}</td><td>${money(pay)}</td><td><b>${money(pay + taxMo)}</b></td></tr>`;
+  }).join("");
+  const rentMo = units.length > 1 ? (n.gross_income ? n.gross_income / 12 : units.reduce((a, u) => a + (u.rent || 0), 0)) : 0;
+  // neighbourhood
+  const near = PLACE_KEYS.map((k) => { const v = rec.near && rec.near[k]; return v ? `<div class="nb"><span>${PLACE_LABEL[k]}</span><b>${v[1] < 1000 ? v[1] + " m" : (v[1] / 1000).toFixed(1) + " km"}</b><small>${Math.max(1, Math.round(v[1] / 80))} min walk${v[0] && L.mine ? " · " + h(v[0]) : ""}</small></div>` : ""; }).join("");
+  const tr = rec.transit, en = rec.env || {}, x = rec.signals || {}, bs = (DATA.boroughs[L.borough] || {})[L.type === "Condo" ? "Condo" : L.type] || {}, sig = (DATA.boroughs[L.borough] || {}).signals || {};
+  const extras = [tr ? `${tr[0]} buses an hour at rush hour within 300 m` : "", x.walk != null ? `Walk access score ${x.walk}/100` : "", en.can != null ? `${en.can}% tree cover nearby` : "", tr && tr[4] != null && tr[4] < 1500 ? `Future Blue line station ${tr[4] < 1000 ? tr[4] + " m" : (tr[4] / 1000).toFixed(1) + " km"} away` : ""].filter(Boolean);
+  const market = [
+    sig.growth != null ? [`City valuations in ${L.borough}, 2022→2025`, "+" + Math.round(sig.growth) + "%"] : null,
+    bs.median_value_per_unit && units.length ? [`Typical ${String(L.type).toLowerCase()} in ${L.borough}, per unit`, short(bs.median_value_per_unit)] : null,
+    n.price_per_unit && units.length > 1 ? ["This one, per unit", short(n.price_per_unit)] : null,
+    x.growth != null ? ["This building's valuation, 2022→2025", (x.growth > 0 ? "+" : "") + Math.round(x.growth) + "%"] : null,
+  ].filter(Boolean);
+  const good = [rec.lead && rec.lead[0] === "no" ? "Water service line tested: no lead" : rec.lead && rec.lead[0] === "yes" ? "Water service line: lead found (ask about the city's replacement program)" : "",
+    rec.permitCount ? `${rec.permitCount} building permit${rec.permitCount > 1 ? "s" : ""} on file, latest ${rec.permits && rec.permits[0] ? rec.permits[0][0] : ""}` : "",
+    en.flood ? "In a mapped flood zone" : "", en.lpc || en.her ? "Heritage rules may apply to exterior work" : ""].filter(Boolean);
+  const css = `@page{size:letter;margin:12mm}*{box-sizing:border-box}body{font:12.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:#13201f;margin:0;padding:24px;max-width:820px;margin:auto}
+h1{font-size:26px;letter-spacing:-.03em;margin:0}h2{font-size:14px;margin:18px 0 8px;color:#0f766e;text-transform:uppercase;letter-spacing:.06em}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f766e;padding-bottom:10px;margin-bottom:16px}.top b{color:#0f766e;font-size:15px}.top .r{text-align:right;font-size:12px}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:stretch}.ph{border-radius:14px;overflow:hidden;min-height:230px;position:relative;background:#e8f2f8}.ph img,.ph svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.price{font-size:34px;font-weight:800;letter-spacing:-.03em;color:#0f766e;margin:6px 0}.sub{color:#556}.facts{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px}.facts div{border-bottom:1px solid #e3e8e8;padding:4px 0;display:flex;justify-content:space-between;gap:8px}.facts span{color:#556}
+.chips span{display:inline-block;border:1px solid #bfe3dc;background:#ecf8f5;color:#0f766e;border-radius:99px;padding:2px 10px;margin:0 6px 6px 0;font-weight:600;font-size:11.5px}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid #e3e8e8;text-align:left}th{font-size:11px;color:#556;font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.nbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nb{border:1px solid #e3e8e8;border-radius:10px;padding:8px 10px}.nb span{display:block;color:#556;font-size:11px}.nb b{font-size:16px}.nb small{display:block;color:#778;font-size:10.5px}
+ul{margin:6px 0;padding-left:18px}.note{color:#778;font-size:10.5px;margin-top:18px;border-top:1px solid #e3e8e8;padding-top:8px}.box{border:1px solid #e3e8e8;border-radius:12px;padding:12px 14px}`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${h(L.title)} · brochure</title><style>${css}</style></head><body>
+<div class="top"><div><b>${h(B.agency || "Propri")}</b><div class="sub">Property brochure · ${new Date().toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })}</div></div>
+<div class="r">${B.name ? `<b>${h(B.name)}</b><br>` : ""}${h([B.phone, B.email].filter(Boolean).join(" · "))}</div></div>
+<div class="hero"><div class="ph">${photo}</div><div><h1>${h(L.title)}</h1><div class="sub">${h([L.type, L.borough].filter(Boolean).join(" · "))}${L.mine && L.address ? "<br>" + h(L.address) : ""}</div>
+<div class="price">${money(n.price)}</div>${chips.length ? `<div class="chips">${chips.map((c) => `<span>${h(c)}</span>`).join("")}</div>` : ""}
+<div class="facts">${facts.slice(1).map(([k, v]) => `<div><span>${h(k)}</span><b>${h(v)}</b></div>`).join("")}</div></div></div>
+<div class="cols"><div><h2>What it costs each month</h2><table><tr><th>Down payment</th><th>Cash down</th><th>Mortgage</th><th>With taxes${L.condo_fees ? " & fees" : ""}</th></tr>${scen}</table>
+<p class="sub" style="font-size:11px">At ${(fin.rate * 100).toFixed(2)}% over ${fin.amort} years. Under 20% down includes CMHC insurance; the minimum applies when the buyer lives in the property (1–4 units). A rental needs 20%.</p>
+<div class="box"><b>Welcome tax: ${money(duty)}</b><br><span class="sub">City of Montreal ${year} rates. First-time buyers may qualify for a refund.</span></div>
+${rentMo ? `<div class="box" style="margin-top:8px"><b>Rental income: about ${money(rentMo)} / month</b><br><span class="sub">From the units you don't live in, as listed.</span></div>` : ""}</div>
+<div><h2>The neighbourhood</h2><div class="nbs">${near || "<span class='sub'>No walking data for this address.</span>"}</div>${extras.length ? `<ul>${extras.map((e) => `<li>${h(e)}</li>`).join("")}</ul>` : ""}
+${market.length ? `<h2>The market</h2><table>${market.map(([k, v]) => `<tr><td>${h(k)}</td><td style="text-align:right"><b>${h(v)}</b></td></tr>`).join("")}</table>` : ""}
+${good.length ? `<h2>Good to know</h2><ul>${good.map((g) => `<li>${h(g)}</li>`).join("")}</ul>` : ""}</div></div>
+<p class="note">Prepared with Propri from the listing, City of Montreal and Quebec open data, CMHC and STM. City valuations trail sale prices. Payments are estimates, not a mortgage offer. Information should be confirmed before any offer.</p>
+</body></html>`;
+}
+async function brochure(r, btn) {
+  const html = await brochureHTML(r);
+  // print it in a hidden frame; if this browser can't, offer the file instead
+  try {
+    const fr = el("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; fr.setAttribute("aria-hidden", "true"); fr.srcdoc = html;
+    document.body.append(fr);
+    await new Promise((res) => { fr.onload = res; setTimeout(res, 1500); });
+    fr.contentWindow.focus(); fr.contentWindow.print();
+    setTimeout(() => fr.remove(), 60000);
+  } catch { const c = await capReady; if (c.downloads) offerDownload(`${(r.listing.title || "listing").replace(/[^\w\- ]+/g, "").slice(0, 60)} - brochure.html`, html, btn); }
+}
+
 /* ---- wiring ---- */
 const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
 const LTYPES = ["House", "Condo", "Loft / Studio", "Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "Intergenerational", "Mobile home", "Hobby farm", "Cottage", "Land"];
@@ -3935,6 +4224,16 @@ for (const o of $("#maxp").options) if (o.value) o.textContent = "Up to " + shor
 $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(); });
 $("#clear").addEventListener("click", clearFilters);
 $("#allfilt").addEventListener("click", () => toggleLF());
+{ const _paint = MapView.paint; MapView.paint = function () { _paint.call(this); Area.paint(this); }; }
+$("#areadraw").addEventListener("click", async () => {
+  if (Area.drawing) return Area.clear();
+  const bl = LAYERS[0]; if (!bl.on) { bl.on = true; $("#maplayers .chip").setAttribute("aria-pressed", "true"); }
+  Area.start(); $("#areamsg").textContent = "Loading buildings… you can start placing corners."; await MapView.loadBuildings(); MapView.legend(); Area.status(); MapView.draw();
+});
+$("#areadone").addEventListener("click", () => Area.finish());
+$("#areaundo").addEventListener("click", () => Area.undo());
+$("#areaclear").addEventListener("click", () => Area.clear());
+$("#arealist").addEventListener("click", async (e) => { e.preventDefault(); location.hash = "search"; await initSearch(); $("#s-status").textContent = `${fmt.format(S.results.length)} buildings inside the area you drew. Add filters to narrow them down.`; renderResults(); renderActiveChips($("#s-active"), searchActive(), searchChanged); });
 $("#lfilt").addEventListener("keydown", (e) => { if (e.key === "Escape") { toggleLF(false); $("#allfilt").focus(); } });
 $("#s-form").addEventListener("input", searchChanged);
 $("#s-form").addEventListener("change", searchChanged);

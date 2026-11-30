@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import export, market
+from .rents import zone_for
+from .rules import local_rent, local_vacancy
 from .rules import (CONDO_FEE_HIGH, CONDO_FEE_LOW, CONDO_FEE_TYPICAL, MARKET_RENT, NEW_LEASE_PREMIUM, SQFT_PER_M2, TAL_GUIDELINE,
                     COMPARATIVE_FACTOR, Assumptions, monthly_payment, welcome_tax)
 
@@ -126,6 +128,9 @@ class RevenueAnalyst:
     def run(self, ctx: Context) -> None:
         units = ctx.listing["units"]
         stated = ctx.listing.get("gross_income")
+        zone = ((ctx.records or {}).get("d") or {}).get("zone") or zone_for(ctx.listing.get("borough"), None, None)
+        ctx.numbers["rent_zone"] = zone
+        ctx.numbers["rent_source"] = local_rent(zone, 2)[2]
         rents_known = any(u.get("rent") for u in units)
         current = 0.0
         market_total = 0.0
@@ -133,8 +138,8 @@ class RevenueAnalyst:
         below = 0
         vacant_rent = 0.0
         for u in units:
-            mkt = MARKET_RENT.get(min(int(u.get("bedrooms", 2)), 4), MARKET_RENT[2])
-            market_total += mkt * (1 + NEW_LEASE_PREMIUM)
+            mkt, ask, _src = local_rent(zone, u.get("bedrooms", 2))
+            market_total += ask
             rent = u.get("rent")
             if rent:
                 current += float(rent)
@@ -142,8 +147,8 @@ class RevenueAnalyst:
                     below += 1
             elif not (stated and not rents_known):
                 vacant += 1
-                vacant_rent += mkt * (1 + NEW_LEASE_PREMIUM)
-                current += mkt * (1 + NEW_LEASE_PREMIUM)  # a vacant unit re-rents at today's asking rents
+                vacant_rent += ask
+                current += ask  # a vacant unit re-rents at what new tenants pay today
         if stated and not rents_known:
             current = stated / 12
             ctx.notes.append("Rents taken from the listing's stated gross income.")
@@ -197,7 +202,7 @@ class CostAnalyst:
         fees = self.condo_fees(ctx.listing)
         expenses = {
             "Condo fees": fees * 12,
-            "Vacancy": gross * a.vacancy,
+            "Vacancy": gross * n.setdefault("vacancy_rate", local_vacancy(n.get("rent_zone"))),
             "Municipal tax": tax_muni,
             "School tax": tax_school,
             "Insurance": a.insurance_per_unit * units,
@@ -415,7 +420,64 @@ class MarketAnalyst:
             ctx.pros.append("Large lot for the building: there may be room to add units (zoning decides)")
 
 
-# ----- 8. Condo analyst --------------------------------------------------------------------------
+# ----- 8. Site inspector -------------------------------------------------------------------------
+
+class SiteInspector:
+    """What the city's records say about the site: bed bugs, fires, salubrity, flood, contamination, noise, heritage,
+    planning limits, heat, transit and short-term rentals around it."""
+    name = "Site inspector"
+
+    def run(self, ctx: Context) -> None:
+        r = ctx.records or {}
+        f, e, t, d = r.get("f") or {}, r.get("e") or {}, r.get("t"), r.get("d") or {}
+        bb = f.get("bb") or []
+        if bb and bb[0] >= "2023":
+            ctx.cons.append((2, f"Bed bug extermination declared at this building in {bb[0]}" + (f" ({len(bb)} years on record)" if len(bb) > 1 else "")))
+        elif bb:
+            ctx.notes.append(f"Bed bug exterminations declared at this building before ({', '.join(bb[:3])}).")
+        if f.get("bbn", 0) >= 10:
+            ctx.notes.append(f"{f['bbn']} bed bug exterminations declared within 150 m since 2023.")
+        if f.get("fire"):
+            ctx.cons.append((2 if f["fire"][0][1] == "Building fire" else 1, f"{f['fire'][0][1]} call at this address on {f['fire'][0][0]}: ask what was damaged and repaired"))
+        if f.get("conv"):
+            ctx.cons.append((3, f"The owner was convicted under the city's housing maintenance by-law ({f['conv'][0][0][:4]}): {f['conv'][0][1]}"))
+        if f.get("sal"):
+            s0 = f["sal"][0]
+            ctx.cons.append((2, f"City salubrity inspection ({s0[0][:4]}): {s0[2]} issues in {s0[1]} unit{'s' if s0[1] != 1 else ''}, file {s0[3].lower()}"))
+        fl = e.get("flood")
+        if fl:
+            ctx.cons.append((3 if fl.startswith("0-20") else 2, f"In a {fl}: insurance and renovations are restricted"))
+        if e.get("contam"):
+            what = e["contam"][0]
+            ctx.cons.append((2, f"Contaminated land registry record on this lot ({what[0] or 'contaminants not listed'}; {what[1] or 'status unknown'})"))
+        if e.get("hwy") is not None and e["hwy"] <= 100:
+            ctx.cons.append((1, f"{e['hwy']} m from a highway: noise and air quality"))
+        if e.get("rail") is not None and e["rail"] <= 75:
+            ctx.cons.append((1, f"{e['rail']} m from a rail line: noise and vibration"))
+        if e.get("lpc"):
+            ctx.notes.append(f"Protected heritage area ({e['lpc']}): exterior work needs heritage approval.")
+        elif e.get("her"):
+            ctx.notes.append("On the city's pre-1940 heritage inventory: demolition and some exterior changes need approval.")
+        if e.get("hmax"):
+            ctx.notes.append(f"The urban plan limits buildings here to {e['hmax']} m in height.")
+        if e.get("heat") is not None and e["heat"] >= 36:
+            ctx.notes.append(f"Heat island: surface temperature around {e['heat']:.0f}°C in summer; air conditioning matters to tenants.")
+        if e.get("can") is not None and e["can"] >= 60:
+            ctx.pros.append(f"Leafy street: {e['can']}% tree cover within 100 m")
+        if t:
+            bus, rem, rem_m, blue, blue_m = t
+            if bus and bus >= 60:
+                ctx.pros.append(f"Frequent buses: about {bus} departures an hour within 300 m at rush hour")
+            if blue_m is not None and blue_m <= 900:
+                ctx.pros.append(f"{blue_m} m walk to the future {blue} Blue line station (opening planned for 2031)")
+            if rem_m is not None and rem_m <= 1000:
+                ctx.pros.append(f"{rem_m} m walk to the {rem} REM station")
+        if d.get("str", 0) >= 15:
+            ctx.notes.append(f"{d['str']} entire homes listed for short stays on Airbnb within 300 m: tourist demand, and fewer long-term rentals nearby.")
+        ctx.numbers["site"] = {"f": f, "e": e, "t": t, "d": d}
+
+
+# ----- 9. Condo analyst --------------------------------------------------------------------------
 
 CONDO_FLAGS = [
     (3, r"cotisations? sp[ée]ciales?|special assessments?", "A special assessment is mentioned: owners are being asked for extra money"),
@@ -473,7 +535,7 @@ class CondoAnalyst:
 
 # ----- Orchestrator ------------------------------------------------------------------------------
 
-TEAM = [ListingReader(), RevenueAnalyst(), CostAnalyst(), RiskInspector(), NeighbourhoodAnalyst(), RecordsAnalyst(), MarketAnalyst(), CondoAnalyst()]
+TEAM = [ListingReader(), RevenueAnalyst(), CostAnalyst(), RiskInspector(), NeighbourhoodAnalyst(), RecordsAnalyst(), MarketAnalyst(), SiteInspector(), CondoAnalyst()]
 
 
 def score(ctx: Context) -> int:

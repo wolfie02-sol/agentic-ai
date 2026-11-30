@@ -102,3 +102,45 @@ def cmhc_premium(down_pct: float) -> float:
         if down_pct < below:
             return rate
     return 0.0
+
+
+# ---- Local rents and vacancy: CMHC Rental Market Survey, Montreal zones, October 2025 (data/rents.json, see rents.py)
+_RENTS = None
+
+
+def _rents() -> dict:
+    global _RENTS
+    if _RENTS is None:
+        import json
+        from pathlib import Path
+        p = Path(__file__).resolve().parent.parent / "data" / "rents.json"
+        _RENTS = json.loads(p.read_text()) if p.exists() else {"zones": {}}
+    return _RENTS
+
+
+def local_rent(zone, bedrooms: int) -> tuple[float, float, str]:
+    """(average rent, rent a new tenant pays, source label) for a bedroom count in a CMHC zone."""
+    R = _rents()["zones"]
+    b = str(max(0, min(int(bedrooms), 3)))
+    isl = R.get("island")
+    if not isl:
+        avg = MARKET_RENT.get(min(int(bedrooms), 4), MARKET_RENT[2])
+        return avg, avg * (1 + NEW_LEASE_PREMIUM), "city-wide assumption"
+    z = R.get(str(zone)) if zone else None
+    avg = (z or {}).get("rent", {}).get(b)
+    label = f"CMHC zone {zone}" if z else "CMHC, Montreal island"
+    if avg is None:
+        ratios = [z["rent"][k] / isl["rent"][k] for k in z["rent"] if z["rent"][k] and isl["rent"].get(k)] if z else []
+        avg = (isl["rent"].get(b) or 1361) * (sum(ratios) / len(ratios) if ratios else 1)
+    new = (z or {}).get("vacant", {}).get(b)
+    if new is None or new < avg:
+        v, o = isl["vacant"].get(b), isl["occupied"].get(b)
+        new = avg * (v / o if v and o else 1 + NEW_LEASE_PREMIUM)
+    return round(avg), round(new), label
+
+
+def local_vacancy(zone) -> float:
+    R = _rents()["zones"]
+    z = R.get(str(zone)) if zone else None
+    v = (z or {}).get("vacancy") or (R.get("island") or {}).get("vacancy")
+    return v / 100 if v is not None else VACANCY_RATE

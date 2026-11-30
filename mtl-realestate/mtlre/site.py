@@ -46,6 +46,8 @@ def build(listing_files: list[Path], out: Path, db_path: Path, boroughs_path: Pa
             "work_words": [[k, rx] for k, rx in WORK_WORDS],
             "fee_typical": CONDO_FEE_TYPICAL, "fee_high": CONDO_FEE_HIGH, "fee_low": CONDO_FEE_LOW, "sqft": SQFT_PER_M2,
             "cmhc": CMHC_PREMIUM, "owner_ins": OWNER_INSURANCE_CONDO,
+            "rents": json.loads((ROOT / "data" / "rents.json").read_text()) if (ROOT / "data" / "rents.json").exists() else None,
+            "stations": json.loads((ROOT / "data" / "stations.json").read_text()) if (ROOT / "data" / "stations.json").exists() else None,
             "street_types": sorted(STREET_TYPES), "particles": sorted(PARTICLES), "orient": ORIENT,
         },
         "finance": {"rate": a.mortgage_rate, "down": a.down_payment, "amort": a.amortization_years},

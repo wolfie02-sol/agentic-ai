@@ -61,6 +61,10 @@
    "value_add": 582,
    "underbuilt": 1038,
    "median_year": 1952,
+   "bus": 28,
+   "bedbugs": 1.7,
+   "str": 0.3,
+   "canopy": 41,
    "city_growth": 37.0
   }
  },
@@ -126,6 +130,10 @@
    "value_add": 817,
    "underbuilt": 599,
    "median_year": 1941,
+   "bus": 23,
+   "bedbugs": 2.1,
+   "str": 4.5,
+   "canopy": 50,
    "city_growth": 37.0
   }
  },
@@ -191,6 +199,10 @@
    "value_add": 364,
    "underbuilt": 39,
    "median_year": 1916,
+   "bus": 43,
+   "bedbugs": 13.7,
+   "str": 40.4,
+   "canopy": 44,
    "city_growth": 37.0
   }
  },
@@ -256,6 +268,10 @@
    "value_add": 1149,
    "underbuilt": 1942,
    "median_year": 1957,
+   "bus": 34,
+   "bedbugs": 5.8,
+   "str": 2.4,
+   "canopy": 48,
    "city_growth": 37.0
   }
  },
@@ -321,6 +337,10 @@
    "value_add": 475,
    "underbuilt": 1819,
    "median_year": 1967,
+   "bus": 26,
+   "bedbugs": 1.4,
+   "str": 0.5,
+   "canopy": 35,
    "city_growth": 37.0
   }
  },
@@ -379,6 +399,10 @@
    "value_add": 134,
    "underbuilt": 88,
    "median_year": 1925,
+   "bus": 40,
+   "bedbugs": 1.0,
+   "str": 3.8,
+   "canopy": 64,
    "city_growth": 37.0
   }
  },
@@ -444,6 +468,10 @@
    "value_add": 1117,
    "underbuilt": 1573,
    "median_year": 1946,
+   "bus": 51,
+   "bedbugs": 6.2,
+   "str": 4.9,
+   "canopy": 50,
    "city_growth": 37.0
   }
  },
@@ -509,6 +537,10 @@
    "value_add": 1384,
    "underbuilt": 2788,
    "median_year": 1948,
+   "bus": 52,
+   "bedbugs": 4.7,
+   "str": 3.4,
+   "canopy": 57,
    "city_growth": 37.0
   }
  },
@@ -574,6 +606,10 @@
    "value_add": 1882,
    "underbuilt": 4038,
    "median_year": 1957,
+   "bus": 32,
+   "bedbugs": 3.0,
+   "str": 1.0,
+   "canopy": 52,
    "city_growth": 37.0
   }
  },
@@ -639,6 +675,10 @@
    "value_add": 898,
    "underbuilt": 42,
    "median_year": 1910,
+   "bus": 49,
+   "bedbugs": 6.4,
+   "str": 46.6,
+   "canopy": 48,
    "city_growth": 37.0
   }
  },
@@ -704,6 +744,10 @@
    "value_add": 754,
    "underbuilt": 1906,
    "median_year": 1961,
+   "bus": 28,
+   "bedbugs": 3.2,
+   "str": 0.1,
+   "canopy": 49,
    "city_growth": 37.0
   }
  },
@@ -769,6 +813,10 @@
    "value_add": 302,
    "underbuilt": 375,
    "median_year": 1941,
+   "bus": 32,
+   "bedbugs": 2.9,
+   "str": 0.7,
+   "canopy": 43,
    "city_growth": 37.0
   }
  },
@@ -834,6 +882,10 @@
    "value_add": 1495,
    "underbuilt": 2223,
    "median_year": 1983,
+   "bus": 26,
+   "bedbugs": 1.4,
+   "str": 0.1,
+   "canopy": 42,
    "city_growth": 37.0
   }
  },
@@ -899,6 +951,10 @@
    "value_add": 294,
    "underbuilt": 314,
    "median_year": 1986,
+   "bus": 6,
+   "bedbugs": 0.0,
+   "str": 0.1,
+   "canopy": 51,
    "city_growth": 37.0
   }
  },
@@ -964,6 +1020,10 @@
    "value_add": 509,
    "underbuilt": 637,
    "median_year": 1972,
+   "bus": 8,
+   "bedbugs": 0.2,
+   "str": 0.1,
+   "canopy": 52,
    "city_growth": 37.0
   }
  },
@@ -1029,6 +1089,10 @@
    "value_add": 1078,
    "underbuilt": 2598,
    "median_year": 1963,
+   "bus": 48,
+   "bedbugs": 5.6,
+   "str": 0.0,
+   "canopy": 42,
    "city_growth": 37.0
   }
  },
@@ -1094,6 +1158,10 @@
    "value_add": 1532,
    "underbuilt": 786,
    "median_year": 1952,
+   "bus": 38,
+   "bedbugs": 4.9,
+   "str": 2.0,
+   "canopy": 39,
    "city_growth": 37.0
   }
  },
@@ -1159,6 +1227,10 @@
    "value_add": 303,
    "underbuilt": 3076,
    "median_year": 1969,
+   "bus": 28,
+   "bedbugs": 1.2,
+   "str": 0.2,
+   "canopy": 35,
    "city_growth": 37.0
   }
  },
@@ -1224,6 +1296,10 @@
    "value_add": 326,
    "underbuilt": 1025,
    "median_year": 1967,
+   "bus": 28,
+   "bedbugs": 2.8,
+   "str": 0.3,
+   "canopy": 45,
    "city_growth": 37.0
   }
  }

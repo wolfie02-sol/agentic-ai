@@ -835,6 +835,32 @@ ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
 .salesform { grid-template-columns: 2fr 1fr 1fr auto; }
 .privacy { margin-bottom: 18px; border-left: 4px solid var(--accent); } .privacy p { margin: 0; color: var(--muted); }
 @media (max-width: 900px) { .salesform { grid-template-columns: 1fr 1fr; } }
+
+/* ---- dossier, documents ---- */
+.hchart { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; height: 190px; align-items: end; padding: 8px 4px 0; }
+.hcol { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; font-size: 12px; }
+.hcol i { width: 70%; max-width: 56px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #2dd4bf, #0f766e); }
+.hcol.newroll i { background: linear-gradient(180deg, #7dd3fc, #0369a1); }
+.hcol b { font-size: 12px; } .hcol span { font-weight: 700; } .hcol small { color: var(--good); font-weight: 700; min-height: 16px; }
+.idbox { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); }
+.idrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .idrow span { color: var(--muted); } .idrow b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.steps2 { margin: 10px 0 0; padding-left: 20px; } .steps2 li { padding: 3px 0; } .steps2 a { font-weight: 600; }
+.docwrap { display: flex; flex-direction: column; gap: 10px; max-width: 980px; }
+.docout h3 { margin: 18px 0 8px; }
+ul.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+ul.checks li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.sevtag { flex: none; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: var(--raised); color: var(--muted); }
+li.sev3 .sevtag { background: var(--bad); color: #fff; } li.sev2 .sevtag { background: var(--bad-bg); color: var(--bad); } li.sev1 .sevtag { background: var(--sun-soft); color: var(--sun); }
+td.quote { color: var(--muted); font-size: 12.5px; font-style: italic; }
+.mapsearch { position: absolute; z-index: 7; left: 12px; top: 12px; width: min(380px, calc(100% - 80px)); display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.97); border-radius: 14px; padding: 4px 6px 4px 12px; box-shadow: 0 0 0 1px rgba(15,31,29,.1), 0 10px 26px -12px rgba(15,31,29,.35); }
+.mapsearch:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 10px 26px -12px rgba(15,31,29,.35); }
+.mapsearch .icon { color: var(--faint); flex: none; } .mapsearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; min-height: 40px; font-size: 15px; }
+.mapsearch .suggest { top: calc(100% + 6px); }
+.mapsearch-msg { position: absolute; left: 0; right: 0; top: calc(100% + 6px); margin: 0; font-size: 12.5px; color: var(--text); background: rgba(255,255,255,.95); border-radius: 8px; padding: 0 10px; }
+.mapsearch-msg:not(:empty) { padding: 6px 10px; box-shadow: 0 4px 12px -6px rgba(0,0,0,.25); }
+.maplegend { top: 66px !important; }
+.btn.small { min-height: 34px; font-size: 13px; text-decoration: none; margin-bottom: 10px; }
+@media (max-width: 900px) { .maplegend { top: auto !important; } }
 @media (prefers-reduced-motion: reduce) { .rank li .rbar::after { animation: none; } [data-view] *, .grid > .card { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .card:hover { transform: none; } }
 </style>
@@ -1016,6 +1042,8 @@ ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
           <label>Year built<input id="f-year" type="text" inputmode="numeric"></label>
           <label>City valuation ($)<input id="f-value" type="text" inputmode="numeric"></label>
           <label>Condo fees per month ($)<input id="f-fees" type="text" inputmode="numeric"></label>
+          <label>Energy paid by the owner, per year ($)<input id="f-energy" type="text" inputmode="numeric" aria-describedby="h-energy"><span class="hint" id="h-energy">Electricity, heating oil or gas the owner pays (Dépenses on the Centris sheet).</span></label>
+          <label>Insurance per year ($)<input id="f-ins" type="text" inputmode="numeric" aria-describedby="h-ins"><span class="hint" id="h-ins">Leave empty to use a typical amount.</span></label>
           <label>Address<input id="f-addr" type="text" placeholder="1234 rue Masson, app. 3" autocomplete="off" aria-describedby="h-addr"><span class="hint" id="h-addr">Used to pull the city's records: units, permits, lead test, nearby.</span></label>
           <label>Area (sq ft)<input id="f-area" type="text" inputmode="numeric" aria-describedby="h-area"><span class="hint" id="h-area">For condos: the unit's net area.</span></label>
           <label>Centris link<input id="f-url" type="url" placeholder="https://www.centris.ca/…" autocomplete="off"></label>
@@ -1170,6 +1198,13 @@ ul.limits { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
       <div class="mapbtns"><button class="round" id="mapin" type="button" aria-label="Zoom in">+</button><button class="round" id="mapout" type="button" aria-label="Zoom out">−</button><button class="round" id="mapreset" type="button" aria-label="Show all of Montreal">⤢</button><button class="round" id="mapme" type="button" aria-label="What's around me"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
       <div class="mappop" id="mappop" hidden></div>
       <div class="aroundbox" id="aroundbox" hidden></div>
+      <form class="mapsearch" id="mapsearch" role="search" autocomplete="off">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label for="mapq" class="sr">Find an address or a street on the map</label>
+        <input id="mapq" type="text" placeholder="Find an address or a street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mapq-list" spellcheck="false">
+        <ul class="suggest" id="mapq-list" role="listbox" hidden></ul>
+        <p class="mapsearch-msg" id="mapq-msg" role="status"></p>
+      </form>
       <div class="maplegend" id="maplegend"></div>
       <div class="mapstatus" id="mapstatus" role="status"></div>
     </div>
@@ -1494,6 +1529,7 @@ function readCentris(text) {
   out.title = (out.type ? out.type : "Listing") + (out.borough ? " in " + out.borough : "");
   out.address = addr || "";
   out.features = readFeatures(text);
+  out.exp = parseExpenses(text);
   return out;
 }
 function welcomeTax(base) {
@@ -1533,7 +1569,8 @@ function runAgents(L) {
   const taxS = +L.tax_school || (value || n.price) * R.school;
   const gross = n.gross_year;
   const exp = { "Condo fees": (+L.condo_fees || 0) * 12, Vacancy: gross * n.vacancy_rate, "Municipal tax": taxM, "School tax": taxS,
-    Insurance: R.insurance * units.length, Maintenance: gross * R.maintenance, Management: gross * R.management };
+    Insurance: +L.exp_ins || R.insurance * units.length, Maintenance: Math.max(+L.exp_maint || 0, gross * R.maintenance), Management: gross * R.management,
+    "Energy (owner pays)": +L.exp_energy || 0, "Snow removal": +L.exp_snow || 0 };
   n.expenses = Object.fromEntries(Object.entries(exp).filter(([, v]) => v).map(([k, v]) => [k, Math.round(v)]));
   const noi = gross - Object.values(exp).reduce((a, b) => a + b, 0);
   n.noi = Math.round(noi);
@@ -1919,7 +1956,8 @@ function renderDetail(id) {
   const broDl = el("button", "btn", "Download brochure"); broDl.type = "button"; broDl.hidden = true;
   broDl.addEventListener("click", async () => offerDownload(`${(L.title || "listing").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "listing"} - brochure.html`, localizeDoc(await brochureHTML(r)), broDl));
   capReady.then((c) => { broDl.hidden = !c.downloads; });
-  act.append(bro, broDl, clientPicker("Save for a client", (c, btn) => addListingToClient(c, L, btn)));
+  const inv = el("button", "btn", "Investor report (PDF)"); inv.type = "button"; inv.addEventListener("click", () => printHTML(investorHTML(r)));
+  act.append(bro, inv, broDl, clientPicker("Save for a client", (c, btn) => addListingToClient(c, L, btn)));
   const sheet = el("button", "btn", "Download deal sheet"); sheet.type = "button";
   sheet.addEventListener("click", () => offerDownload(`${(L.title || "listing").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "listing"} - deal sheet.html`, dealSheetHTML(r), sheet));
   const copy = el("button", "btn", "Copy summary"); copy.type = "button";
@@ -2057,7 +2095,7 @@ function renderDetail(id) {
   p10.append(tables);
   if (r.notes.length) { const nl = el("ul", "notes"); r.notes.forEach((x) => nl.append(el("li", null, x))); p10.append(nl); }
 
-  secs.append(p1, p2, ...(L.type === "Condo" ? [condoPanel(r)] : []), signalsPanel(r), surroundingsPanel(r), recordsPanel(r), p3, p4, toolsPanel(r), aiPanel(r), ...(L.mine ? [visitPanel(L.title, () => listingBrief(r))] : []), ...(L.mine && r.rec && r.rec.geo ? [aroundPanel(r.rec.geo[0], r.rec.geo[1], L.address || L.title), safetyPanel(r.rec.geo[0], r.rec.geo[1])] : []), writerPanel(() => listingBrief(r), () => r.rec ? "City records: " + recBrief(r.rec, r.listing.type) : ""), p5, p6, p7, p8, p9, p10);
+  secs.append(p1, p2, ...(L.type === "Condo" ? [condoPanel(r)] : []), signalsPanel(r), surroundingsPanel(r), recordsPanel(r), p3, p4, stressPanel(r), toolsPanel(r), aiPanel(r), ...(L.mine ? [visitPanel(L.title, () => listingBrief(r))] : []), ...(L.mine && r.rec && r.rec.geo ? [aroundPanel(r.rec.geo[0], r.rec.geo[1], L.address || L.title), safetyPanel(r.rec.geo[0], r.rec.geo[1])] : []), writerPanel(() => listingBrief(r), () => r.rec ? "City records: " + recBrief(r.rec, r.listing.type) : ""), p5, p6, p7, p8, p9, p10);
   v.replaceChildren(crumbs, top, secs);
 }
 
@@ -2727,7 +2765,10 @@ const MapView = {
       b.addEventListener("click", async () => {
         L.on = !L.on; b.setAttribute("aria-pressed", String(L.on));
         if (L.id === "buildings" && L.on) this.loadBuildings();
-        if (L.park != null && L.on && !this.parking) { $("#mapstatus").textContent = "Loading 144,000 parking signs…"; this.parking = await fetch("map/parking.json").then((r) => r.json()); $("#mapstatus").textContent = `${fmt.format(this.rows.length)} buildings`; }
+        if (L.park != null && L.on && !this.parking) { $("#mapstatus").textContent = "Loading 144,000 parking signs…";
+          [this.parking, this.curbs] = await Promise.all([fetch("map/parking.json").then((r) => r.json()), fetch("map/parkseg.json").then((r) => r.json()).then((d) => d.s.map(([mask, side, texts, c]) => {
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); y0 = Math.min(y0, c[i + 1]); y1 = Math.max(y1, c[i + 1]); }
+            return { mask, side, texts, c, x0, x1, y0, y1 }; })).catch(() => null)]); $("#mapstatus").textContent = `${fmt.format(this.rows.length)} buildings`; }
         this.legend(); this.draw();
       });
       box.append(b);
@@ -2868,7 +2909,26 @@ const MapView = {
       g.globalAlpha = 1;
     }
     // parking signs
-    if (this.parking) {
+    if (this.curbs) {
+      // each curb coloured by the rule its signs post, offset to the side of the street they stand on
+      const lays = LAYERS.filter((l) => l.park != null && l.on), w = Math.max(1.5, Math.min(4, this.scale * 7)), off = this.scale > 0.12 ? Math.max(2.5, Math.min(6, this.scale * 9)) : 0;
+      const P = (x, y) => [this.sx(this.px((x - 7400000) / 1e5)), this.sy(this.py((y + 4500000) / 1e5))];
+      const [vx0, vy1] = [(-this.w / 2) / this.scale + this.cx, (-this.h / 2) / this.scale + this.cy], [vx1, vy0] = [(this.w / 2) / this.scale + this.cx, (this.h / 2) / this.scale + this.cy];
+      g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = w;
+      for (const cb of this.curbs) {
+        const a = P(cb.x0, cb.y1), b = P(cb.x1, cb.y0); if (b[0] < -10 || a[0] > this.w + 10 || b[1] < -10 || a[1] > this.h + 10) continue;
+        let lane = 0;
+        for (const lay of lays) {
+          if (!(cb.mask & (1 << lay.park))) continue;
+          const o = cb.side * (off + lane * (w + 1)); lane++;
+          g.strokeStyle = lay.color; g.beginPath();
+          const pts = []; for (let i = 0; i < cb.c.length; i += 2) pts.push(P(cb.c[i], cb.c[i + 1]));
+          pts.forEach(([x, y], i) => { const [xa, ya] = pts[Math.max(0, i - 1)], [xb, yb] = pts[Math.min(pts.length - 1, i + 1)]; let dx = xb - xa, dy = yb - ya; const L = Math.hypot(dx, dy) || 1; const nx = dy / L * o, ny = -dx / L * o;
+            i ? g.lineTo(x + nx, y + ny) : g.moveTo(x + nx, y + ny); });
+          g.stroke();
+        }
+      }
+    } else if (this.parking) {
       const f = this.parking.flat, r = Math.max(1.2, Math.min(3.5, this.scale * 6));
       for (const lay of LAYERS) {
         if (lay.park == null || !lay.on) continue; const bit = 1 << lay.park; g.fillStyle = lay.color;
@@ -2960,7 +3020,12 @@ const MapView = {
     if (R.stations) for (const lay of LAYERS) { if (!lay.on || !lay.station) continue; for (const [name, la, lo] of R.stations[lay.id] || []) consider(Math.hypot(this.sx(this.px(lo)) - x, this.sy(this.py(la)) - y) - 3, { kind: lay.id === "blue" ? "Future Blue line station (planned 2031)" : "REM station", name }); }
     if (this.places) for (const lay of LAYERS) { if (!lay.on || lay.station || !this.places[lay.id]) continue; for (const [name, la, lo] of this.places[lay.id]) consider(Math.hypot(this.sx(this.px(lo)) - x, this.sy(this.py(la)) - y), { kind: lay.label, name }); }
     if (LAYERS[2].on && this.base) for (const [name, la, lo] of this.base.stations) consider(Math.hypot(this.sx(this.px(lo)) - x, this.sy(this.py(la)) - y) - 3, { kind: "Metro station", name });
-    if (this.parking) { const f = this.parking.flat; for (const lay of LAYERS) { if (lay.park == null || !lay.on) continue; const bit = 1 << lay.park; for (let i = 0; i < f.length; i += 4) if (f[i + 2] & bit) consider(Math.hypot(this.sx(this.px((f[i + 1] - 7400000) / 1e5)) - x, this.sy(this.py((f[i] + 4500000) / 1e5)) - y), { kind: "Parking sign", name: this.parking.texts[f[i + 3]] }); } }
+    if (this.curbs && this.parking) {
+      const lays = LAYERS.filter((l) => l.park != null && l.on); const P = (cx2, cy2) => [this.sx(this.px((cx2 - 7400000) / 1e5)), this.sy(this.py((cy2 + 4500000) / 1e5))];
+      for (const cb of this.curbs) { if (!lays.some((l) => cb.mask & (1 << l.park))) continue; const a = P(cb.x0, cb.y1), b = P(cb.x1, cb.y0); if (x < a[0] - tol || x > b[0] + tol || y < a[1] - tol || y > b[1] + tol) continue;
+        for (let i = 2; i < cb.c.length; i += 2) { const [x1, y1] = P(cb.c[i - 2], cb.c[i - 1]), [x2, y2] = P(cb.c[i], cb.c[i + 1]); const vx = x2 - x1, vy = y2 - y1, L = vx * vx + vy * vy; const t = L ? Math.max(0, Math.min(1, ((x - x1) * vx + (y - y1) * vy) / L)) : 0;
+          consider(Math.hypot(x - x1 - t * vx, y - y1 - t * vy), { kind: "Street parking on this side", name: cb.texts.map((ti) => this.parking.texts[ti]).join(" · ") }); } }
+    } else if (this.parking) { const f = this.parking.flat; for (const lay of LAYERS) { if (lay.park == null || !lay.on) continue; const bit = 1 << lay.park; for (let i = 0; i < f.length; i += 4) if (f[i + 2] & bit) consider(Math.hypot(this.sx(this.px((f[i + 1] - 7400000) / 1e5)) - x, this.sy(this.py((f[i] + 4500000) / 1e5)) - y), { kind: "Parking sign", name: this.parking.texts[f[i + 3]] }); } }
     if (LAYERS[0].on && this.mx && (!best || best.d > 4)) {
       const only = this.onlyResults && this.resultSet;
       for (let i = 0; i < this.mx.length; i++) { if (only && !this.resultSet.has(this.rows[i])) continue; const d = Math.hypot(this.sx(this.mx[i]) - x, this.sy(this.my[i]) - y); if (d <= tol && (!best || d < best.d)) best = { d, row: this.rows[i] }; }
@@ -3820,7 +3885,9 @@ async function renderReport(h) {
   const prn = el("button", "btn", "Client report (print or PDF)"); prn.type = "button"; prn.addEventListener("click", () => printReport(act));
   const kit = el("button", "btn", "Seller presentation (PDF)"); kit.type = "button";
   kit.addEventListener("click", async () => { kit.disabled = true; const t = kit.textContent; kit.textContent = "Preparing…"; await printHTML(await sellerKitHTML(rec, type, row)); kit.disabled = false; kit.textContent = t; });
-  act.append(prn, kit, dl);
+  const dos = el("button", "btn", "Due diligence dossier (PDF)"); dos.type = "button";
+  dos.addEventListener("click", async () => { dos.disabled = true; const t = dos.textContent; dos.textContent = "Preparing…"; await printHTML(await dossierHTML(rec, type, p)); dos.disabled = false; dos.textContent = t; });
+  act.append(dos, prn, kit, dl);
   left.append(act); head.append(left);
   const art = el("div", "rart"); art.innerHTML = facade({ id: rec.address || h, type: isCondo ? "Condo" : type === "Condo building" ? "Condo" : type, units: Array.from({ length: Math.min(b[0] || 1, 6) }, () => ({})), year_built: b[2] }, { floors: b[1], year_built: b[2] }); head.append(art);
   // key figures
@@ -3848,7 +3915,7 @@ async function renderReport(h) {
   if (rec.lead && rec.lead[0] === "yes") flags.push(el("span", "pill2 bad", "Lead service line"));
   const fakeR = { listing: { borough: rec.borough, units: [], type }, n: { rent_zone: (rec.demand || {}).zone, units: b[0] || 1, price: b[5] || 0, price_per_unit: b[5] && b[0] ? b[5] / b[0] : 0 }, rec, roll: { year_built: b[2] } };
   const p1 = panel("At a glance", flags.length ? "What stands out in the records." : "Nothing unusual in the records.", true); if (flags.length) { const ch = el("div", "chips"); ch.append(...flags); p1.append(ch); }
-  secs.append(p1);
+  secs.append(p1, historyPanel(rec, p), rulesPanel(rec));
   if (rec.geo) secs.append(scoresPanel(rec));
   secs.append(buyCostsPanel(rec, b, isCondo), affordPanel(), potentialPanel(rec, isCondo));
   if (rec.signals) secs.append(signalsPanel(fakeR));
@@ -5051,6 +5118,7 @@ const MapAround = {
     const box = $("#aroundbox"), res = this.res;
     const head = el("div", "abhead"); const x = el("button", "popx", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", () => this.hide());
     head.append(el("b", null, this.label || "Around this building"), x);
+    if (MapView.pin && MapView.pin.label === this.label) { const a = el("a", "btn primary small", "Open the full report"); a.href = "#" + MapView.pin.hash; head.after(a); setTimeout(() => box.insertBefore(a, box.children[1] || null), 0); }
     if (!res) { box.replaceChildren(head, el("p", "sub", "This spot isn't on the street network we have.")); return; }
     const chips = el("div", "chips agroups");
     AROUND_GROUPS.forEach(([id, label]) => { const c = el("button", "chip", label); c.type = "button"; c.setAttribute("aria-pressed", String(id === this.gid)); c.addEventListener("click", () => { this.gid = id; this.sel = null; this.render(); MapView.draw(); }); chips.append(c); });
@@ -5385,7 +5453,7 @@ const _renderClients = renderClients;
 renderClients = function () {
   _renderClients();
   const v = $("#v-clients"); const tabs = el("div", "ctabs"); tabs.setAttribute("role", "tablist");
-  [["buyers", "Buyers"], ["prospects", "Prospects"], ["landlords", "Rent increases"]].forEach(([k, l]) => {
+  [["buyers", "Buyers"], ["prospects", "Prospects"], ["landlords", "Rent increases"], ["documents", "Check a form"]].forEach(([k, l]) => {
     const b = el("button", "ctab", l); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(k === clientTab));
     if (k === "prospects") b.append(el("span", "navcnt", "")), b.lastChild.id = "prospectcount";
     b.addEventListener("click", () => { clientTab = k; renderClients(); }); tabs.append(b);
@@ -5395,6 +5463,7 @@ renderClients = function () {
     const grid = v.querySelector(".cgrid"); const box = el("div", "ctabbody"); grid.replaceWith(box);
     if (clientTab === "prospects") { box.append(el("p", "explain", "Owners you're approaching. Set a status from any search result's Prospect column; the number next to it is how many likely-to-sell signals the building shows (old building, no work in years, valued below its neighbours, value-add potential)."));
       const b2 = el("div"); box.append(b2); renderProspects(b2); }
+    else if (clientTab === "documents") renderDocCheck(box);
     else renderLandlords(box);
   }
   updateProspectCount();
@@ -5490,7 +5559,7 @@ async function handlePdfs(files, status) {
     if (!d.price || !d.units.length) { skipped++; continue; }
     const L = { id: "my-" + Date.now().toString(36) + added, mine: true, title: d.title, type: d.type || plexType(d.units.length), borough: d.borough || null, price: d.price, units: d.units,
       gross_income: d.gross_income || null, tax_municipal: d.tax_municipal || null, tax_school: d.tax_school || null, year_built: d.year_built || null, value: d.value || null, condo_fees: d.condo_fees || null,
-      url: d.url || "", address: d.addr ? `${d.addr.civic} ${d.addr.street}${d.addr.suite ? ", app. " + d.addr.suite : ""}` : d.address || "", sig: textSignals(text), features: d.features || {}, addedAt: new Date().toISOString().slice(0, 10) };
+      exp_energy: (d.exp || {}).energy || null, exp_ins: (d.exp || {}).insurance || null, exp_snow: (d.exp || {}).snow || null, exp_maint: (d.exp || {}).maintenance || null, url: d.url || "", address: d.addr ? `${d.addr.civic} ${d.addr.street}${d.addr.suite ? ", app. " + d.addr.suite : ""}` : d.address || "", sig: textSignals(text), features: d.features || {}, addedAt: new Date().toISOString().slice(0, 10) };
     if (d.area_m2) L.area_m2 = d.area_m2;
     await attachCity(L); mine.unshift(L); MineSync.put(L); added++;
   }
@@ -5557,6 +5626,277 @@ function salesPanel(rec) {
   return p;
 }
 
+
+/* ==== expenses listed on a Centris sheet (Dépenses): energy, insurance, snow removal, maintenance ==== */
+const EXP_LINES = [
+  ["energy", /(?:[ée]nergie|[ée]lectricit[ée]|electricity|mazout|heating oil|fuel oil|\bgaz\b|natural gas|chauffage|heating)/i],
+  ["insurance", /(?:assurances?|insurance)/i], ["snow", /(?:d[ée]neigement|snow removal)/i], ["maintenance", /(?:entretien|maintenance|r[ée]parations|repairs)/i],
+];
+function parseExpenses(text) {
+  const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean), out = {};
+  let inExp = false;
+  for (const line of lines) {
+    if (/^(d[ée]penses|expenses)\b/i.test(line)) { inExp = true; continue; }
+    if (inExp && /^(taxes|[ée]valuation|caract[ée]ristiques|characteristics|inclusions|exclusions|addenda|remarques|remarks|revenus|revenue|financement)\b/i.test(line)) inExp = false;
+    const amt = line.match(/(\d[\d\s  ,]*\d|\d)\s*\$|\$\s*(\d[\d,]*)/); if (!amt) continue;
+    const v = +String(amt[1] || amt[2]).replace(/[^\d]/g, ""); if (!v || v > 200000) continue;
+    for (const [k, rx] of EXP_LINES) {
+      if (!rx.test(line)) continue;
+      if (!inExp && !/[ée]nergie|energy|d[ée]penses|expenses|annuel|annual|par ann|per year|\/an\b/i.test(line)) continue;   // outside the expenses section, only clearly labelled lines
+      out[k] = (out[k] || 0) + v; break;
+    }
+  }
+  return out;
+}
+
+/* ==== stress test: what happens to cash flow when rates, vacancy or costs move ==== */
+function stressTest(r) {
+  const n = r.n, loan = n.price - n.down_payment, base = n.noi;
+  const cf = (noi, rate) => Math.round((noi - payment(loan, rate, fin.amort) * 12) / 12);
+  const gross = n.gross_year || 0, opex = Object.values(n.expenses || {}).reduce((a, b) => a + b, 0);
+  return [
+    ["Today's rate", `${(fin.rate * 100).toFixed(2)}%`, cf(base, fin.rate)],
+    ["Rates up 1 point", `${(fin.rate * 100 + 1).toFixed(2)}%`, cf(base, fin.rate + 0.01)],
+    ["Rates up 2 points", `${(fin.rate * 100 + 2).toFixed(2)}%`, cf(base, fin.rate + 0.02)],
+    ["One unit empty for 3 months", "", cf(base - (gross / Math.max(1, n.units)) * 0.25, fin.rate)],
+    ["Costs up 10%", "", cf(base - opex * 0.1, fin.rate)],
+    ["Renewal in 5 years at +1.5 points", "", (() => { const r5 = Math.pow(1 + fin.rate / 2, 1 / 6) - 1, pay = payment(loan, fin.rate, fin.amort); let bal = loan; for (let i = 0; i < 60; i++) bal = bal * (1 + r5) - pay;
+      const noi5 = base * Math.pow(1 + (R.tal || 0.031), 5) - opex * (Math.pow(1.025, 5) - 1); return Math.round((noi5 - payment(bal, fin.rate + 0.015, fin.amort - 5) * 12) / 12); })()],
+  ];
+}
+
+/* ==== investor report (PDF): the 45-minute spreadsheet, branded, in one click ==== */
+function investorHTML(r) {
+  const L = r.listing, n = r.n, B = Broker.get(), h = (s) => esc(s), units = L.units || [];
+  const rows = (pairs) => pairs.filter(Boolean).map(([k, v, cls]) => `<tr><td>${h(k)}</td><td class="r ${cls || ""}">${h(v)}</td></tr>`).join("");
+  const st = stressTest(r), out5 = (n.outlook || []);
+  const tal = R.tal || 0.031;
+  const perUnit = n.gross_year && units.length && !units.some((u) => u.rent) ? n.gross_year / 12 / units.length : null;
+  const rentRows = units.map((u, i) => { const now = u.rent || perUnit; return `<tr><td>Unit ${i + 1}${u.rooms ? " · " + h(u.rooms) + "½" : u.bedrooms != null ? " · " + u.bedrooms + " bdr" : ""}</td><td class="r">${now ? money(now) : "—"}</td><td class="r">${now ? money(now * (1 + tal)) : "—"}</td><td class="r">${now ? money(now * Math.pow(1 + tal, 3)) : "—"}</td></tr>`; }).join("");
+  const css = `@page{size:letter;margin:12mm}body{font:12px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:#13201f;max-width:820px;margin:auto;padding:24px}h1{font-size:24px;margin:2px 0;letter-spacing:-.02em}h2{font-size:12.5px;margin:18px 0 6px;color:#0f766e;text-transform:uppercase;letter-spacing:.06em}.top{display:flex;justify-content:space-between;border-bottom:3px solid #0f766e;padding-bottom:10px;margin-bottom:14px}.top b{color:#0f766e}.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.kp div{border:1px solid #e3e8e8;border-radius:10px;padding:8px 10px}.kp span{display:block;color:#556;font-size:10.5px}.kp b{font-size:17px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}table{width:100%;border-collapse:collapse}td,th{padding:4px 6px;border-bottom:1px solid #e3e8e8;text-align:left}th{font-size:10.5px;color:#556}.r{text-align:right}.good{color:#15803d}.bad{color:#be123c}.tot td{font-weight:700;border-top:2px solid #13201f}.note{color:#778;font-size:10px;margin-top:16px;border-top:1px solid #e3e8e8;padding-top:8px}ul{margin:4px 0;padding-left:18px}`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${h(L.title)} · investor report</title><style>${css}</style></head><body>
+<div class="top"><div><b>${h(B.agency || "Propri")}</b><div>Investor report · ${new Date().toLocaleDateString(LANG === "fr" ? "fr-CA" : "en-CA")}</div></div><div style="text-align:right">${B.name ? "<b>" + h(B.name) + "</b><br>" : ""}${h([B.phone, B.email].filter(Boolean).join(" · "))}</div></div>
+<div>${h([L.type, L.borough].filter(Boolean).join(" · "))}</div><h1>${h(L.title)}</h1>${L.mine && L.address ? `<div>${h(L.address)}</div>` : ""}
+<div class="kp" style="margin-top:12px"><div><span>Asking price</span><b>${money(n.price)}</b></div><div><span>Cap rate</span><b>${pct(n.cap_rate, 2)}</b></div><div><span>Cash flow / month</span><b class="${n.cash_flow_month > 0 ? "good" : "bad"}">${money(n.cash_flow_month)}</b></div><div><span>Cash needed</span><b>${money(n.cash_needed)}</b></div><div><span>Debt coverage</span><b>${n.dscr ? n.dscr.toFixed(2) : "—"}</b></div></div>
+<div class="cols"><div><h2>Income and expenses (per year)</h2><table>${rows([["Gross rents", money(n.gross_year)], ...Object.entries(n.expenses || {}).map(([k, v]) => [k, money(-v)])])}<tr class="tot"><td>Net operating income</td><td class="r">${money(n.noi)}</td></tr>
+${rows([["Mortgage", money(-n.mortgage_month * 12)]])}<tr class="tot"><td>Cash flow</td><td class="r ${n.cash_flow_month > 0 ? "good" : "bad"}">${money(n.cash_flow_month * 12)}</td></tr></table>
+<h2>Financing</h2><table>${rows([["Down payment", `${money(n.down_payment)} (${Math.round(fin.down * 100)}%)`], ["Mortgage", `${money(n.price - n.down_payment)} at ${(fin.rate * 100).toFixed(2)}%, ${fin.amort} years`], ["Payment", money(n.mortgage_month) + "/month"], ["Welcome tax", money(n.welcome_tax)], ["Closing costs (notary, inspection)", money(n.closing_costs)], ["Cash-on-cash return", pct(n.cash_on_cash, 1)]])}</table></div>
+<div><h2>Stress test (monthly cash flow)</h2><table>${st.map(([k, rate, v]) => `<tr><td>${h(k)}${rate ? " · " + rate : ""}</td><td class="r ${v > 0 ? "good" : "bad"}">${money(v)}</td></tr>`).join("")}</table>
+${rentRows ? `<h2>Rents with TAL increases (${(tal * 100).toFixed(1)}%/yr)${perUnit ? " · listing's total split evenly" : ""}</h2><table><tr><th>Unit</th><th class="r">Now</th><th class="r">Next year</th><th class="r">In 3 years</th></tr>${rentRows}</table>` : ""}
+<h2>What to offer</h2><table>${rows([["Price where it breaks even", n.breakeven_price ? money(Math.round(n.breakeven_price / 1000) * 1000) : "—"], ["Price at a 5% cap rate", n.cap5_price ? money(Math.round(n.cap5_price / 1000) * 1000) : "—"], ["Against the borough", n.vs_borough_pct == null ? "—" : (n.vs_borough_pct > 0 ? "+" : "") + Math.round(n.vs_borough_pct) + "% per unit"]])}</table></div></div>
+${r.cons.length ? `<h2>Points to verify</h2><ul>${r.cons.slice(0, 8).map((c) => `<li>${h(c.text)}</li>`).join("")}</ul>` : ""}
+<p class="note">Prepared with Propri from the listing's figures and public data (City of Montreal, CMHC, TAL). Expenses not given in the listing use standard assumptions (vacancy ${pct((n.vacancy_rate || 0) * 100, 1)}, maintenance ${Math.round(R.maintenance * 100)}% of rents${R.management ? `, management ${Math.round(R.management * 100)}%` : ""}, insurance ${money(R.insurance)} per unit). Rents only reach market levels as tenants leave; TAL increases for current tenants are capped by its yearly percentage (${(tal * 100).toFixed(1)}% in 2026). Not financial advice; confirm figures with the seller's documents.</p></body></html>`;
+}
+
+/* ==== due diligence: valuation history, roll number, rules that apply here ==== */
+const Hist = { files: {}, async get(civic, skey) {
+  const m = await Rec.man(), b = fnv(skey) % m.buckets;
+  if (!this.files[b]) this.files[b] = fetch(`hist/${b}.json`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+  return (await this.files[b])[`${civic}|${skey}`] || null;
+} };
+const bk = (t) => String(t || "").normalize("NFKD").replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+function histFor(entry, borough) { if (!entry || !entry.h) return null; const k = Object.keys(entry.h); return entry.h[bk(borough)] || (k.length === 1 ? entry.h[k[0]] : null); }
+function historyPanel(rec, p0) {
+  const p = panel("Valuation history and roll number", "Every year's taxable value from the city's tax bills, and the numbers you need for the official records.", true);
+  const box = el("div"); box.append(el("p", "sub", "Loading…")); p.append(box);
+  Hist.get(p0.civic, p0.skey).then((e) => {
+    const hs = histFor(e, rec.borough), parts = [];
+    if (hs) {
+      const ys = Object.keys(hs).sort(), mx = Math.max(...ys.map((y) => hs[y]));
+      const chart = el("div", "hchart");
+      ys.forEach((y, i) => { const v = hs[y], prev = i ? hs[ys[i - 1]] : null; const col = el("div", "hcol"); const bar = el("i"); bar.style.height = Math.max(6, v / mx * 100) + "%";
+        if (y === "2023" || y === "2026") col.classList.add("newroll");
+        col.append(el("b", null, short(v)), bar, el("span", null, y), el("small", null, prev ? (v >= prev ? "+" : "") + Math.round((v / prev - 1) * 100) + "%" : "")); chart.append(col); });
+      const first = hs[ys[0]], last = hs[ys[ys.length - 1]];
+      parts.push(chart, el("p", "hint", `${ys[0]} to ${ys[ys.length - 1]}: ${(last >= first ? "+" : "") + Math.round((last / first - 1) * 100)}%. New rolls took effect in 2023 and 2026 (shaded); within a roll, increases are phased in over three years.`));
+    } else parts.push(el("p", "sub", "No tax-bill history found for this address."));
+    const ids = el("div", "idbox");
+    if (e && e.m) { const c = el("button", "btn ghost", "Copy"); c.type = "button"; c.addEventListener("click", async () => { try { await navigator.clipboard.writeText(e.m); flash(c, "Copied"); } catch {} });
+      const row = el("div", "idrow"); row.append(el("span", null, "Roll number (matricule)"), el("b", "notr", e.m), c); ids.append(row); }
+    const steps = el("ol", "steps2");
+    [["Find the lot number and owners on the city's online roll (search by address or matricule).", "https://montreal.ca/demarches/consulter-les-roles-devaluation-fonciere"],
+     ["See recent sales in the sector on the city's roll extract (Visualisez les ventes).", "https://montreal.ca/demarches/consulter-les-ventes-de-propriete-de-son-secteur"],
+     ["With the lot number, pull titles, servitudes and hypothecs from the Registre foncier du Québec.", "https://www.registrefoncier.gouv.qc.ca/"]].forEach(([t, u]) => { const li = el("li"); const a = el("a", null, t); a.href = u; a.target = "_blank"; a.rel = "noopener"; li.append(a); steps.append(li); });
+    ids.append(steps); parts.push(ids);
+    box.replaceChildren(...parts);
+    p.hist = hs; p.mat = e && e.m;
+  });
+  return p;
+}
+const STR_BANNED = ["Lachine", "Saint-Laurent", "Saint-Léonard"];
+function rulesFor(rec) {
+  const b = rec.b || [], e = rec.env || {}, units = b[0] || 1, isCondo = b[7] === "C", out = [];
+  out.push(["Short-term rentals (Airbnb)", STR_BANNED.includes(rec.borough)
+    ? `Not allowed in ${rec.borough}, even in the owner's principal residence.`
+    : "Only the owner's principal residence, 31 nights or less, between June 10 and September 10, with a CITQ registration number. Renting a unit that isn't the principal residence as a tourist rental needs zoning that allows it; most residential zones don't.", STR_BANNED.includes(rec.borough) ? "bad-t" : "warn-t"]);
+  out.push(["Basement or garden unit", isCondo ? "Not without the syndicate's approval." : ADU_BOROUGHS.includes(rec.borough) ? `${rec.borough} allows accessory units on residential lots; size, height and parking rules apply.` : "Being added borough by borough under the 2050 urban plan; check the borough's current zoning by-law.", ADU_BOROUGHS.includes(rec.borough) && !isCondo ? "good-t" : null]);
+  if (!isCondo && units >= 2) out.push(["Converting to condos", "Montreal restricts converting rental buildings into divided co-ownership; exemptions are rare. Undivided co-ownership is the usual route.", "warn-t"]);
+  out.push(["Demolition", "Demolishing a residential building needs the borough's authorization (demolition committee), with notice to the tenants.", null]);
+  if (e.lpc || e.her) out.push(["Heritage", (e.lpc || (e.her ? e.her[0] : "")) + ": exterior work needs extra approval.", "warn-t"]);
+  if (e.flood) out.push(["Flood zone", `${e.flood}: additions, basements and some renovations are restricted.`, "bad-t"]);
+  if (e.hmax) out.push(["Height limit", `${e.hmax} m in the urban plan.`, null]);
+  if (e.contam) out.push(["Contaminated land", "Listed in Quebec's register: soil work needs a characterization study.", "bad-t"]);
+  return out;
+}
+function rulesPanel(rec) {
+  const p = panel("Rules that apply here", "What the owner can and can't do with this property, from Montreal's by-laws and Quebec's registers. Check the borough's by-law before relying on it.", true);
+  p.append(factsList(rulesFor(rec)));
+  return p;
+}
+async function dossierHTML(rec, type, p0) {
+  const b = rec.b || [], x = rec.signals || {}, e = rec.env || {}, f = rec.flags || {}, B = Broker.get(), h = (s) => esc(s), tr = rec.transit;
+  const he = await Hist.get(p0.civic, p0.skey), hs = histFor(he, rec.borough);
+  let scores = null, crime = null, res = null;
+  try { scores = await neighbourhoodScores(rec); } catch {}
+  try { await Crime.load(); crime = rec.geo ? Crime.around(rec.geo[0], rec.geo[1]) : null; } catch {}
+  try { res = rec.geo ? await Around.compute(rec.geo[0], rec.geo[1]) : null; } catch {}
+  const near = (k) => { const it = res && res.items.find((p) => p.k === k); return it ? `${it.name || ""} · ${walkLabel(it.m, it.far)}` : "—"; };
+  const rows = (pairs) => pairs.filter(([, v]) => v != null && v !== "").map(([k, v, c]) => `<tr><td>${h(k)}</td><td class="r ${c || ""}">${h(v)}</td></tr>`).join("");
+  const flag = (cond) => cond ? "bad" : "good";
+  const css = `@page{size:letter;margin:12mm}body{font:12px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:#13201f;max-width:820px;margin:auto;padding:24px}h1{font-size:24px;margin:2px 0}h2{font-size:12.5px;margin:16px 0 6px;color:#0f766e;text-transform:uppercase;letter-spacing:.06em}.top{display:flex;justify-content:space-between;border-bottom:3px solid #0f766e;padding-bottom:10px;margin-bottom:14px}.top b{color:#0f766e}.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}table{width:100%;border-collapse:collapse}td{padding:4px 6px;border-bottom:1px solid #e3e8e8;vertical-align:top}.r{text-align:right}.good{color:#15803d}.bad{color:#be123c}.note{color:#778;font-size:10px;margin-top:16px;border-top:1px solid #e3e8e8;padding-top:8px}`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${h(rec.address)} · due diligence</title><style>${css}</style></head><body>
+<div class="top"><div><b>${h(B.agency || "Propri")}</b><div>Due diligence dossier · ${new Date().toLocaleDateString(LANG === "fr" ? "fr-CA" : "en-CA")}</div></div><div style="text-align:right">${B.name ? "<b>" + h(B.name) + "</b><br>" : ""}${h([B.phone, B.email].filter(Boolean).join(" · "))}</div></div>
+<div>${h([rec.borough, type].filter(Boolean).join(" · "))}</div><h1>${h(rec.address)}</h1>
+<div class="cols"><div><h2>The building</h2><table>${rows([["Roll number (matricule)", he && he.m], ["Units", b[0]], ["Year built", b[2]], ["Floors", b[1]], ["Building area", b[3] ? fmt.format(Math.round(b[3] * R.sqft)) + " sq ft" : null], ["Lot", b[4] ? fmt.format(Math.round(b[4] * R.sqft)) + " sq ft" : null], ["City valuation 2026", money(b[5])], ["Municipal tax 2026", money(b[6])]])}</table>
+<h2>Valuation history</h2><table>${hs ? Object.keys(hs).sort().map((y) => `<tr><td>${y}</td><td class="r">${money(hs[y])}</td></tr>`).join("") : "<tr><td>Not found</td></tr>"}</table>
+<h2>Building permits</h2><table>${(rec.permits || []).slice(0, 8).map((pm) => `<tr><td>${h(pm[0])}</td><td>${h(pm[2] || "")}</td></tr>`).join("") || "<tr><td>None on file since 1990</td></tr>"}</table></div>
+<div><h2>Risks on record</h2><table>${rows([
+    ["Lead service line", rec.lead ? ({ yes: "Lead found", no: "No lead" }[rec.lead[0]] || "Inconclusive") + (rec.lead[1] ? " (" + rec.lead[1] + ")" : "") : "Not tested", rec.lead && rec.lead[0] === "yes" ? "bad" : rec.lead && rec.lead[0] === "no" ? "good" : ""],
+    ["Bed bugs declared", (f.bb || []).join(", ") || "None since 2011", flag((f.bb || []).length)], ["Fire calls", (f.fire || []).map((z) => z.join(" ")).join("; ") || "None since 2020", flag((f.fire || []).length)],
+    ["Salubrity files / convictions", f.sal || f.conv ? "On file" : "None", flag(f.sal || f.conv)], ["Flood zone", e.flood || "Not in a mapped zone", flag(e.flood)], ["Contaminated land", e.contam ? "Listed" : "Not listed", flag(e.contam)],
+    ["Heritage", e.lpc || (e.her ? e.her[0] : "Not listed"), e.lpc || e.her ? "" : "good"], ["Highway / rail", `${e.hwy != null ? e.hwy + " m" : "> 2 km"} / ${e.rail != null ? e.rail + " m" : "> 2 km"}`],
+    ["Police-reported incidents nearby (24 months)", crime ? `${fmt.format(crime.sum)} · more than ${crime.pct}% of addresses` : null]])}</table>
+<h2>Rules that apply</h2><table>${rulesFor(rec).map(([k, v]) => `<tr><td><b>${h(k)}</b><br>${h(v)}</td></tr>`).join("")}</table></div></div>
+<div class="cols"><div><h2>Market</h2><table>${rows([["Valuation change 2022→2025", x.growth != null ? (x.growth > 0 ? "+" : "") + Math.round(x.growth) + "%" : null], ["Against similar buildings within 400 m", x.vs_nbr != null ? (x.vs_nbr > 0 ? "+" : "") + Math.round(x.vs_nbr) + "%" : null], ["Renovation permits nearby (per 100 buildings)", x.reno != null ? Math.round(x.reno) : null], ["New units in permits within 1 km", x.pipeline]])}</table></div>
+<div><h2>Around</h2><table>${rows([["Metro", near("metro")], ["Supermarket", near("grocery")], ["Pharmacy", near("pharmacy")], ["Elementary school", near("school")], ["Daycare", near("daycare")], ["Park", near("park")], ["Buses at rush hour", tr ? tr[0] + " per hour within 300 m" : null], ...(scores || []).map(([, l, v]) => [l + " score", v + "/10"])])}</table></div></div>
+<p class="note">Prepared with Propri from public data: City of Montreal (roll, tax bills, permits, lead tests, bed bugs, fires, salubrity, flood and heritage layers, SPVM incidents), Quebec (BDZI flood zones, contaminated land register), STM, OpenStreetMap. Verify titles at the Registre foncier and rules with the borough. Not an inspection or a legal opinion.</p></body></html>`;
+}
+
+/* ==== document check: Promise to Purchase, Seller's Declaration, inspection report ==== */
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
+function qcHolidays(y) {
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, nth = (m, wd, n) => { const d = new Date(y, m, 1); while (d.getDay() !== wd) d.setDate(d.getDate() + 1); d.setDate(d.getDate() + 7 * (n - 1)); return d; };
+  const e = easter(y), gf = new Date(e), em = new Date(e); gf.setDate(e.getDate() - 2); em.setDate(e.getDate() + 1);
+  const pat = new Date(y, 4, 24); while (pat.getDay() !== 1) pat.setDate(pat.getDate() - 1);
+  return { [iso(new Date(y, 0, 1))]: "New Year's Day", [iso(gf)]: "Good Friday", [iso(em)]: "Easter Monday", [iso(pat)]: "National Patriots' Day", [iso(new Date(y, 5, 24))]: "Fête nationale",
+    [iso(new Date(y, 6, 1))]: "Canada Day", [iso(nth(8, 1, 1))]: "Labour Day", [iso(nth(9, 1, 2))]: "Thanksgiving", [iso(new Date(y, 11, 25))]: "Christmas", [iso(new Date(y, 11, 26))]: "December 26 (courts and many notaries closed)", [iso(new Date(y, 0, 2))]: "January 2 (courts and many notaries closed)" };
+}
+const DOC_SCHEMA = `Return JSON only, no prose: {"kind": "promise_to_purchase" | "sellers_declaration" | "inspection_report" | "other", "address": string|null, "price": number|null, "deposit": number|null,
+"dates": [{"label": short English label of what is due or happens (e.g. "Acceptance deadline", "Financing condition", "Inspection", "Seller's documents", "Notary / deed of sale", "Occupancy", "Sale of buyer's property"), "date": "YYYY-MM-DD" or null, "days": number of days if the document gives a delay instead of a date, "from": what the delay counts from or null, "quote": the exact words from the document (max 120 chars)}],
+"annexes": [names of annexes or schedules mentioned, e.g. "Annexe G", "Annexe R"], "conditions": [short English description of each condition],
+"issues": [{"topic": e.g. "pyrite", "vermiculite", "water infiltration", "mould", "oil tank", "foundation cracks", "roof", "electrical", "plumbing", "insects/vermin", "asbestos", "radon", "septic", "litigation", "servitude", "renovations without permit", "other", "answer": "yes" | "no" | "unknown" | "described", "quote": exact words (max 160 chars)}],
+"missing": [anything a careful Quebec broker would expect in this kind of document that looks missing or blank]}`;
+function docChecks(d) {
+  const out = [], today = new Date().toISOString().slice(0, 10), ds = (d.dates || []).filter((x) => x.date && /^\d{4}-\d{2}-\d{2}$/.test(x.date));
+  const find = (rx) => ds.find((x) => rx.test(x.label));
+  ds.forEach((x) => {
+    const dt = new Date(x.date + "T12:00:00"), hol = qcHolidays(dt.getFullYear())[x.date];
+    if (x.date < today) out.push([2, `${x.label} (${x.date}) is in the past.`]);
+    if (dt.getDay() === 0 || dt.getDay() === 6) out.push([1, `${x.label} falls on a ${dt.getDay() === 0 ? "Sunday" : "Saturday"} (${x.date}): check how the delay counts, and the notary's and lender's availability.`]);
+    if (hol) out.push([1, `${x.label} falls on ${hol} (${x.date}).`]);
+  });
+  const fin = find(/financ/i), insp = find(/inspect/i), deed = find(/notar|deed|acte/i), occ = find(/occupa|possession/i), acc = find(/accept/i), docs = find(/document/i);
+  if (fin && deed && fin.date >= deed.date) out.push([3, `The financing condition (${fin.date}) isn't before the deed of sale (${deed.date}).`]);
+  if (insp && deed && insp.date >= deed.date) out.push([3, `The inspection (${insp.date}) isn't before the deed of sale (${deed.date}).`]);
+  if (docs && insp && docs.date > insp.date) out.push([2, `The seller's documents (${docs.date}) arrive after the inspection deadline (${insp.date}).`]);
+  if (deed && occ && occ.date < deed.date) out.push([2, `Occupancy (${occ.date}) is before the deed of sale (${deed.date}).`]);
+  if (acc && fin) { const days = (new Date(fin.date) - new Date(acc.date)) / 864e5; if (days < 10) out.push([2, `Only ${Math.round(days)} days between acceptance and the financing deadline; lenders often need two to three weeks.`]); }
+  if (d.kind === "promise_to_purchase" && !fin) out.push([1, "No financing condition date found: confirm the buyer is paying cash, or that the condition is in an annex."]);
+  if (d.kind === "promise_to_purchase" && !insp) out.push([1, "No inspection date found: confirm the buyer waives the inspection knowingly."]);
+  (d.dates || []).filter((x) => !x.date && x.days).forEach((x) => out.push([0, `${x.label}: ${x.days} days${x.from ? " from " + x.from : ""}. Put the exact date in your calendar.`]));
+  (d.issues || []).filter((i) => i.answer === "yes" || i.answer === "described").forEach((i) => out.push([2, `${i.topic[0].toUpperCase() + i.topic.slice(1)}: “${i.quote}”`]));
+  (d.issues || []).filter((i) => i.answer === "unknown").forEach((i) => out.push([1, `${i.topic[0].toUpperCase() + i.topic.slice(1)}: the seller doesn't know. Ask for documents or an expert opinion.`]));
+  (d.missing || []).forEach((m) => out.push([1, `Possibly missing: ${m}`]));
+  return out.sort((a, b) => b[0] - a[0]);
+}
+function renderDocCheck(box) {
+  const wrap = el("div", "docwrap");
+  const dz = el("div", "pdfdrop"); dz.tabIndex = 0; dz.setAttribute("role", "button"); dz.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg>';
+  dz.append(el("span", null, "Drop a draft Promise to Purchase, Seller's Declaration or inspection report (PDF), or paste its text below"));
+  const fi = el("input"); fi.type = "file"; fi.accept = "application/pdf,.pdf"; fi.hidden = true; dz.append(fi);
+  const ta = el("textarea", "aitext"); ta.rows = 6; ta.placeholder = "Or paste the document's text here";
+  const go = el("button", "btn primary", "Check the document"); go.type = "button";
+  const out = el("div", "docout");
+  const priv = el("p", "hint", "The document is read in your browser and sent to Claude to find the dates and answers; Propri doesn't store it. It contains your clients' personal information: tell them you use an AI assistant, as Quebec's privacy law expects. This is a second look, not legal advice: the broker remains responsible for the forms.");
+  const read = async (file) => { out.replaceChildren(el("p", "sub", "Reading the PDF…")); try { ta.value = await pdfText(file); out.replaceChildren(); go.click(); } catch { out.replaceChildren(el("p", "err", "Couldn't read that PDF. Paste its text instead.")); } };
+  dz.addEventListener("click", () => fi.click()); dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fi.click(); } });
+  fi.addEventListener("change", () => { if (fi.files[0]) read(fi.files[0]); fi.value = ""; });
+  ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("over"); })); ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, () => dz.classList.remove("over")));
+  dz.addEventListener("drop", (e) => { e.preventDefault(); const f = [...e.dataTransfer.files].find((x) => /pdf/i.test(x.type) || /\.pdf$/i.test(x.name)); if (f) read(f); });
+  go.addEventListener("click", async () => {
+    const text = ta.value.trim(); if (text.length < 80) { out.replaceChildren(el("p", "err", "Drop the PDF or paste the document's text first.")); return; }
+    const cap = await capReady; if (!cap.sample) { out.replaceChildren(el("p", "err", "This check needs Claude, which isn't available on this page for you.")); return; }
+    go.disabled = true; out.replaceChildren(el("p", "sub", "Reading the document…"));
+    let d;
+    try { d = await cap.sample.json(`You read Quebec real estate documents (OACIQ forms: promesse d'achat / promise to purchase, déclarations du vendeur / seller's declarations, and inspection reports), in French or English. Today is ${new Date().toISOString().slice(0, 10)}. Extract the facts from this document. ${DOC_SCHEMA}\nDocument text:\n"""${text.slice(0, 24000)}"""`, { modelTier: "default" }); }
+    catch (e) { out.replaceChildren(el("p", "err", e && e.code === "not_granted" ? "Claude isn't allowed on this page for you." : "Couldn't read the document. Try again.")); go.disabled = false; return; }
+    go.disabled = false;
+    const checks = docChecks(d), parts = [];
+    parts.push(el("h3", null, { promise_to_purchase: "Promise to Purchase", sellers_declaration: "Seller's Declaration", inspection_report: "Inspection report" }[d.kind] || "Document"));
+    const facts = factsList([["Property", d.address || "—"], ["Price", d.price ? money(d.price) : null], ["Deposit", d.deposit ? money(d.deposit) : null], ["Annexes", (d.annexes || []).join(", ") || null]].filter(([, v]) => v));
+    parts.push(facts);
+    if ((d.dates || []).length) { const t = el("table", "mini-t"); const hr = el("tr"); ["What", "Date", "In the document"].forEach((x) => hr.append(el("th", null, x))); t.append(hr);
+      d.dates.slice().sort((a, b) => (a.date || "9").localeCompare(b.date || "9")).forEach((x) => { const tr = el("tr"); tr.append(el("td", null, x.label), el("td", null, x.date || (x.days ? x.days + " days" : "—")), el("td", "quote", x.quote || "")); t.append(tr); });
+      const w = el("div", "tablewrap"); w.append(t); parts.push(el("h3", null, "Dates and deadlines"), w); }
+    const ul = el("ul", "checks"); checks.forEach(([sev, t]) => { const li = el("li", "sev" + sev); li.append(el("span", "sevtag", ["Note", "Check", "Issue", "Serious"][sev]), el("span", null, t)); ul.append(li); });
+    parts.push(el("h3", null, checks.length ? `${checks.length} point${checks.length > 1 ? "s" : ""} to review` : "Nothing flagged"), ul);
+    // cross-check with the city's records when the address is found
+    const pa = d.address ? parseAddress(String(d.address).replace(/^(\d+)\s+/, "$1 ")) : null;
+    if (pa) { try { const raw = await Rec.lookup(pa.civic, pa.street); if (raw) { const rec = decodeRec(raw, Rec.manifest), e = rec.env || {}, cross = [];
+      if (rec.lead && rec.lead[0] === "yes") cross.push("The city's test found a lead service line at this address.");
+      if (e.flood) cross.push(`The property is in a mapped flood zone (${e.flood}).`);
+      if ((rec.flags || {}).bb && rec.flags.bb.length) cross.push(`Bed bug extermination declared: ${rec.flags.bb.join(", ")}.`);
+      if ((rec.flags || {}).fire && rec.flags.fire.length) cross.push("A fire call is on record at this address.");
+      if (rec.permits && rec.permits.length) cross.push(`${rec.permits.length} building permit(s) on file, latest ${rec.permits[0][0]}: ${rec.permits[0][2] || ""}. Compare with the renovations the seller declares.`);
+      else cross.push("No building permits on file since 1990: ask about renovations done without permits.");
+      if (cross.length) { const u2 = el("ul", "checks"); cross.forEach((t) => { const li = el("li", "sev1"); li.append(el("span", "sevtag", "Records"), el("span", null, t)); u2.append(li); }); parts.push(el("h3", null, "What the city's records add"), u2); } } } catch {} }
+    // protective wording, on request, as a draft for the broker
+    const ask = el("button", "btn", "Suggest protections to discuss"); ask.type = "button"; const dr = el("textarea", "aitext"); dr.rows = 10; dr.hidden = true;
+    ask.addEventListener("click", async () => { ask.disabled = true; dr.hidden = false; dr.value = "Writing…";
+      try { const r = await cap.sample(`You assist a Quebec real estate broker. From these findings, list the protections the broker should discuss with the client and, if needed, with a notary: for each, one line on why, and a DRAFT wording in French and in English that the broker must review and adapt (and that the OACIQ forms and annexes already provide where possible — name the relevant form or annex). Be careful and conservative; say when a notary or lawyer should be consulted. Do not invent facts.\nFindings: ${JSON.stringify({ kind: d.kind, dates: d.dates, issues: d.issues, missing: d.missing, checks: checks.map((c) => c[1]) })}`, { onText: ({ text }) => { dr.value = text; } }); dr.value = r.text + "\n\n— Draft for the broker's review. Not legal advice."; }
+      catch { dr.value = "Couldn't write that right now."; }
+      ask.disabled = false; });
+    parts.push(ask, dr);
+    out.replaceChildren(...parts);
+  });
+  wrap.append(el("p", "explain", "A second pair of eyes before you send a form: Propri finds every date and delay, checks they make sense together (financing and inspection before the deed, no weekends or holidays, nothing already past), lists the Seller's Declaration answers that need follow-up, and compares them with the city's records for the address."), dz, ta, go, priv, out);
+  box.replaceChildren(wrap);
+}
+
+function stressPanel(r) {
+  const p = panel("Stress test", "Monthly cash flow if rates, vacancy or costs move, and at renewal in five years.", true);
+  p.append(factsList(stressTest(r).map(([k, rate, v]) => [k + (rate ? " · " + rate : ""), money(v), v > 0 ? "good-t" : "bad-t"])));
+  return p;
+}
+/* ==== search an address or a street on the map ==== */
+async function mapGo(it) {
+  const input = $("#mapq"), msg = $("#mapq-msg"); msg.textContent = ""; input.blur();
+  let civic = it && it.civic, street = it && it.name;
+  if (!street) { const m = /^\s*(\d+)[\s,]+(.+)$/.exec(input.value); if (m) { civic = +m[1]; street = m[2]; } else street = input.value.trim(); }
+  if (!street) return;
+  const sk = streetKey(street);
+  if (civic) {
+    msg.textContent = "Looking up the address…";
+    try {
+      const res = await Rec.lookupKey(civic, sk); let c = civic, raw = res.rec;
+      if (!raw && res.civics.length) { const near = res.civics.filter((x) => x % 2 === civic % 2).sort((a, b) => Math.abs(a - civic) - Math.abs(b - civic))[0]; if (near != null && Math.abs(near - civic) <= 12) { c = near; raw = (await Rec.lookupKey(near, sk)).rec; } }
+      const rec = raw ? decodeRec(raw, await Rec.man()) : null;
+      if (rec && rec.geo) {
+        msg.textContent = c !== civic ? `No record at ${civic}; showing ${c}, the closest civic number on the same side.` : "";
+        MapView.pin = { lat: rec.geo[0], lon: rec.geo[1], label: rec.address, hash: addrHash(c, sk) };
+        MapAround.show(rec.geo[0], rec.geo[1], rec.address); return;
+      }
+    } catch {}
+  }
+  // a street: zoom to it
+  await Walk.load(); const M = MapView; if (!M.streets) { msg.textContent = "The map is still loading. Try again in a moment."; return; }
+  const want = foldW(street), idx = new Set(); M.streets.names.forEach((n, i) => { if (n && (foldW(n) === want || streetKey(n) === sk)) idx.add(i); });
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  M.streets.segs.forEach(([ni, , f]) => { if (!idx.has(ni)) return; for (let i = 0; i < f.length; i += 2) { const [la, lo] = fromF(f[i], f[i + 1]); x0 = Math.min(x0, M.px(lo)); x1 = Math.max(x1, M.px(lo)); y0 = Math.min(y0, M.py(la)); y1 = Math.max(y1, M.py(la)); } });
+  if (!isFinite(x0)) { msg.textContent = civic ? "Couldn't find that address. Check the civic number and the street name." : "Couldn't find that street."; return; }
+  M.cx = (x0 + x1) / 2; M.cy = (y0 + y1) / 2; M.scale = Math.min(4, Math.max(0.15, Math.min(M.w / (x1 - x0 + 1e-6), M.h / (y1 - y0 + 1e-6)) * 0.8)); M.pin = null; M.draw();
+  msg.textContent = civic ? `No residential record at ${civic}; here is the street.` : "";
+}
 /* ---- wiring ---- */
 const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
 const LTYPES = ["House", "Condo", "Loft / Studio", "Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "Intergenerational", "Mobile home", "Hobby farm", "Cottage", "Land"];
@@ -5598,7 +5938,12 @@ capReady.then((c) => { if (c.sample) $("#aisearch").hidden = false; });
 $("#aisearch").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#aiq").value.trim(); if (q) aiSearch(q, $("#aiqout"), e.submitter || $("#aisearch button")); });
 $("#s-clientbox").append(el("span", "lbl", "Save these filters for a client"), clientPicker("Choose a client", (c, btn) => addSearchToClient(c, btn)));
 updateClientBadge(); capReady.then(() => Clients.sync());
-{ const _paint = MapView.paint; MapView.paint = function () { _paint.call(this); Area.paint(this); MapAround.paint(this); }; }
+{ const _paint = MapView.paint; MapView.paint = function () { _paint.call(this); Area.paint(this); MapAround.paint(this);
+  if (this.pin) { const g = this.ctx, x = this.sx(this.px(this.pin.lon)), y = this.sy(this.py(this.pin.lat)); g.save();
+    g.fillStyle = "#be123c"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 14, y - 18, x - 12, y - 34, x, y - 34); g.bezierCurveTo(x + 12, y - 34, x + 14, y - 18, x, y); g.closePath(); g.stroke(); g.fill();
+    g.beginPath(); g.arc(x, y - 23, 4.5, 0, 7); g.fillStyle = "#fff"; g.fill(); g.restore(); } }; }
+addressBox($("#mapq"), $("#mapq-list"), (it) => mapGo(it));
+$("#mapsearch").addEventListener("submit", (e) => { e.preventDefault(); mapGo(null); });
 $("#areadraw").addEventListener("click", async () => {
   if (Area.drawing) return Area.clear();
   const bl = LAYERS[0]; if (!bl.on) { bl.on = true; $("#maplayers .chip").setAttribute("aria-pressed", "true"); }
@@ -5665,7 +6010,7 @@ $("#readbtn").addEventListener("click", () => {
   $("#f-title").value = draft.title; $("#f-type").value = draft.type || "Triplex"; $("#f-borough").value = draft.borough || "";
   setNum("#f-price", draft.price); $("#f-units").value = unitsText(draft.units); setNum("#f-gross", draft.gross_income);
   setNum("#f-taxm", draft.tax_municipal); setNum("#f-taxs", draft.tax_school); $("#f-year").value = draft.year_built || "";
-  setNum("#f-value", draft.value); setNum("#f-fees", draft.condo_fees); $("#f-url").value = draft.url || "";
+  setNum("#f-value", draft.value); setNum("#f-fees", draft.condo_fees); setNum("#f-energy", (draft.exp || {}).energy); setNum("#f-ins", (draft.exp || {}).insurance); $("#f-url").value = draft.url || "";
   $("#f-addr").value = draft.addr ? `${draft.addr.civic} ${draft.addr.street}${draft.addr.suite ? ", app. " + draft.addr.suite : ""}` : "";
   $("#f-area").value = draft.area_m2 ? fmt.format(Math.round(draft.area_m2 * R.sqft)) : "";
   const got = ["price", "units", "gross_income", "tax_municipal", "tax_school", "year_built", "value", "borough"].filter((k) => k === "units" ? draft.units.length : draft[k]);
@@ -5684,7 +6029,7 @@ $("#step2").addEventListener("submit", async (e) => {
   if (bad.length) { bad.forEach(([f, x, msg]) => { $(f).setAttribute("aria-invalid", "true"); $(x).textContent = msg; }); $(bad[0][0]).focus(); return; }
   const L = { id: "my-" + Date.now().toString(36), mine: true, title: $("#f-title").value.trim() || draft.title, type: $("#f-type").value,
     borough: $("#f-borough").value || null, price, units, gross_income: num("#f-gross"), tax_municipal: num("#f-taxm"), tax_school: num("#f-taxs"),
-    year_built: num("#f-year"), value: num("#f-value"), condo_fees: num("#f-fees"), url: $("#f-url").value.trim(), address: $("#f-addr").value.trim() || draft.address,
+    year_built: num("#f-year"), value: num("#f-value"), exp_energy: num("#f-energy"), exp_ins: num("#f-ins"), exp_snow: (draft.exp || {}).snow || null, exp_maint: (draft.exp || {}).maintenance || null, condo_fees: num("#f-fees"), url: $("#f-url").value.trim(), address: $("#f-addr").value.trim() || draft.address,
     sig: textSignals(draft.description || ""), features: readFeatureForm(), addedAt: new Date().toISOString().slice(0, 10) };
   const area = num("#f-area"); if (area) L.area_m2 = area / R.sqft;
   const sub = e.submitter || $("#step2 button[type=submit]"); sub.disabled = true; sub.textContent = "Looking up the city's records…";

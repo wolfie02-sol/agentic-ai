@@ -122,6 +122,9 @@ def build_around(raw: Path, site: Path) -> None:
     nodes = [v for x, y in net.node_xy for v in (round(x * 1e5) + 7400000, round(y * 1e5) - 4500000)]
     edges = [v for a, b, _, _, L in net.segs if a != b for v in (a, b, round(L))]
     (site / "map" / "walk.json").write_text(json.dumps({"n": nodes, "e": edges}, separators=(",", ":")))
+    from . import history, parkseg
+    print(parkseg.build(raw / "geobase.geojson", site / "map"))
+    print(history.build(raw / "taxes_history.csv", raw / "roll.csv", site))
 
 
 def download_open_data(raw: Path) -> None:

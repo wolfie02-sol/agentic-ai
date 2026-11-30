@@ -1,4 +1,4 @@
-<title>Montreal Plex Finder</title>
+<title>Propri</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=swap">
@@ -479,9 +479,9 @@ details.acc[open] > summary::after { transform: rotate(-135deg); }
 <a class="skip" href="#main">Skip to content</a>
 <div class="top">
   <div class="wrap">
-    <a class="brand" href="#home" aria-label="Montreal Plex Finder, research home">
+    <a class="brand" href="#home" aria-label="Propri, home">
       <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="6" width="22" height="21" rx="2" fill="#a3473a"/><rect x="3" y="4" width="24" height="4" rx="1" fill="#e8dcc6"/><rect x="8" y="11" width="5" height="5" fill="#f6d58e"/><rect x="17" y="11" width="5" height="5" fill="#1b1d22"/><rect x="8" y="19" width="5" height="8" fill="#1b1d22"/><rect x="17" y="19" width="5" height="5" fill="#f6d58e"/></svg>
-      Montreal Plex Finder
+      Propri
     </a>
     <nav class="tabs" aria-label="Sections">
       <a href="#home" data-tab="home">Research</a>
@@ -763,7 +763,7 @@ details.acc[open] > summary::after { transform: rotate(-135deg); }
         <p>Your own listings show the photos you add: right-click a photo on Centris, choose Copy image, then paste it on the listing's page. Photos and pasted listings stay in this browser.</p></div>
     </div>
   </section>
-  <footer>Montreal Plex Finder · Data: City of Montreal open data, CMHC, TAL · Example listings use made-up prices, rents and problems. Not financial advice.</footer>
+  <footer>Propri · Data: City of Montreal open data, CMHC, TAL · Example listings use made-up prices, rents and problems. Not financial advice.</footer>
 </main>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -2987,7 +2987,7 @@ function dealSheetHTML(r) {
 <h2>Problems</h2><ul>${r.cons.map((c) => `<li><b>${["", "Note", "Check", "Serious"][c.severity]}:</b> ${h(c.text)}</li>`).join("") || "<li>None found</li>"}</ul>
 <h2>Good points</h2><ul>${r.pros.map((p) => `<li>${h(p)}</li>`).join("") || "<li>None</li>"}</ul>
 ${r.notes.length ? `<h2>Notes</h2><ul>${r.notes.map((x) => `<li>${h(x)}</li>`).join("")}</ul>` : ""}
-<p style="color:#666;font-size:12px;margin-top:28px">Montreal Plex Finder · City of Montreal and Quebec open data, CMHC, TAL. ${L.example ? "Example listing with made-up price and rents. " : ""}Not financial advice; verify everything before an offer.</p></body></html>`;
+<p style="color:#666;font-size:12px;margin-top:28px">Propri · City of Montreal and Quebec open data, CMHC, TAL. ${L.example ? "Example listing with made-up price and rents. " : ""}Not financial advice; verify everything before an offer.</p></body></html>`;
 }
 function resultsCSV() {
   const head = ["address", "borough", "type", "units", "year_built", "city_valuation", "valuation_per_unit", "municipal_tax", "vs_neighbours_pct", "valuation_change_2022_2025_pct", "walk_score", "metro_walk_m", "bus_per_hour", "lead_test", "permits", "last_permit", "risks"];
@@ -3338,7 +3338,7 @@ function reportHTML(rec, type, row) {
 <h2>Market</h2><table>${rows([["Valuation change 2022→2025", x.growth != null ? x.growth + "%" : null], ["Against similar buildings within 400 m", x.vs_nbr != null ? x.vs_nbr + "%" : null], ["Renovation permits per 100 buildings nearby (since 2023)", x.reno], ["New units in permits within 1 km", x.pipeline], ["Walk access score", x.walk]])}</table>
 <h2>Risks and surroundings</h2><table>${rows([["Bed bugs declared", (fl.bb || []).join(", ") || "None"], ["Fire calls", (fl.fire || []).map((f) => f.join(" ")).join("; ") || "None since 2020"], ["Salubrity / convictions", (fl.sal || fl.conv) ? "On file" : "None"], ["Flood zone", en.flood || "No"], ["Contaminated land on the lot", en.contam ? "Yes" : "No"], ["Lead service line", rec.lead ? rec.lead.join(" ") : "Not tested"], ["Heritage", en.lpc || (en.her ? en.her[0] : "Not listed")], ["Highway / rail", `${en.hwy ?? "> 2000"} m / ${en.rail ?? "> 2000"} m`], ["Buses at rush hour", tr ? tr[0] + "/hour" : null], ["Future Blue line", tr && tr[4] != null ? tr[3] + ", " + tr[4] + " m walk" : null]])}</table>
 <h2>Building permits</h2><table>${rows((rec.permits || []).map((p) => [p[0], p[2]]))}</table>
-<p style="color:#666;font-size:12px">Montreal Plex Finder · City of Montreal and Quebec open data, CMHC, STM. Not an appraisal or inspection.</p></body></html>`;
+<p style="color:#666;font-size:12px">Propri · City of Montreal and Quebec open data, CMHC, STM. Not an appraisal or inspection.</p></body></html>`;
 }
 
 /* ==== Centris-style filters for listings: every characteristic, live count, active chips ==== */

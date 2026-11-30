@@ -76,8 +76,11 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { min-height: 36px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 500; transition: background .15s, color .15s, border-color .15s; display: inline-flex; align-items: center; gap: 6px; }
 .chip:hover { border-color: var(--faint); color: var(--text); }
-.chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
 .field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; }
+.field select { appearance: none; -webkit-appearance: none; min-height: 38px; padding: 6px 34px 6px 12px; border: 1px solid var(--line2); border-radius: 999px; color: var(--text); font: inherit; font-weight: 500; cursor: pointer;
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5a5a' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; transition: border-color .15s; }
+.field select:hover, .field select:focus-visible { border-color: var(--accent); }
 .more { display: contents; }
 .filtbtn { display: none; }
 .finance { display: none; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-top: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
@@ -489,7 +492,6 @@ details.acc[open] > summary::after { transform: rotate(-135deg); }
       <a href="#compare" data-tab="compare">Compare <span id="cmpcount"></span></a>
       <a href="#how" data-tab="how">How it works</a>
     </nav>
-    <span class="pill2 teampill" id="teampill" hidden>Team workspace</span>
     <button class="btn primary" id="addbtn" type="button" aria-expanded="false" aria-controls="addpanel">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       Add a Centris listing</button>
@@ -502,7 +504,7 @@ details.acc[open] > summary::after { transform: rotate(-135deg); }
     <div class="rhero">
       <p class="eyebrow">Montreal property research</p>
       <h1>Look up any address in Montreal.</h1>
-      <p class="explain">The city's roll, tax bills, permits, lead tests, parking rules, bed bugs, fires, flood zones, transit, rents and walking distances for 239,000 residential buildings, in one report.</p>
+      <p class="explain">Type an address to see everything public records say about it: value, taxes, risks and what's nearby.</p>
       <form class="bigsearch" id="homeform" role="search" autocomplete="off">
         <label for="homeq" class="sr">Address</label>
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -2063,7 +2065,7 @@ const walkShort = (m) => m < 1000 ? m + " m" : (m / 1000).toFixed(1) + " km";
 /* ==== the map: drawn on a canvas from open data (artifact pages can't load outside map tiles) ==== */
 const LAYERS = [
   { id: "buildings", label: "Buildings", color: "#64748b", on: false },
-  { id: "metro", label: "Metro lines", color: "#00b300", on: true, line: true },
+  { id: "metro", label: "Metro lines", color: "linear-gradient(90deg,#00b300 0 25%,#ef8122 25% 50%,#0083ca 50% 75%,#ffd200 75%)", on: true, line: true },
   { id: "stations", label: "Metro stations", color: "#111a1a", on: false },
   { id: "super", label: "Supermarkets", color: "#f472b6", on: false, shape: "square" },
   { id: "grocery", label: "Groceries", color: "#fb923c", on: false, shape: "circle" },
@@ -2891,7 +2893,7 @@ const Team = {
     const cap = await capReady;
     if (!cap.db) return;
     this.on = true;
-    const pill = $("#teampill"); pill.hidden = false;
+    const pill = { textContent: "" };  // the header badge was removed; sharing still works
     let timer = setTimeout(() => { pill.textContent = "Team workspace (offline)"; }, 10000);
     this.unsub.push(cap.db.collection("listings").onSnapshot((snap) => {
       clearTimeout(timer);

@@ -12,9 +12,9 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import market
-from .rules import (MARKET_RENT, NEW_LEASE_PREMIUM, TAL_GUIDELINE, COMPARATIVE_FACTOR, Assumptions,
-                    monthly_payment, welcome_tax)
+from . import export, market
+from .rules import (CONDO_FEE_HIGH, CONDO_FEE_LOW, CONDO_FEE_TYPICAL, MARKET_RENT, NEW_LEASE_PREMIUM, SQFT_PER_M2, TAL_GUIDELINE,
+                    COMPARATIVE_FACTOR, Assumptions, monthly_payment, welcome_tax)
 
 
 @dataclass
@@ -25,6 +25,7 @@ class Context:
     db_path: Path | None = None
     boroughs: dict = field(default_factory=dict)
     roll: dict | None = None  # the matching property in the city's roll, if found
+    records: dict | None = None  # permits, lead test, nearby places, parking (see export.record_for)
     numbers: dict = field(default_factory=dict)
     pros: list = field(default_factory=list)
     cons: list = field(default_factory=list)  # (severity 1-3, text)
@@ -105,6 +106,8 @@ class ListingReader:
             ctx.roll = market.get(ctx.db_path, L["roll_id"])
         elif ctx.db_path and L.get("civic") and L.get("street"):
             ctx.roll = market.find(ctx.db_path, int(L["civic"]), L["street"], L.get("suite", ""))
+        if ctx.roll and ctx.db_path:
+            ctx.records = export.record_for(ctx.db_path, ctx.roll["civic"], ctx.roll["street"])
         if ctx.roll:
             L.setdefault("year_built", ctx.roll.get("year_built"))
             L.setdefault("borough", ctx.roll.get("borough"))
@@ -253,7 +256,10 @@ class RiskInspector:
             if re.search(pattern, text, re.I):
                 ctx.cons.append((severity, message))
         year = ctx.listing.get("year_built")
-        if year and year < 1940:
+        lead_known = bool(ctx.records and ctx.records.get("l") and ctx.records["l"][0] in ("yes", "no"))
+        if year and year < 1970 and lead_known:
+            ctx.cons.append((1, f"Built in {year}: check the wiring, the insulation and the drains"))
+        elif year and year < 1940:
             ctx.cons.append((1, f"Built in {year}: check the plumbing for lead service lines (common in Montreal before 1970), the wiring and the insulation"))
         elif year and year < 1970:
             ctx.cons.append((1, f"Built in {year}: check for a lead water service line (Montreal is replacing them) and older wiring"))
@@ -281,6 +287,8 @@ class NeighbourhoodAnalyst:
     def run(self, ctx: Context) -> None:
         borough = ctx.listing.get("borough")
         units = ctx.numbers["units"]
+        if ctx.listing.get("type") == "Condo" and (ctx.listing.get("area_m2") or (ctx.roll or {}).get("building_m2")):
+            return  # condos are compared per square foot by the condo analyst
         kind = "Condo" if ctx.listing.get("type") == "Condo" else market.plex_type(units, "")
         stats = ctx.boroughs.get(borough or "", {}).get(kind)
         if not stats or not ctx.numbers["price"]:
@@ -297,9 +305,132 @@ class NeighbourhoodAnalyst:
             ctx.cons.append((1, f"Expensive for {borough}: {money(ppu)} per unit vs a typical {money(median)}"))
 
 
+# ----- 6. Records analyst ------------------------------------------------------------------------
+
+# Words in permit descriptions that mean real work on the building's main systems.
+WORK_WORDS = [
+    ("roof", r"toit|toiture|couverture|roof|membrane"), ("foundation", r"fondation|foundation|sous-oeuvre|pieux|pieu"),
+    ("drains", r"drain"), ("electrical", r"[ée]lectri|electrical|entr[ée]e [ée]lectrique"), ("plumbing", r"plomberie|plumbing"),
+    ("windows", r"fen[êe]tre|window"), ("masonry", r"ma[çc]onnerie|brique|brick|parement"), ("balconies", r"balcon|escalier ext|galerie"),
+    ("insulation", r"isolation|insulat"), ("kitchen or bathroom", r"cuisine|salle de bain|kitchen|bathroom"),
+    ("new unit", r"ajout (?:d'un |de )?logement|nouveau logement|additional unit|convertir.*logement"),
+]
+
+
+class RecordsAnalyst:
+    """Reads the city's records for the address: permits, lead test, what's nearby, parking rules."""
+    name = "Records analyst"
+
+    def run(self, ctx: Context) -> None:
+        r = ctx.records
+        if not r:
+            return
+        p = r.get("p") or []
+        if p:
+            done = {}
+            for month, kind, text, _ in p:
+                for label, rx in WORK_WORDS:
+                    if label not in done and re.search(rx, text, re.I):
+                        done[label] = month[:4]
+            recent = [f"{k} ({y})" for k, y in done.items() if y.isdigit() and int(y) >= 2010 and k != "new unit"]
+            if recent:
+                ctx.pros.append("Permits on file for work on: " + ", ".join(recent[:5]))
+            if "new unit" in done:
+                ctx.notes.append(f"A permit mentions adding or converting a unit ({done['new unit']}): check that every unit is legal.")
+            if any(k == "DE" for _, k, _, _ in p):
+                ctx.cons.append((1, "A demolition permit is on file for this address: ask what was demolished"))
+            ctx.numbers["permits"] = r.get("pc", len(p))
+        elif (ctx.listing.get("year_built") or 2000) < 1990:
+            ctx.notes.append("No building permits on file since 1990: older work may have been done without permits.")
+        lead = r.get("l")
+        if lead and lead[0] == "yes":
+            ctx.cons.append((2, f"City water test ({lead[1][:4]}) found a lead service line: the private part must be replaced at the owner's cost"))
+        elif lead and lead[0] == "no":
+            ctx.pros.append(f"City water test ({lead[1][:4]}) found no lead service line")
+        elif lead:
+            ctx.notes.append(f"The city's lead test ({lead[1][:4]}) was inconclusive.")
+        n = r.get("n")
+        if n:
+            hide = bool(ctx.listing.get("example"))  # example listings are real buildings: don't name what's nearby
+
+            def name(i):
+                return None if hide else n[i] if isinstance(n[i], str) else None
+            metro, metro_m = name(0), n[1]
+            if metro_m is not None and metro_m <= 600:
+                ctx.pros.append(f"{metro_m} m from {metro + ' metro' if metro else 'a metro station'}")
+            elif metro_m is not None and metro_m > 2000:
+                ctx.notes.append(f"Nearest metro{' (' + metro + ')' if metro else ''} is {metro_m / 1000:.1f} km away: renters often pay less without a metro nearby.")
+            if n[3] is not None and n[3] <= 500:
+                ctx.pros.append(f"Supermarket {n[3]} m away" + (f" ({name(2)})" if name(2) else ""))
+            ctx.numbers["nearby"] = {"metro": [metro, metro_m], "supermarket": [name(2), n[3]], "grocery": [name(4), n[5]],
+                                     "daycare": [name(6), n[7]], "park": [name(8), n[9]], "bixi": [name(10), n[11]]}
+        k = r.get("k")
+        if k and k[0]:
+            cats = k[0].split(",")
+            if "resident" in cats:
+                ctx.notes.append("Street parking out front is a resident-permit zone: tenants need a borough permit to park there.")
+            ctx.numbers["parking"] = {"rules": cats, "signs": k[1]}
+
+
+# ----- 7. Condo analyst --------------------------------------------------------------------------
+
+CONDO_FLAGS = [
+    (3, r"cotisations? sp[ée]ciales?|special assessments?", "A special assessment is mentioned: owners are being asked for extra money"),
+    (2, r"fonds de pr[ée]voyance (?:insuffisant|[àa] renflouer|faible)|underfunded|insufficient (?:contingency|reserve)", "The contingency fund is described as low"),
+    (2, r"litige|poursuite|recours (?:contre|collectif)|lawsuit|litigation", "A lawsuit or dispute is mentioned (often with the builder)"),
+    (2, r"travaux majeurs|major (?:work|repairs)|ravalement|fa[çc]ade [àa] refaire", "Major work on the building is planned or mentioned"),
+    (1, r"location (?:[àa] )?court terme (?:interdite|non permise)|airbnb (?:interdit|non permis|not allowed)|no short[- ]term", "Short-term rentals aren't allowed in the building"),
+    (1, r"(?:aucun|sans|pas de) stationnement|no parking", "No parking with the unit"),
+]
+
+
+class CondoAnalyst:
+    """For condos: the fees, the price per square foot and the building's own risks."""
+    name = "Condo analyst"
+
+    def run(self, ctx: Context) -> None:
+        L = ctx.listing
+        if L.get("type") != "Condo":
+            return
+        n = ctx.numbers
+        area_m2 = L.get("area_m2") or (ctx.roll or {}).get("building_m2")
+        fees = CostAnalyst.condo_fees(L)
+        c = {"area_sqft": round(area_m2 * SQFT_PER_M2) if area_m2 else None, "fees_month": fees or None}
+        if area_m2 and n.get("price"):
+            c["price_sqft"] = round(n["price"] / (area_m2 * SQFT_PER_M2))
+            st = ctx.boroughs.get(L.get("borough") or "", {}).get("Condo", {})
+            if st.get("median_value_per_m2"):
+                typical = st["median_value_per_m2"] * COMPARATIVE_FACTOR.get(ctx.assumptions.purchase_year, 1.0) / SQFT_PER_M2
+                c["borough_sqft"] = round(typical)
+                c["vs_borough_sqft_pct"] = round((c["price_sqft"] / typical - 1) * 100, 1)
+                n["vs_borough_pct"] = c["vs_borough_sqft_pct"]
+                if c["vs_borough_sqft_pct"] <= -15:
+                    ctx.pros.append(f"${c['price_sqft']:,}/sq ft, below the typical ${c['borough_sqft']:,} for a condo in {L['borough']}")
+                elif c["vs_borough_sqft_pct"] >= 40:
+                    ctx.cons.append((1, f"${c['price_sqft']:,}/sq ft against a typical ${c['borough_sqft']:,} in {L['borough']}"))
+        if fees and c["area_sqft"]:
+            per = fees / c["area_sqft"]
+            c["fees_sqft"] = round(per, 2)
+            if per >= CONDO_FEE_HIGH:
+                ctx.cons.append((1, f"High condo fees: ${per:.2f}/sq ft a month (typical is about ${CONDO_FEE_TYPICAL[0]:.2f} to ${CONDO_FEE_TYPICAL[1]:.2f})"))
+            elif per <= CONDO_FEE_LOW:
+                ctx.notes.append(f"Low condo fees (${per:.2f}/sq ft a month) can mean an underfunded contingency fund: check the fund study.")
+        if fees and n.get("price"):
+            c["fees_pct_price"] = round(fees * 12 / n["price"] * 100, 2)
+        if not fees:
+            ctx.notes.append("The listing doesn't give the condo fees: ask for them and for the syndicate's budget.")
+        text = " ".join(str(L.get(k) or "") for k in ("description", "text"))
+        for sev, rx, msg in CONDO_FLAGS:
+            if re.search(rx, text, re.I):
+                ctx.cons.append((sev, msg))
+        if not re.search(r"fonds de pr[ée]voyance|contingency fund|reserve fund", text, re.I):
+            ctx.notes.append("Ask for the contingency fund study and the maintenance log: Quebec law now requires both for condo syndicates.")
+        n["condo"] = c
+
+
 # ----- Orchestrator ------------------------------------------------------------------------------
 
-TEAM = [ListingReader(), RevenueAnalyst(), CostAnalyst(), RiskInspector(), NeighbourhoodAnalyst()]
+TEAM = [ListingReader(), RevenueAnalyst(), CostAnalyst(), RiskInspector(), NeighbourhoodAnalyst(), RecordsAnalyst(), CondoAnalyst()]
 
 
 def score(ctx: Context) -> int:
@@ -333,4 +464,5 @@ def analyse(listing: dict, assumptions: Assumptions | None = None, db_path: Path
         "cons": [{"severity": s, "text": t} for s, t in ctx.cons],
         "notes": ctx.notes,
         "score": score(ctx),
+        "records": ctx.records,
     }

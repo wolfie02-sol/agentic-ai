@@ -6,7 +6,20 @@
     "roll_id": "02009515",
     "type": "Triplex",
     "price": 899000,
-    "units": [{"bedrooms": 2, "rent": 1095}, {"bedrooms": 2, "rent": 980}, {"bedrooms": 3, "rent": null}],
+    "units": [
+      {
+        "bedrooms": 2,
+        "rent": 1095
+      },
+      {
+        "bedrooms": 2,
+        "rent": 980
+      },
+      {
+        "bedrooms": 3,
+        "rent": null
+      }
+    ],
     "description": "Triplex 1928 bien entretenu. Locataires depuis 12 ans au 2e. Logement du rez-de-chaussée libre à l'achat. Toiture refaite en 2019. Fenêtres d'origine au 3e."
   },
   {
@@ -16,7 +29,16 @@
     "roll_id": "01043449",
     "type": "Duplex",
     "price": 949000,
-    "units": [{"bedrooms": 3, "rent": null}, {"bedrooms": 2, "rent": 1450}],
+    "units": [
+      {
+        "bedrooms": 3,
+        "rent": null
+      },
+      {
+        "bedrooms": 2,
+        "rent": 1450
+      }
+    ],
     "description": "Bright duplex, ideal for owner-occupants. Main floor vacant. Some foundation cracks noted by the seller's inspector in 2024."
   },
   {
@@ -35,7 +57,36 @@
     "roll_id": "02008534",
     "type": "6+ units",
     "price": 1295000,
-    "units": [{"bedrooms": 1, "rent": 690}, {"bedrooms": 1, "rent": 715}, {"bedrooms": 2, "rent": 820}, {"bedrooms": 2, "rent": 845}, {"bedrooms": 2, "rent": null}, {"bedrooms": 2, "rent": 905}, {"bedrooms": 1, "rent": 750}],
+    "units": [
+      {
+        "bedrooms": 1,
+        "rent": 690
+      },
+      {
+        "bedrooms": 1,
+        "rent": 715
+      },
+      {
+        "bedrooms": 2,
+        "rent": 820
+      },
+      {
+        "bedrooms": 2,
+        "rent": 845
+      },
+      {
+        "bedrooms": 2,
+        "rent": null
+      },
+      {
+        "bedrooms": 2,
+        "rent": 905
+      },
+      {
+        "bedrooms": 1,
+        "rent": 750
+      }
+    ],
     "description": "Vente sans garantie légale aux risques et périls de l'acheteur. Succession. Immeuble à rénover, filage d'aluminium dans 2 logements, réservoir d'huile au sous-sol."
   },
   {
@@ -45,9 +96,30 @@
     "roll_id": "05163771",
     "type": "Condo",
     "price": 1189000,
-    "units": [{"bedrooms": 2, "rent": null}],
+    "units": [
+      {
+        "bedrooms": 2,
+        "rent": null
+      }
+    ],
     "tax_school": 1180,
     "description": "Condo au 18e étage, vue sur le fleuve, gym et piscine. Frais de condo 612 $/mois."
+  },
+  {
+    "id": "ex-rosemont-condo",
+    "example": true,
+    "title": "Corner condo near the market",
+    "roll_id": "05203773",
+    "type": "Condo",
+    "price": 469000,
+    "units": [
+      {
+        "bedrooms": 2,
+        "rent": null
+      }
+    ],
+    "condo_fees": 285,
+    "description": "Condo de coin, 2 chambres, construit en 2011. Fonds de prévoyance de 310 000 $ selon l'étude de 2024. Cotisation spéciale de 6 500 $ votée pour la réfection de la toiture. Location court terme interdite. Stationnement intérieur inclus."
   },
   {
     "id": "ex-hochelaga-fiveplex",
@@ -56,7 +128,28 @@
     "roll_id": "02002147",
     "type": "Fiveplex",
     "price": 799000,
-    "units": [{"bedrooms": 2, "rent": 1150}, {"bedrooms": 2, "rent": 1095}, {"bedrooms": 2, "rent": 1200}, {"bedrooms": 1, "rent": 950}, {"bedrooms": 2, "rent": 1125}],
+    "units": [
+      {
+        "bedrooms": 2,
+        "rent": 1150
+      },
+      {
+        "bedrooms": 2,
+        "rent": 1095
+      },
+      {
+        "bedrooms": 2,
+        "rent": 1200
+      },
+      {
+        "bedrooms": 1,
+        "rent": 950
+      },
+      {
+        "bedrooms": 2,
+        "rent": 1125
+      }
+    ],
     "description": "Cinq logements entièrement loués, revenus stables. Entrée électrique 200 A refaite, plomberie en cuivre. Inspection préachat disponible."
   },
   {
@@ -66,7 +159,16 @@
     "roll_id": "03016280",
     "type": "Duplex",
     "price": 1150000,
-    "units": [{"bedrooms": 3, "rent": null}, {"bedrooms": 2, "rent": 1300}],
+    "units": [
+      {
+        "bedrooms": 3,
+        "rent": null
+      },
+      {
+        "bedrooms": 2,
+        "rent": 1300
+      }
+    ],
     "description": "Duplex en zone inondable selon la carte de 2019. Sous-sol fini, infiltration d'eau réparée en 2023."
   }
 ]

@@ -7,7 +7,9 @@ import json
 import time
 from pathlib import Path
 
-from .agents import RED_FLAGS, analyse
+from .agents import CONDO_FLAGS, RED_FLAGS, WORK_WORDS, analyse
+from .market import ORIENT, PARTICLES, STREET_TYPES
+from .rules import (CMHC_PREMIUM, CONDO_FEE_HIGH, CONDO_FEE_LOW, CONDO_FEE_TYPICAL, OWNER_INSURANCE_CONDO, SQFT_PER_M2)
 from .rules import COMPARATIVE_FACTOR, MARKET_RENT, NEW_LEASE_PREMIUM, TAL_GUIDELINE, VACANCY_RATE, WELCOME_TAX, Assumptions
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +26,10 @@ def build(listing_files: list[Path], out: Path, db_path: Path, boroughs_path: Pa
             if r["roll"]:  # keep what the page needs, never the street address of an example
                 r["roll"] = {k: r["roll"].get(k) for k in ("units", "floors", "year_built", "value", "tax", "tax_year", "borough", "building_m2", "land_m2")}
             r["listing"] = {k: v for k, v in r["listing"].items() if k not in ("roll_id", "address", "civic", "street", "text")}
+            rec = r.pop("records", None) or {}
+            if listing.get("example") and rec.get("n"):  # real buildings: keep distances, drop the names of nearby places
+                rec["n"] = [None if i % 2 == 0 else v for i, v in enumerate(rec["n"])]
+            r["rec"] = rec
             results.append(r)
     results.sort(key=lambda r: -r["score"])
     data = {
@@ -36,6 +42,11 @@ def build(listing_files: list[Path], out: Path, db_path: Path, boroughs_path: Pa
             "factor": COMPARATIVE_FACTOR.get(a.purchase_year, 1.0), "school": a.school_tax_rate, "insurance": a.insurance_per_unit,
             "maintenance": a.maintenance_pct, "management": a.management_pct, "closing": a.closing_costs_pct,
             "flags": [[sev, pat, msg] for sev, pat, msg in RED_FLAGS],
+            "condo_flags": [[sev, pat, msg] for sev, pat, msg in CONDO_FLAGS],
+            "work_words": [[k, rx] for k, rx in WORK_WORDS],
+            "fee_typical": CONDO_FEE_TYPICAL, "fee_high": CONDO_FEE_HIGH, "fee_low": CONDO_FEE_LOW, "sqft": SQFT_PER_M2,
+            "cmhc": CMHC_PREMIUM, "owner_ins": OWNER_INSURANCE_CONDO,
+            "street_types": sorted(STREET_TYPES), "particles": sorted(PARTICLES), "orient": ORIENT,
         },
         "finance": {"rate": a.mortgage_rate, "down": a.down_payment, "amort": a.amortization_years},
         "assumptions": {

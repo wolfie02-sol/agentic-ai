@@ -142,12 +142,15 @@ def borough_stats(db_path: Path) -> dict:
     """Median value per unit and effective tax rate by borough and building type."""
     db = sqlite3.connect(db_path)
     groups: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
-    for borough, units, cat, value, tax in db.execute(
-            "SELECT borough, units, category, value, tax FROM properties "
+    per_m2: dict[str, list[float]] = defaultdict(list)
+    for borough, units, cat, value, tax, m2 in db.execute(
+            "SELECT borough, units, category, value, tax, building_m2 FROM properties "
             "WHERE use = 'Logement' AND value > 50000 AND borough IS NOT NULL AND units >= 1"):
         t = plex_type(units, cat)
         if t != "Other":
             groups[(borough, t)].append((value / units, (tax or 0) / value))
+        if t == "Condo" and m2 and 20 <= m2 <= 400:
+            per_m2[borough].append(value / m2)
     db.close()
     out = {}
     for (b, t), vals in groups.items():
@@ -161,6 +164,8 @@ def borough_stats(db_path: Path) -> dict:
             "p75_value_per_unit": round(per_unit[3 * len(per_unit) // 4]),
             "tax_rate": round(statistics.median(r for _, r in vals), 5),
         }
+        if t == "Condo" and len(per_m2[b]) >= 15:
+            out[b][t]["median_value_per_m2"] = round(statistics.median(per_m2[b]))
     return out
 
 

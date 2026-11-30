@@ -76,3 +76,29 @@ def monthly_payment(principal: float, annual_rate: float, years: int) -> float:
     r = (1 + annual_rate / 2) ** (1 / 6) - 1
     n = years * 12
     return principal * r / (1 - (1 + r) ** -n)
+
+
+# Condo fees, Montreal. ASSUMPTION: a rough guide from typical listings, not a published statistic.
+# Per square foot of the unit, per month.
+CONDO_FEE_TYPICAL = (0.25, 0.45)
+CONDO_FEE_HIGH = 0.55
+CONDO_FEE_LOW = 0.18
+SQFT_PER_M2 = 10.7639
+
+# Mortgage default insurance for owner-occupied purchases with under 20% down (CMHC premium schedule).
+# Minimum down payment: 5% of the first $500,000, 10% of the rest up to $1.5M; 20% at $1.5M and up.
+CMHC_PREMIUM = [(0.10, 0.04), (0.15, 0.031), (0.20, 0.028)]  # (down payment below, premium on the loan)
+OWNER_INSURANCE_CONDO = 35.0  # $/month, contents and improvements for a condo owner. ASSUMPTION.
+
+
+def min_down_payment(price: float) -> float:
+    if price >= 1_500_000:
+        return price * 0.20
+    return min(price, 500_000) * 0.05 + max(0, price - 500_000) * 0.10
+
+
+def cmhc_premium(down_pct: float) -> float:
+    for below, rate in CMHC_PREMIUM:
+        if down_pct < below:
+            return rate
+    return 0.0

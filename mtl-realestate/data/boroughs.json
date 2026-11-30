@@ -5,7 +5,8 @@
    "median_value_per_unit": 355034,
    "p25_value_per_unit": 300700,
    "p75_value_per_unit": 421700,
-   "tax_rate": 0.00648
+   "tax_rate": 0.00648,
+   "median_value_per_m2": 4534
   },
   "6+ units": {
    "count": 476,
@@ -56,7 +57,8 @@
    "median_value_per_unit": 438467,
    "p25_value_per_unit": 352267,
    "p75_value_per_unit": 599367,
-   "tax_rate": 0.00653
+   "tax_rate": 0.00653,
+   "median_value_per_m2": 7322
   },
   "Fiveplex": {
    "count": 242,
@@ -107,7 +109,8 @@
    "median_value_per_unit": 470733,
    "p25_value_per_unit": 366500,
    "p75_value_per_unit": 640500,
-   "tax_rate": 0.00623
+   "tax_rate": 0.00623,
+   "median_value_per_m2": 7430
   },
   "Fourplex": {
    "count": 424,
@@ -158,7 +161,8 @@
    "median_value_per_unit": 362733,
    "p25_value_per_unit": 305233,
    "p75_value_per_unit": 422033,
-   "tax_rate": 0.00675
+   "tax_rate": 0.00675,
+   "median_value_per_m2": 4833
   },
   "House": {
    "count": 5527,
@@ -209,7 +213,8 @@
    "median_value_per_unit": 401084,
    "p25_value_per_unit": 319600,
    "p75_value_per_unit": 476667,
-   "tax_rate": 0.00647
+   "tax_rate": 0.00647,
+   "median_value_per_m2": 5513
   },
   "House": {
    "count": 3131,
@@ -260,7 +265,8 @@
    "median_value_per_unit": 667100,
    "p25_value_per_unit": 537600,
    "p75_value_per_unit": 915000,
-   "tax_rate": 0.00634
+   "tax_rate": 0.00634,
+   "median_value_per_m2": 6412
   },
   "Duplex": {
    "count": 412,
@@ -304,7 +310,8 @@
    "median_value_per_unit": 454567,
    "p25_value_per_unit": 367833,
    "p75_value_per_unit": 544733,
-   "tax_rate": 0.00659
+   "tax_rate": 0.00659,
+   "median_value_per_m2": 5854
   },
   "House": {
    "count": 3062,
@@ -355,7 +362,8 @@
    "median_value_per_unit": 428900,
    "p25_value_per_unit": 347467,
    "p75_value_per_unit": 560900,
-   "tax_rate": 0.00636
+   "tax_rate": 0.00636,
+   "median_value_per_m2": 5634
   },
   "House": {
    "count": 6349,
@@ -406,7 +414,8 @@
    "median_value_per_unit": 347100,
    "p25_value_per_unit": 298233,
    "p75_value_per_unit": 420767,
-   "tax_rate": 0.0065
+   "tax_rate": 0.0065,
+   "median_value_per_m2": 4337
   },
   "House": {
    "count": 7990,
@@ -457,7 +466,8 @@
    "median_value_per_unit": 481533,
    "p25_value_per_unit": 385767,
    "p75_value_per_unit": 599867,
-   "tax_rate": 0.00651
+   "tax_rate": 0.00651,
+   "median_value_per_m2": 6108
   },
   "House": {
    "count": 2005,
@@ -508,7 +518,8 @@
    "median_value_per_unit": 411633,
    "p25_value_per_unit": 345833,
    "p75_value_per_unit": 502833,
-   "tax_rate": 0.00653
+   "tax_rate": 0.00653,
+   "median_value_per_m2": 4808
   },
   "House": {
    "count": 8738,
@@ -559,7 +570,8 @@
    "median_value_per_unit": 540550,
    "p25_value_per_unit": 435300,
    "p75_value_per_unit": 712900,
-   "tax_rate": 0.00656
+   "tax_rate": 0.00656,
+   "median_value_per_m2": 5990
   },
   "House": {
    "count": 2768,
@@ -610,7 +622,8 @@
    "median_value_per_unit": 281784,
    "p25_value_per_unit": 245367,
    "p75_value_per_unit": 320533,
-   "tax_rate": 0.0071
+   "tax_rate": 0.0071,
+   "median_value_per_m2": 3089
   },
   "House": {
    "count": 19331,
@@ -682,7 +695,8 @@
    "median_value_per_unit": 297100,
    "p25_value_per_unit": 263233,
    "p75_value_per_unit": 325867,
-   "tax_rate": 0.00725
+   "tax_rate": 0.00725,
+   "median_value_per_m2": 3489
   },
   "Triplex": {
    "count": 117,
@@ -712,7 +726,8 @@
    "median_value_per_unit": 319867,
    "p25_value_per_unit": 287667,
    "p75_value_per_unit": 370667,
-   "tax_rate": 0.00668
+   "tax_rate": 0.00668,
+   "median_value_per_m2": 3566
   },
   "House": {
    "count": 15285,
@@ -763,7 +778,8 @@
    "median_value_per_unit": 306733,
    "p25_value_per_unit": 261533,
    "p75_value_per_unit": 354267,
-   "tax_rate": 0.00738
+   "tax_rate": 0.00738,
+   "median_value_per_m2": 3476
   },
   "6+ units": {
    "count": 1512,
@@ -821,7 +837,8 @@
    "median_value_per_unit": 388800,
    "p25_value_per_unit": 311867,
    "p75_value_per_unit": 520433,
-   "tax_rate": 0.0066
+   "tax_rate": 0.0066,
+   "median_value_per_m2": 5708
   },
   "Triplex": {
    "count": 4401,
@@ -865,7 +882,8 @@
    "median_value_per_unit": 384200,
    "p25_value_per_unit": 320000,
    "p75_value_per_unit": 461767,
-   "tax_rate": 0.00682
+   "tax_rate": 0.00682,
+   "median_value_per_m2": 4294
   },
   "House": {
    "count": 2736,
@@ -951,7 +969,8 @@
    "median_value_per_unit": 340200,
    "p25_value_per_unit": 297867,
    "p75_value_per_unit": 392100,
-   "tax_rate": 0.0074
+   "tax_rate": 0.0074,
+   "median_value_per_m2": 3760
   },
   "Fiveplex": {
    "count": 15,

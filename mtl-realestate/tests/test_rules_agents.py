@@ -62,3 +62,28 @@ def test_foundation_feature_is_not_a_red_flag():
     assert not any("foundation" in c["text"].lower() for c in r["cons"])
     r = analyse(base(description="Some foundation cracks in the basement."), boroughs=BOROUGHS)
     assert any("foundation" in c["text"].lower() for c in r["cons"])
+
+
+def test_condo_analyst_fees_and_flags():
+    L = {"type": "Condo", "borough": "Ville-Marie", "price": 500_000, "area_m2": 80, "condo_fees": 500,
+         "units": [{"bedrooms": 2, "rent": None}], "description": "Cotisation spéciale votée. Location court terme interdite."}
+    r = analyse(L, boroughs=BOROUGHS)
+    c = r["numbers"]["condo"]
+    assert c["area_sqft"] == 861 and c["fees_sqft"] == 0.58
+    text = " ".join(x["text"] for x in r["cons"])
+    assert "special assessment" in text and "High condo fees" in text and "Short-term" in text
+    assert "vs_borough_sqft_pct" in c
+
+
+def test_records_analyst_reads_lead_and_permits():
+    from mtlre.agents import Context, RecordsAnalyst
+    from mtlre.rules import Assumptions
+    ctx = Context(listing={"year_built": 1925}, assumptions=Assumptions())
+    ctx.numbers = {}
+    ctx.records = {"p": [["2021-05", "TR", "Réfection de la toiture et remplacement des fenêtres", 0]], "pc": 1,
+                   "l": ["yes", "2023-06-01"], "n": ["Mont-Royal", 450, "IGA", 300, "Dépanneur", 50, "CPE", 200, "Parc", 150, "Bixi", 90],
+                   "k": ["resident,cleaning", ["No parking 9h-23h except resident permits"]]}
+    RecordsAnalyst().run(ctx)
+    assert any("roof (2021)" in p and "windows (2021)" in p for p in ctx.pros)
+    assert any("lead service line" in c[1] for c in ctx.cons)
+    assert any("450 m from Mont-Royal metro" in p for p in ctx.pros)

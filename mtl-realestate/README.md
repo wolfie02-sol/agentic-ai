@@ -12,14 +12,28 @@ A team of analysis agents that reads Montreal real estate listings and scores th
 | Risk inspector | Red flags in the description (no legal warranty, pyrite, foundation, oil tank, aluminum wiring, flood zone, estate sale…), building age, more units listed than the city has on record, price vs city valuation. |
 | Neighbourhood analyst | Price per unit against the borough's typical value for the same building type. |
 
+| Records analyst | Building permits since 1990, the city's lead service line test, distances to metro, supermarket, grocery, daycare, park and Bixi, and the parking rules posted out front. |
+| Condo analyst | Fees per square foot, price per square foot against the borough, condo red flags (special assessments, contingency fund, lawsuits, rental rules), and the cost of living in it against renting. |
+
 Each listing gets a score from 0 to 100, a list of good points, and problems graded by severity.
+
+## The website
+
+- **Listings**: analysed listings with pictures (drawings for examples, your photos for pasted listings), score breakdown, offers, 5-year outlook, records, condo analysis, checklist and notes.
+- **Search**: every residential address in the city (239,000), filtered by type, units, year, valuation, walking distance to metro/groceries/daycares/parks/Bixi, lead test, permits and parking rules.
+- **Map**: the same data drawn on a canvas with the metro network, layers for each kind of place and the parking signs, coloured by type, age, value, metro distance, lead test or last permit.
+- **Add a Centris listing**: paste the page text; the address is looked up in the city's records in the browser.
 
 ## Data
 
-All public, from [donnees.montreal.ca](https://donnees.montreal.ca): the assessment roll (every property's units, floors, year built) joined to the 2026 municipal tax bills (city valuation and actual tax). Rules and sources are in `mtlre/rules.py`.
+All public:
+- [donnees.montreal.ca](https://donnees.montreal.ca): assessment roll, 2026 tax bills, building permits, lead service line screening, food establishments (supermarkets, groceries, daycares), green spaces, street parking signs, borough limits.
+- STM GTFS (metro lines and stations) and Bixi GBFS (stations).
+
+Rules and sources are in `mtlre/rules.py`. Lead result codes follow the city's own lead map.
 
 ```bash
-python -m mtlre.build_data   # downloads ~3 GB, builds data/market.sqlite (not committed)
+python -m mtlre.build_data   # downloads ~3.3 GB of open data; builds data/market.sqlite and site/addr, site/search, site/map (not committed)
 ```
 
 `data/boroughs.json` (borough statistics) is committed, so the site builds without the database; listings then skip the roll lookup.

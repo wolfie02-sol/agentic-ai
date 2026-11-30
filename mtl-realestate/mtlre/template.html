@@ -241,8 +241,73 @@ table.cmp th:first-child, table.cmp td:first-child { min-width: 150px; }
 table.cmp thead .where { font-weight: 400; color: var(--faint); font-size: 13px; }
 #v-detail:focus { outline: none; }
 
+/* search */
+.searchgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.filters { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 80px); max-height: calc(100vh - 100px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.filters fieldset { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 0 0 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.filters legend { font-weight: 600; font-size: 13px; color: var(--text); padding: 0; margin-bottom: 6px; }
+.filters label { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.filters input, .filters select { width: 100%; background: var(--bg); border: 1px solid var(--line2); border-radius: var(--r-sm); min-height: 38px; padding: 6px 10px; color: var(--text); }
+.filters .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.filters .chip { min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+.status { color: var(--muted); margin: 0 0 12px; }
+table.res { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 860px; }
+table.res th { text-align: left; color: var(--faint); font-weight: 600; font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; }
+table.res td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
+table.res tbody tr:hover { background: var(--surface); }
+.rowlink { background: none; border: 0; padding: 0; color: var(--text); font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; min-height: 24px; }
+.rowlink:hover { text-decoration-color: var(--accent); }
+.rb { color: var(--faint); font-size: 12px; }
+.pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; color: var(--muted); font-size: 13.5px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+/* map */
+.mapbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+.chip .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.mapwrap { position: relative; height: max(420px, calc(100vh - 250px)); max-height: 900px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: #07080a; }
+#mapcv { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#mapcv:active { cursor: grabbing; }
+.mapbtns { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; }
+.mapbtns .round { width: 40px; height: 40px; font-size: 18px; }
+.mappop { position: absolute; width: 260px; background: var(--raised); border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 12px 34px 12px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.mappop strong { color: var(--text); font-size: 14px; }
+.mappop .btn { margin-top: 6px; }
+.popx { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--bg); }
+.maplegend { position: absolute; left: 12px; top: 12px; background: rgba(15,15,17,.9); border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 10px 12px; font-size: 12.5px; max-width: 240px; max-height: calc(100% - 70px); overflow-y: auto; }
+.maplegend h3 { font-size: 12px; margin: 0 0 6px; color: var(--muted); font-family: var(--font); }
+.maplegend ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.maplegend li { display: flex; align-items: center; gap: 8px; }
+.maplegend .sw { width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.maplegend .sw.circle, .maplegend .sw.dot { border-radius: 50%; } .maplegend .sw.diamond { transform: rotate(45deg) scale(.85); } .maplegend .sw.tri { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.mapstatus { position: absolute; right: 12px; bottom: 12px; font-size: 12px; color: var(--muted); background: rgba(15,15,17,.85); padding: 4px 10px; border-radius: 999px; }
+p.explain.small { font-size: 12.5px; color: var(--faint); margin-top: 10px; }
+/* drawer */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 40; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100%); z-index: 41; background: var(--surface); border-left: 1px solid var(--line2); overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 0px) max(20px, env(safe-area-inset-right, 0px)) 40px 20px; animation: slidein .2s ease-out; }
+@keyframes slidein { from { transform: translateX(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+.drawerhead { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 0; background: var(--surface); z-index: 1; color: var(--faint); font-size: 13px; }
+.drawer h2 { margin: 0; font-size: 22px; } .drawer h3 { font-size: 13px; color: var(--muted); font-family: var(--font); margin: 18px 0 8px; }
+.drawer details { margin-top: 16px; } .drawer summary { cursor: pointer; color: var(--accent); }
+body.noscroll { overflow: hidden; }
+table.mini-t { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; } table.mini-t th, table.mini-t td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: right; } table.mini-t th:first-child, table.mini-t td:first-child { text-align: left; } table.mini-t th { color: var(--faint); font-weight: 600; }
+/* records + condo panels */
+.near { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.nt { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; display: flex; flex-direction: column; min-width: 0; }
+.nk { font-size: 12px; color: var(--faint); } .nt b { font: 700 18px/1.25 var(--display); } .nn { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.reccols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px 28px; }
+.pill2 { display: inline-flex; font-size: 12.5px; font-weight: 600; border: 1px solid var(--line2); border-radius: 999px; padding: 3px 10px; color: var(--muted); }
+.pill2.good { color: var(--good); border-color: rgba(74,222,128,.4); } .pill2.bad { color: var(--bad); border-color: rgba(251,113,133,.45); } .pill2.warn { color: var(--warn); border-color: rgba(251,191,36,.45); }
+ul.signs { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+ol.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+ol.timeline li { display: grid; grid-template-columns: 64px 108px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.tm { color: var(--faint); font-variant-numeric: tabular-nums; } .tk { color: var(--accent); font-weight: 600; font-size: 12px; } .tt { color: var(--muted); overflow-wrap: anywhere; }
+.gauge { margin: 6px 4px 14px; } .gbar { position: relative; height: 10px; background: var(--bg); border: 1px solid var(--line2); border-radius: 5px; margin: 14px 0 6px; }
+.gbar i { position: absolute; top: 0; bottom: 0; background: rgba(74,222,128,.25); }
+.gbar b { position: absolute; top: -6px; width: 4px; height: 20px; border-radius: 2px; background: var(--accent); translate: -2px 0; }
+
 /* market + how */
 .page { padding-block: 28px 64px; }
+#v-map.page { padding-block: 16px 40px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .page > h1 { font-size: clamp(26px, 3.6vw, 38px); margin: 0 0 8px; }
 p.explain { color: var(--muted); max-width: 72ch; margin: 0 0 16px; }
 .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); }
@@ -266,6 +331,8 @@ dl.assume dd { margin: 0; }
 footer { color: var(--faint); font-size: 12.5px; padding-block: 24px 40px; border-top: 1px solid var(--line); margin-top: 40px; }
 
 @media (max-width: 960px) {
+  .searchgrid, .reccols { grid-template-columns: minmax(0, 1fr); }
+  .filters { position: static; max-height: none; }
   .hero { grid-template-columns: minmax(0, 1fr); padding-block: 24px 16px; }
   .dtop, .sections, .outlook { grid-template-columns: minmax(0, 1fr); }
 }
@@ -280,6 +347,9 @@ footer { color: var(--faint); font-size: 12.5px; padding-block: 24px 40px; borde
   .chip { min-height: 40px; }
   .part { grid-template-columns: minmax(0, 1fr) 46px 70px; }
   .summary .bigprice { font-size: 30px; }
+  .filters input, .filters select { font-size: 16px; min-height: 44px; }
+  ol.timeline li { grid-template-columns: 58px minmax(0, 1fr); } ol.timeline .tt { grid-column: 1 / -1; }
+  .mapwrap { height: 68vh; } .maplegend { top: auto; bottom: 48px; max-height: 40%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .card:hover { transform: none; } }
 </style>
@@ -294,6 +364,8 @@ footer { color: var(--faint); font-size: 12.5px; padding-block: 24px 40px; borde
     </a>
     <nav class="tabs" aria-label="Sections">
       <a href="#listings" data-tab="listings">Listings</a>
+      <a href="#search" data-tab="search">Search</a>
+      <a href="#map" data-tab="map">Map</a>
       <a href="#compare" data-tab="compare">Compare <span id="cmpcount"></span></a>
       <a href="#market" data-tab="market">Market</a>
       <a href="#how" data-tab="how">How it works</a>
@@ -338,6 +410,8 @@ footer { color: var(--faint); font-size: 12.5px; padding-block: 24px 40px; borde
           <label>Year built<input id="f-year" type="text" inputmode="numeric"></label>
           <label>City valuation ($)<input id="f-value" type="text" inputmode="numeric"></label>
           <label>Condo fees per month ($)<input id="f-fees" type="text" inputmode="numeric"></label>
+          <label>Address<input id="f-addr" type="text" placeholder="1234 rue Masson, app. 3" autocomplete="off" aria-describedby="h-addr"><span class="hint" id="h-addr">Used to pull the city's records: units, permits, lead test, nearby.</span></label>
+          <label>Area (sq ft)<input id="f-area" type="text" inputmode="numeric" aria-describedby="h-area"><span class="hint" id="h-area">For condos: the unit's net area.</span></label>
           <label>Centris link<input id="f-url" type="url" placeholder="https://www.centris.ca/…" autocomplete="off"></label>
         </div>
         <p class="found" id="found"></p>
@@ -380,6 +454,66 @@ footer { color: var(--faint); font-size: 12.5px; padding-block: 24px 40px; borde
 
   <!-- ONE LISTING -->
   <section id="v-detail" data-view="detail" hidden tabindex="-1" aria-live="polite"></section>
+
+  <!-- SEARCH -->
+  <section id="v-search" class="page" data-view="search" hidden>
+    <h1>Search every property in Montreal</h1>
+    <p class="explain">239,000 residential addresses from the city's roll, with permits, lead tests, parking rules and distances to the metro, groceries, daycares, parks and Bixi. Pick your filters, then search.</p>
+    <div class="searchgrid">
+      <form id="s-form" class="filters" novalidate>
+        <fieldset><legend>Where</legend>
+          <label for="s-borough">Borough</label><select id="s-borough"></select>
+          <label for="s-q">Street</label><input id="s-q" type="search" placeholder="e.g. Masson, Saint-Denis" autocomplete="off">
+        </fieldset>
+        <fieldset><legend>Building</legend>
+          <div class="chips" id="s-types" role="group" aria-label="Building type"></div>
+          <div class="pair"><label>Units from<input id="s-umin" type="number" min="1" inputmode="numeric"></label><label>to<input id="s-umax" type="number" min="1" inputmode="numeric"></label></div>
+          <div class="pair"><label>Built from<input id="s-ymin" type="number" min="1800" max="2030" inputmode="numeric" placeholder="1900"></label><label>to<input id="s-ymax" type="number" min="1800" max="2030" inputmode="numeric" placeholder="2026"></label></div>
+        </fieldset>
+        <fieldset><legend>City valuation</legend>
+          <div class="pair"><label>From ($)<input id="s-vmin" type="text" inputmode="numeric"></label><label>to ($)<input id="s-vmax" type="text" inputmode="numeric"></label></div>
+          <label for="s-ppu">Max per unit ($)</label><input id="s-ppu" type="text" inputmode="numeric" placeholder="e.g. 300000">
+        </fieldset>
+        <fieldset><legend>Within walking distance of</legend>
+          <div class="pair"><label>Metro<select id="s-d-metro"></select></label><label>Supermarket<select id="s-d-super"></select></label></div>
+          <div class="pair"><label>Grocery<select id="s-d-grocery"></select></label><label>Daycare<select id="s-d-daycare"></select></label></div>
+          <div class="pair"><label>Park<select id="s-d-park"></select></label><label>Bixi<select id="s-d-bixi"></select></label></div>
+        </fieldset>
+        <fieldset><legend>Records</legend>
+          <label for="s-lead">Lead service line</label>
+          <select id="s-lead"><option value="">Any</option><option value="no">Tested, no lead</option><option value="yes">Lead found</option><option value="untested">Not tested or unclear</option></select>
+          <label for="s-permits">Building permits</label>
+          <select id="s-permits"><option value="">Any</option><option value="2020">Work since 2020</option><option value="2015">Work since 2015</option><option value="2010">Work since 2010</option><option value="none">None on file</option></select>
+        </fieldset>
+        <fieldset><legend>Street parking out front</legend><div class="chips" id="s-park" role="group" aria-label="Parking rules"></div></fieldset>
+        <label for="s-sort">Sort by</label>
+        <select id="s-sort"><option value="ppu">Lowest valuation per unit</option><option value="value">Lowest valuation</option><option value="valuedesc">Highest valuation</option><option value="metro">Closest to metro</option><option value="grocery">Closest to groceries</option><option value="newest">Newest buildings</option><option value="oldest">Oldest buildings</option><option value="units">Most units</option><option value="permits">Most permits</option></select>
+        <div class="actions"><button class="btn primary" id="s-go" type="submit">Search</button><button class="btn ghost" id="s-reset" type="reset">Clear</button></div>
+      </form>
+      <div class="sres">
+        <p id="s-status" class="status" role="status" aria-live="polite">Choose filters and press Search. Searching all of Montreal loads about 29 MB of city records the first time.</p>
+        <div id="s-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section id="v-map" class="page" data-view="map" hidden>
+    <h1 class="sr">Map</h1>
+    <div class="mapbar">
+      <div class="chips" id="maplayers" role="group" aria-label="Map layers"></div>
+      <div class="field"><label for="mapcolor">Colour buildings by</label><select id="mapcolor"></select></div>
+      <button class="chip" id="maponly" type="button" aria-pressed="false" hidden>Only my search results</button>
+    </div>
+    <div class="mapwrap">
+      <canvas id="mapcv" tabindex="0" role="img" aria-label="Map of Montreal. Use the search page for the same data as a table."></canvas>
+      <div class="mapbtns"><button class="round" id="mapin" type="button" aria-label="Zoom in">+</button><button class="round" id="mapout" type="button" aria-label="Zoom out">−</button><button class="round" id="mapreset" type="button" aria-label="Show all of Montreal">⤢</button></div>
+      <div class="mappop" id="mappop" hidden></div>
+      <div class="maplegend" id="maplegend"></div>
+      <div class="mapstatus" id="mapstatus" role="status"></div>
+    </div>
+    <p class="explain small">Every residential building, the metro, groceries, daycares, parks, Bixi and 144,000 parking signs, drawn from the city's open data. Drag to move, scroll or pinch to zoom, click anything for details; arrow keys and + / − work too. Distances are straight lines. Parking signs show the rule posted; check the sign on the street before you park. Building positions come from permit and lead-test records, so a few addresses are approximate.</p>
+  </section>
 
   <!-- COMPARE -->
   <section id="v-compare" class="page" data-view="compare" hidden>
@@ -425,6 +559,11 @@ footer { color: var(--faint); font-size: 12.5px; padding-block: 24px 40px; borde
   <footer>Montreal Plex Finder · Data: City of Montreal open data, CMHC, TAL · Example listings use made-up prices, rents and problems. Not financial advice.</footer>
 </main>
 
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawertitle" hidden>
+  <div class="drawerhead"><span id="drawertitle">City record</span><button class="round" id="drawerclose" type="button" aria-label="Close the record">×</button></div>
+  <div id="drawerbody"></div>
+</aside>
 <div class="tray" id="tray" hidden>
   <div class="wrap">
     <strong>Compare</strong>
@@ -635,6 +774,8 @@ function readCentris(text) {
   const url = text.match(/https?:\/\/(?:www\.)?centris\.ca\/[^\s"'<>]+/i);
   if (url) out.url = url[0];
   const addr = lines.find((l) => /montr[ée]al/i.test(l) && /\d/.test(l) && l.length < 160);
+  out.addr = parseAddress(text);
+  out.area_m2 = parseArea(text);
   out.title = (out.type ? out.type : "Listing") + (out.borough ? " in " + out.borough : "");
   out.address = addr || "";
   return out;
@@ -687,24 +828,32 @@ function runAgents(L) {
   const text = String(L.description || "");
   for (const [sev, pat, msg] of R.flags) if (new RegExp(pat, "i").test(text)) cons.push({ severity: sev, text: msg });
   const y = +L.year_built;
-  if (y && y < 1940) cons.push({ severity: 1, text: `Built in ${y}: check the plumbing for lead service lines (common in Montreal before 1970), the wiring and the insulation` });
+  const leadKnown = L.rec && L.rec.lead && (L.rec.lead[0] === "yes" || L.rec.lead[0] === "no");
+  if (y && y < 1970 && leadKnown) cons.push({ severity: 1, text: `Built in ${y}: check the wiring, the insulation and the drains` });
+  else if (y && y < 1940) cons.push({ severity: 1, text: `Built in ${y}: check the plumbing for lead service lines (common in Montreal before 1970), the wiring and the insulation` });
   else if (y && y < 1970) cons.push({ severity: 1, text: `Built in ${y}: check for a lead water service line (Montreal is replacing them) and older wiring` });
   if (value && n.price) {
     const ratio = n.price / value; n.price_to_city_value = r2(ratio);
     if (ratio <= 1) pros.push(`Asking price is at or below the city's valuation (${money(value)}): rare in Montreal`);
     else if (ratio >= 1.6) cons.push({ severity: 1, text: `Asking price is ${ratio.toFixed(1)}x the city's valuation (${money(value)})` });
   }
-  notes.push("Pasted listings are checked in your browser without the city's full roll, so the legal-unit check is skipped. Compare the unit count with the city's record before an offer.");
+  const city = L.city || null;
+  if (city && city.approx) notes.push(`The city's roll has no entry at this exact civic number, so the legal-unit check was skipped (nearest entry: ${city.approx}).`);
+  else if (city && city.units && L.type !== "Condo" && units.length > city.units) cons.push({ severity: 3, text: `The listing has ${units.length} units but the city's roll records ${city.units}: an extra unit may not be legal` });
+  else if (!city) notes.push("This address wasn't found in the city's roll, so the legal-unit check and the city records were skipped. Check the address on the listing.");
   // neighbourhood analyst
   const kind = L.type === "Condo" ? "Condo" : plexType(units.length);
   const st = DATA.boroughs[L.borough]?.[kind];
-  if (st && n.price) {
+  if (L.type === "Condo" && L.area_m2) { /* compared per square foot by the condo agent */ }
+  else if (st && n.price) {
     const ppu = n.price / units.length, med = st.median_value_per_unit * R.factor;
     n.borough_median_per_unit = Math.round(med); n.vs_borough_pct = r1((ppu / med - 1) * 100);
     if (ppu <= st.p25_value_per_unit * R.factor * 1.15) pros.push(`Cheap for ${L.borough}: ${money(ppu)} per unit vs a typical ${money(med)} for a ${kind.toLowerCase()} there`);
     else if (ppu >= st.p75_value_per_unit * R.factor * 1.4) cons.push({ severity: 1, text: `Expensive for ${L.borough}: ${money(ppu)} per unit vs a typical ${money(med)}` });
   } else if (!L.borough) notes.push("No Montreal borough found, so there's no price comparison.");
-  return { listing: L, roll: { value, year_built: y || null, units: null, tax: +L.tax_municipal || null }, numbers: n, pros, cons, notes, score: 0 };
+  recordsAgent(L, L.rec, n, pros, cons, notes);
+  condoAgent(L, n, pros, cons, notes);
+  return { listing: L, roll: { value, year_built: y || null, units: city ? city.units : null, floors: city ? city.floors : null, tax: +L.tax_municipal || null, building_m2: city ? city.m2 : null, land_m2: city ? city.land : null }, numbers: n, pros, cons, notes, score: 0, rec: L.rec || null };
 }
 
 /* ---- your pasted listings, kept in this browser ---- */
@@ -775,7 +924,8 @@ function analyse(r) {
   n.gain5 = end.equity + end.cum - n.cash_needed;
   const base = end.equity + end.cum;
   n.ret5 = n.cash_needed > 0 && base > 0 ? (Math.pow(base / n.cash_needed, 1 / 5) - 1) * 100 : null;
-  return Object.assign({}, r, { n, pros, cons, score, parts });
+  const rec = r.rec && r.rec.permits ? r.rec : r.rec ? decodeRec(r.rec, null) : null;
+  return Object.assign({}, r, { n, pros, cons, score, parts, rec });
 }
 const grade = (s) => s >= 65 ? ["good", "Strong", "Worth a closer look"] : s >= 35 ? ["ok", "Fair", "Possible, with work"] : ["bad", "Weak", "Likely a pass"];
 const kindOf = (r) => r.listing.type === "Condo" ? "Condo" : plexType(r.n.units || (r.listing.units || []).length);
@@ -920,7 +1070,13 @@ function checklist(r) {
   ];
   if (n.units > 1 && L.type !== "Condo") items.push(["leases", "Read every lease and the rent roll", "Check the rents match the listing and look for TAL cases or rent reductions."],
     ["legal", "Check the number of legal units", "Compare with the city's roll and the borough's permits; an extra unit may not be legal."]);
-  if (L.type === "Condo") items.push(["syndicate", "Read the condo syndicate's documents", "Contingency fund study, minutes of meetings, upcoming special assessments."]);
+  if (L.type === "Condo") items.push(
+    ["fund", "Get the contingency fund study", "Required every 5 years by Quebec law: is the fund at the level the study recommends?"],
+    ["log", "Ask for the building's maintenance log", "What was done, what's planned and when (roof, windows, garage membrane)."],
+    ["minutes", "Read 2 to 3 years of syndicate minutes", "Look for water leaks, disputes with the builder, planned work and special assessments."],
+    ["budget", "Read the syndicate's budget and financial statements", "Fees that barely cover costs often mean a special assessment later."],
+    ["declaration", "Read the declaration of co-ownership", "Rental rules (long and short term), pets, renovations, parking and storage."],
+    ["deductible", "Check the building insurance deductible", "Water damage deductibles can be $25,000 or more; your own policy should cover yours."]);
   if (y && y < 1970) items.push(["lead", "Check for a lead water service line", "Montreal is replacing them; ask the borough if this address is on the list."]);
   if (/pyrite/i.test(txt)) items.push(["pyrite", "Get a pyrite test (IPPI rating)", "Ask for an existing report or test before removing conditions."]);
   if (/oil tank/i.test(txt)) items.push(["oil", "Plan the oil tank removal", "Ask for the removal certificate or get a quote; insurers often require it."]);
@@ -1147,7 +1303,7 @@ function renderDetail(id) {
   p10.append(tables);
   if (r.notes.length) { const nl = el("ul", "notes"); r.notes.forEach((x) => nl.append(el("li", null, x))); p10.append(nl); }
 
-  secs.append(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10);
+  secs.append(p1, p2, ...(L.type === "Condo" ? [condoPanel(r)] : []), recordsPanel(r), p3, p4, p5, p6, p7, p8, p9, p10);
   v.replaceChildren(crumbs, top, secs);
 }
 
@@ -1214,13 +1370,15 @@ function renderMarket() {
 function currentView() { const v = document.querySelector("[data-view]:not([hidden])"); return v ? v.dataset.view : "listings"; }
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
-  const view = ["compare", "market", "how"].includes(h) ? h : byId(h) ? "detail" : "listings";
+  const view = ["compare", "market", "how", "search", "map"].includes(h) ? h : byId(h) ? "detail" : "listings";
   const prev = currentView();
   document.querySelectorAll("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== view; });
   document.querySelectorAll("nav.tabs a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.tab === (view === "detail" ? "listings" : view)));
   document.querySelectorAll("nav.tabs a[aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   if (view === "detail") { renderDetail(h); scrollTo(0, 0); $("#v-detail").focus({ preventScroll: true }); }
   if (view === "compare") { renderCompare(); scrollTo(0, 0); }
+  if (view === "search") initSearch();
+  if (view === "map") requestAnimationFrame(() => MapView.init());
   if (view !== prev && view !== "detail" && view !== "listings") scrollTo(0, 0);
   renderTray();
 }
@@ -1231,6 +1389,617 @@ function recompute() {
   if (currentView() === "compare") renderCompare();
 }
 
+
+/* ==== city records: address lookup, decoding (same keys as mtlre/market.py street_key) ==== */
+const STREET_TYPES = new Set(R.street_types), PARTICLES = new Set(R.particles), ORIENT = R.orient;
+function foldW(t) { return String(t || "").normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+function streetKey(street, orient = "") {
+  let words = foldW(String(street || "").replace(/\(.*?\)/g, " ")).split(" ").filter(Boolean);
+  while (words.length && STREET_TYPES.has(words[0])) words = words.slice(1);
+  words = words.filter((w) => !PARTICLES.has(w));
+  const o = foldW(orient); if (o) words.push(ORIENT[o] || o);
+  return words.join(" ");
+}
+function fnv(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+const Rec = {
+  manifest: null, files: {},
+  async man() { if (!this.manifest) this.manifest = await (await fetch("addr/manifest.json")).json(); return this.manifest; },
+  async lookup(civic, street) {
+    const m = await this.man(), sk = streetKey(street), b = fnv(sk) % m.buckets;
+    if (!this.files[b]) this.files[b] = fetch(`addr/${b}.json`).then((r) => r.json());
+    const data = await this.files[b];
+    const exact = data[`${civic}|${sk}`];
+    if (exact) return exact;
+    // plexes are often filed under the first civic number of a range (3248-3252): take the nearest on the same side of the street
+    let best = null, bd = 99;
+    for (const k in data) {
+      const i = k.indexOf("|"); if (k.slice(i + 1) !== sk) continue;
+      const c = +k.slice(0, i), d = Math.abs(c - civic);
+      if (c % 2 === civic % 2 && d < bd && d <= 6) { bd = d; best = k; }
+    }
+    return best ? Object.assign({ near_civic: +best.split("|")[0] }, data[best]) : null;
+  },
+};
+const PLACE_KEYS = ["metro", "super", "grocery", "daycare", "park", "bixi"];
+const PLACE_LABEL = { metro: "Metro", super: "Supermarket", grocery: "Grocery", daycare: "Daycare", park: "Park", bixi: "Bixi" };
+const PARK_LABEL = { resident: "Resident-permit zone", cleaning: "Street cleaning", paid: "Paid parking", limit: "Time limit", none: "No parking zones", ev: "EV charging" };
+function decodeRec(r, m) {
+  if (!r) return null;
+  const nm = (v) => typeof v === "number" ? (m ? m.names[v] : null) : v;
+  const out = { address: r.a || null, borough: r.o || null, geo: r.g || null, permits: r.p || [], permitCount: r.pc || (r.p || []).length, lead: r.l || null, near: null, parking: null, b: r.b || null, suites: r.s || null };
+  if (r.n) { out.near = {}; PLACE_KEYS.forEach((k, i) => { if (r.n[i * 2 + 1] != null) out.near[k] = [nm(r.n[i * 2]), r.n[i * 2 + 1]]; }); }
+  if (r.k) out.parking = { rules: r.k[0] ? r.k[0].split(",").filter(Boolean) : [], signs: (r.k[1] || []).map((x) => typeof x === "number" ? (m ? m.signs[x] : "") : x).filter(Boolean) };
+  return out;
+}
+const walk = (m) => m == null ? "—" : m < 1000 ? `${m} m · ${Math.max(1, Math.round(m / 80))} min walk` : `${(m / 1000).toFixed(1)} km`;
+function parseAddress(text) {
+  const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const rx = /^(\d+)[A-Za-z]?(?:\s*-\s*\d+[A-Za-z]?)?\s*,?\s+(.+?)(?:,\s*(?:app\.?|apt\.?|appartement|unit[ée]?|suite|#)\s*([\w-]+))?\s*(?:,\s*(.*))?$/i;
+  for (const l of lines.slice(0, 40)) {
+    if (l.length > 140 || !/\d/.test(l[0])) continue;
+    const m = l.match(rx);
+    if (!m || /\$|pc|pi2|m²|x\s*\d|½/i.test(m[2]) || !/[a-zA-Zé]{3}/.test(m[2])) continue;
+    if (!/^(rue|avenue|av|boul|boulevard|chemin|ch|place|pl|terrasse|croissant|mont[ée]e|c[ôo]te|all[ée]e|square|promenade|street|road|\d{1,3}e|[A-Z])/i.test(m[2])) continue;
+    return { civic: +m[1], street: m[2].replace(/\s*\(.*$/, "").trim(), suite: m[3] || "", line: l };
+  }
+  return null;
+}
+const AREA_RX = /(superficie (?:nette|habitable|de l'unit[ée]|du condo)|aire habitable|net area|living area|habitable area)[^\d]{0,30}(\d[\d\s,.]*)\s*(pc|pi2|pi²|p\.c\.|sq\.?\s*ft|ft²|ft2|m²|m2)/i;
+function parseArea(text) {
+  const m = String(text || "").match(AREA_RX);
+  if (!m) return null;
+  const v = parseFloat(m[2].replace(/[\s,]/g, "").replace(/\.(?=\d{3}\b)/, ""));
+  return /m/i.test(m[3]) ? v : v / R.sqft;
+}
+
+/* records + condo agents for pasted listings (same rules as mtlre/agents.py) */
+function recordsAgent(L, rec, n, pros, cons, notes) {
+  if (!rec) return;
+  const p = rec.permits || [];
+  if (p.length) {
+    const done = {};
+    for (const [month, , text] of p) for (const [label, rx] of R.work_words) if (!(label in done) && new RegExp(rx, "i").test(text)) done[label] = month.slice(0, 4);
+    const recent = Object.entries(done).filter(([k, y]) => +y >= 2010 && k !== "new unit").map(([k, y]) => `${k} (${y})`);
+    if (recent.length) pros.push("Permits on file for work on: " + recent.slice(0, 5).join(", "));
+    if (done["new unit"]) notes.push(`A permit mentions adding or converting a unit (${done["new unit"]}): check that every unit is legal.`);
+    if (p.some((x) => x[1] === "DE")) cons.push({ severity: 1, text: "A demolition permit is on file for this address: ask what was demolished" });
+    n.permits = rec.permitCount;
+  } else if ((L.year_built || 2000) < 1990) notes.push("No building permits on file since 1990: older work may have been done without permits.");
+  const lead = rec.lead;
+  if (lead && lead[0] === "yes") cons.push({ severity: 2, text: `City water test (${lead[1].slice(0, 4)}) found a lead service line: the private part must be replaced at the owner's cost` });
+  else if (lead && lead[0] === "no") pros.push(`City water test (${lead[1].slice(0, 4)}) found no lead service line`);
+  else if (lead) notes.push(`The city's lead test (${lead[1].slice(0, 4)}) was inconclusive.`);
+  const nr = rec.near || {};
+  if (nr.metro && nr.metro[1] <= 600) pros.push(`${nr.metro[1]} m from ${nr.metro[0] ? nr.metro[0] + " metro" : "a metro station"}`);
+  else if (nr.metro && nr.metro[1] > 2000) notes.push(`Nearest metro${nr.metro[0] ? " (" + nr.metro[0] + ")" : ""} is ${(nr.metro[1] / 1000).toFixed(1)} km away: renters often pay less without a metro nearby.`);
+  if (nr.super && nr.super[1] <= 500) pros.push(`Supermarket ${nr.super[1]} m away` + (nr.super[0] ? ` (${nr.super[0]})` : ""));
+  if (rec.parking && rec.parking.rules.includes("resident")) notes.push("Street parking out front is a resident-permit zone: tenants need a borough permit to park there.");
+}
+function condoAgent(L, n, pros, cons, notes) {
+  if (L.type !== "Condo") return;
+  const area = L.area_m2 || null, fees = +L.condo_fees || 0;
+  const c = { area_sqft: area ? Math.round(area * R.sqft) : null, fees_month: fees || null };
+  if (area && n.price) {
+    c.price_sqft = Math.round(n.price / (area * R.sqft));
+    const st = (DATA.boroughs[L.borough] || {}).Condo || {};
+    if (st.median_value_per_m2) {
+      const typ = st.median_value_per_m2 * R.factor / R.sqft;
+      c.borough_sqft = Math.round(typ); c.vs_borough_sqft_pct = r1((c.price_sqft / typ - 1) * 100); n.vs_borough_pct = c.vs_borough_sqft_pct;
+      if (c.vs_borough_sqft_pct <= -15) pros.push(`$${fmt.format(c.price_sqft)}/sq ft, below the typical $${fmt.format(c.borough_sqft)} for a condo in ${L.borough}`);
+      else if (c.vs_borough_sqft_pct >= 40) cons.push({ severity: 1, text: `$${fmt.format(c.price_sqft)}/sq ft against a typical $${fmt.format(c.borough_sqft)} in ${L.borough}` });
+    }
+  }
+  if (fees && c.area_sqft) {
+    const per = fees / c.area_sqft; c.fees_sqft = r2(per);
+    if (per >= R.fee_high) cons.push({ severity: 1, text: `High condo fees: $${per.toFixed(2)}/sq ft a month (typical is about $${R.fee_typical[0].toFixed(2)} to $${R.fee_typical[1].toFixed(2)})` });
+    else if (per <= R.fee_low) notes.push(`Low condo fees ($${per.toFixed(2)}/sq ft a month) can mean an underfunded contingency fund: check the fund study.`);
+  }
+  if (fees && n.price) c.fees_pct_price = r2(fees * 12 / n.price * 100);
+  if (!fees) notes.push("The listing doesn't give the condo fees: ask for them and for the syndicate's budget.");
+  const text = String(L.description || "");
+  for (const [sev, rx, msg] of R.condo_flags) if (new RegExp(rx, "i").test(text)) cons.push({ severity: sev, text: msg });
+  if (!/fonds de pr[ée]voyance|contingency fund|reserve fund/i.test(text)) notes.push("Ask for the contingency fund study and the maintenance log: Quebec law now requires both for condo syndicates.");
+  n.condo = c;
+}
+/* living in a condo instead of renting it out */
+function minDown(price) { return price >= 1.5e6 ? price * 0.2 : Math.min(price, 5e5) * 0.05 + Math.max(0, price - 5e5) * 0.10; }
+function cmhcRate(d) { for (const [below, rate] of R.cmhc) if (d < below) return rate; return 0; }
+function liveIn(r) {
+  const n = r.n, L = r.listing, price = n.price;
+  const down = minDown(price);
+  const dpct = down / price, prem = cmhcRate(dpct) * (price - down), loan = price - down + prem;
+  const pay = payment(loan, fin.rate, fin.amort), rm = Math.pow(1 + fin.rate / 2, 1 / 6) - 1, principal = pay - loan * rm;
+  const exp = n.expenses || {};
+  const fees = (exp["Condo fees"] || 0) / 12, taxes = ((exp["Municipal tax"] || 0) + (exp["School tax"] || 0)) / 12;
+  const own = pay + fees + taxes + R.owner_ins;
+  const beds = (L.units && L.units[0] && L.units[0].bedrooms) ?? 2;
+  const rent = (R.market_rent[Math.min(beds, 4)] ?? R.market_rent[2]) * (1 + R.premium);
+  return { down, dpct, prem, pay, principal, fees, taxes, ins: R.owner_ins, own, trueCost: own - principal, rent, cash: down + n.welcome_tax + n.closing_costs };
+}
+
+/* ==== listing page: location & records, condo ==== */
+function nearbyGrid(rec) {
+  const g = el("div", "near");
+  PLACE_KEYS.forEach((k) => {
+    const v = rec.near && rec.near[k];
+    const t = el("div", "nt"); t.append(el("span", "nk", PLACE_LABEL[k]), el("b", v && v[1] <= (k === "metro" ? 800 : 500) ? "good-t" : null, v ? (v[1] < 1000 ? v[1] + " m" : (v[1] / 1000).toFixed(1) + " km") : "—"));
+    t.append(el("span", "nn", v ? (v[0] || "") + (v[1] < 1600 ? (v[0] ? " · " : "") + Math.max(1, Math.round(v[1] / 80)) + " min walk" : "") : "No data"));
+    g.append(t);
+  });
+  return g;
+}
+function leadBadge(lead) {
+  if (!lead) return el("span", "pill2", "Lead: not tested");
+  const [st, d] = lead; const y = d.slice(0, 4);
+  return el("span", "pill2 " + (st === "yes" ? "bad" : st === "no" ? "good" : "warn"), st === "yes" ? `Lead service line found (${y})` : st === "no" ? `No lead service line (${y} test)` : `Lead test inconclusive (${y})`);
+}
+function parkingBlock(pk) {
+  const w = el("div");
+  if (!pk || (!pk.rules.length && !pk.signs.length)) { w.append(el("p", "sub", "No parking signs recorded within 60 m.")); return w; }
+  const chips = el("div", "chips"); pk.rules.forEach((c) => chips.append(el("span", "pill2", PARK_LABEL[c] || c))); w.append(chips);
+  const ul = el("ul", "signs"); pk.signs.forEach((s) => ul.append(el("li", null, s))); w.append(ul);
+  return w;
+}
+function permitList(rec) {
+  const w = el("div");
+  if (!rec.permits.length) { w.append(el("p", "sub", "No permits on file since 1990.")); return w; }
+  const ul = el("ol", "timeline");
+  rec.permits.forEach(([month, kind, text, units]) => {
+    const li = el("li"); li.append(el("span", "tm", month), el("span", "tk", (Rec.manifest && Rec.manifest.kinds[kind]) || { CO: "New construction", TR: "Renovation", DE: "Demolition", CA: "Authorization" }[kind] || kind), el("span", "tt", text + (units ? ` · ${units} unit${units > 1 ? "s" : ""}` : "")));
+    ul.append(li);
+  });
+  w.append(ul);
+  if (rec.permitCount > rec.permits.length) w.append(el("p", "sub", `Showing the ${rec.permits.length} most recent of ${rec.permitCount} permits.`));
+  return w;
+}
+function recordsPanel(r) {
+  const rec = r.rec;
+  const p = panel("Location and city records", r.listing.example ? "Distances from the city's open data (place names hidden for example listings). Straight-line distances." : "From the city's open data: what's nearby (straight-line), the lead test, parking rules out front and every permit since 1990.", true);
+  if (!rec || (!rec.near && !rec.permits.length && !rec.lead)) { p.append(el("p", "sub", r.listing.mine ? "No city record found for this address. Check the address on the listing (civic number and street)." : "No city records for this address.")); return p; }
+  if (rec.matched) p.append(el("p", "sub", rec.matched));
+  if (rec.near) p.append(nearbyGrid(rec));
+  const cols = el("div", "reccols");
+  const a = el("div"); a.append(el("h3", null, "Water service line")); a.append(leadBadge(rec.lead));
+  a.append(el("h3", null, "Parking on the street")); a.append(parkingBlock(rec.parking));
+  const b = el("div"); b.append(el("h3", null, `Building permits (${rec.permitCount || 0})`)); b.append(permitList(rec));
+  cols.append(a, b); p.append(cols);
+  if (r.listing.mine && rec.geo) { const btn = el("a", "btn", "Show on the map"); btn.href = "#map"; btn.addEventListener("click", () => { MapView.focusOn = { lat: rec.geo[0], lon: rec.geo[1], label: r.listing.title }; }); p.append(btn); }
+  return p;
+}
+function feeGauge(per) {
+  const max = 0.8, pos = (v) => Math.min(100, v / max * 100).toFixed(1) + "%";
+  const w = el("div"); w.className = "gauge";
+  w.innerHTML = `<div class="gbar"><i style="left:${pos(R.fee_typical[0])};width:calc(${pos(R.fee_typical[1])} - ${pos(R.fee_typical[0])})"></i><b style="left:${pos(per)}"></b></div><div class="rlabels"><span>$0</span><span>Typical $${R.fee_typical[0].toFixed(2)}–$${R.fee_typical[1].toFixed(2)}</span><span>$${max.toFixed(2)}+</span></div>`;
+  w.setAttribute("role", "img"); w.setAttribute("aria-label", `Fees $${per.toFixed(2)} per square foot a month; typical is $${R.fee_typical[0]} to $${R.fee_typical[1]}`);
+  return w;
+}
+function condoPanel(r) {
+  const c = r.n.condo || {}, L = r.listing;
+  const p = panel("Condo analysis", "Fees, price per square foot and what it costs to live in it compared with renting.", true);
+  const k = el("div", "offer");
+  const o = (lab, val, sub, cls) => { const d = el("div", "o"); d.append(el("span", null, lab), el("b", cls || null, val), el("small", null, sub)); k.append(d); };
+  o("Area", c.area_sqft ? fmt.format(c.area_sqft) + " sq ft" : "—", c.area_sqft ? `${Math.round(c.area_sqft / R.sqft)} m²` + (L.mine ? "" : " (city roll)") : "Not in the listing");
+  o("Price per sq ft", c.price_sqft ? "$" + fmt.format(c.price_sqft) : "—", c.borough_sqft ? `Typical in ${L.borough}: $${fmt.format(c.borough_sqft)} (${c.vs_borough_sqft_pct > 0 ? "+" : ""}${pct(c.vs_borough_sqft_pct, 0)})` : "No borough comparison", c.vs_borough_sqft_pct <= -10 ? "good-t" : c.vs_borough_sqft_pct >= 25 ? "warn-t" : "");
+  o("Condo fees", c.fees_month ? money(c.fees_month) + "/mo" : "Not given", c.fees_sqft ? `$${c.fees_sqft.toFixed(2)}/sq ft · ${pct(c.fees_pct_price, 2)} of price a year` : "Ask the broker", c.fees_sqft >= R.fee_high ? "bad-t" : "");
+  p.append(k);
+  if (c.fees_sqft) { p.append(el("h3", null, "Fees per square foot, per month")); p.append(feeGauge(c.fees_sqft)); }
+  const li = liveIn(r);
+  const cols = el("div", "reccols");
+  const a = el("div"); a.append(el("h3", null, `Live in it (${pct(li.dpct * 100, 1)} down, the minimum)`));
+  const f = el("dl", "facts");
+  const add = (k2, v2, cls) => { f.append(el("dt", null, k2), el("dd", cls || null, v2)); };
+  add("Mortgage" + (li.prem ? ` (incl. ${money(li.prem)} CMHC insurance)` : ""), money(li.pay) + "/mo"); add("Condo fees", money(li.fees) + "/mo"); add("Taxes", money(li.taxes) + "/mo"); add("Home insurance", money(li.ins) + "/mo");
+  add("Total each month", money(li.own) + "/mo"); add("Of which builds your equity", money(li.principal) + "/mo", "good-t"); add("Real cost of owning", money(li.trueCost) + "/mo");
+  add("Cash to buy", money(li.cash));
+  a.append(f);
+  const b = el("div"); b.append(el("h3", null, "Compared with renting"));
+  const f2 = el("dl", "facts"); f2.append(el("dt", null, "Renting a similar unit"), el("dd", null, money(li.rent) + "/mo"), el("dt", null, "Owning, real cost"), el("dd", null, money(li.trueCost) + "/mo"),
+    el("dt", null, "Difference"), el("dd", li.trueCost <= li.rent ? "good-t" : "bad-t", (li.trueCost <= li.rent ? "Owning is " : "Renting is ") + money(Math.abs(li.trueCost - li.rent)) + "/mo cheaper"));
+  b.append(f2, el("p", "notes", "Real cost = what you pay minus the part of the mortgage that pays down your loan. Rent is today's asking rent for the same number of bedrooms. Price growth isn't counted."));
+  b.append(el("h3", null, "Rent it out instead"));
+  const f3 = el("dl", "facts"); f3.append(el("dt", null, `Cash flow with ${Math.round(fin.down * 100)}% down`), el("dd", r.n.cash_flow_month >= 0 ? "good-t" : "bad-t", money(r.n.cash_flow_month) + "/mo")); b.append(f3);
+  cols.append(a, b); p.append(cols);
+  return p;
+}
+
+/* ==== the record drawer (search and map) ==== */
+const Drawer = {
+  el: null, last: null,
+  async open(civic, street, fallback) {
+    this.last = document.activeElement;
+    const d = $("#drawer"); d.hidden = false; $("#scrim").hidden = false; document.body.classList.add("noscroll");
+    const body = $("#drawerbody"); body.replaceChildren(el("p", "sub", "Loading the city's record…"));
+    $("#drawerclose").focus();
+    let raw = null;
+    try { raw = await Rec.lookup(civic, street); } catch {}
+    const rec = decodeRec(raw, Rec.manifest);
+    if (!rec) { body.replaceChildren(el("p", "sub", "No record found for this address.")); return; }
+    const head = el("div"); head.append(el("h2", null, rec.address || `${civic} ${street}`), el("p", "sub", rec.borough || ""));
+    const b = rec.b || [];
+    const isCondo = b[7] === "C";
+    const f = el("dl", "facts");
+    const add = (k, v) => { if (v != null && v !== "") f.append(el("dt", null, k), el("dd", null, String(v))); };
+    add(isCondo ? "Condo units in the building" : "Units", b[0]); add("Year built", b[2]); add("Floors", isCondo ? null : b[1]);
+    add("Building area", b[3] ? fmt.format(b[3]) + " m²" : null); add("Lot", b[4] && !isCondo ? fmt.format(b[4]) + " m²" : null);
+    add(isCondo ? "City valuation, all units" : "City valuation 2026", b[5] ? money(b[5]) : null); add(isCondo ? "Municipal tax, all units" : "Municipal tax 2026", b[6] ? money(b[6]) : null);
+    if (!isCondo && b[5] && b[0]) add("Valuation per unit", money(b[5] / b[0]));
+    const parts = [head, f];
+    if (rec.near) { parts.push(el("h3", null, "Nearby")); parts.push(nearbyGrid(rec)); }
+    parts.push(el("h3", null, "Water service line"), leadBadge(rec.lead), el("h3", null, "Parking on the street"), parkingBlock(rec.parking), el("h3", null, `Building permits (${rec.permitCount || 0})`), permitList(rec));
+    if (rec.suites) {
+      const s = Object.entries(rec.suites).sort((x, y) => (+x[0] || 0) - (+y[0] || 0));
+      const det = el("details"); det.append(el("summary", null, `All ${s.length} condo units: area, valuation, tax`));
+      const t = el("table", "mini-t"); const hr = el("tr"); ["Unit", "Area", "Valuation", "Tax", "$/sq ft"].forEach((h) => hr.append(el("th", null, h))); t.append(hr);
+      s.forEach(([u, [m2, v, tx]]) => { const tr = el("tr"); tr.append(el("td", null, u), el("td", null, m2 ? Math.round(m2 * R.sqft) + " sq ft" : "—"), el("td", null, money(v)), el("td", null, money(tx)), el("td", null, m2 && v ? "$" + Math.round(v / (m2 * R.sqft)) : "—")); t.append(tr); });
+      det.append(t); parts.push(det);
+    }
+    const act = el("div", "actions");
+    const an = el("button", "btn primary", "Analyse it as a listing"); an.type = "button";
+    an.addEventListener("click", () => { this.close(); prefillFromRecord(rec, civic, street); });
+    const mp = el("button", "btn", "Show on the map"); mp.type = "button";
+    mp.addEventListener("click", () => { if (rec.geo) MapView.focusOn = { lat: rec.geo[0], lon: rec.geo[1], label: rec.address }; this.close(); location.hash = "map"; if (currentView() === "map") MapView.applyFocus(); });
+    act.append(an); if (rec.geo) act.append(mp);
+    parts.push(act);
+    body.replaceChildren(...parts);
+  },
+  close() {
+    $("#drawer").hidden = true; $("#scrim").hidden = true; document.body.classList.remove("noscroll");
+    if (this.last && this.last.focus) this.last.focus();
+  },
+};
+function prefillFromRecord(rec, civic, street) {
+  location.hash = "listings";
+  openAdd(true);
+  const b = rec.b || [], isCondo = b[7] === "C";
+  draft = { title: (isCondo ? "Condo" : plexType(b[0])) + " on " + street, type: isCondo ? "Condo" : plexType(b[0]) === "Other" ? "6+ units" : plexType(b[0]), borough: rec.borough, units: [], description: "", address: `${civic} ${street}` };
+  $("#step1").hidden = true; $("#step2").hidden = false;
+  $("#f-title").value = draft.title; $("#f-type").value = draft.type; $("#f-borough").value = rec.borough || "";
+  $("#f-addr").value = `${civic} ${street}`; setNum("#f-price", null);
+  $("#f-units").value = isCondo ? "1 x 4½" : `${b[0] || 2} x 4½`; setNum("#f-gross", null);
+  setNum("#f-taxm", isCondo ? null : b[6]); setNum("#f-taxs", null); $("#f-year").value = b[2] || ""; setNum("#f-value", isCondo ? null : b[5]); setNum("#f-fees", null); $("#f-area").value = ""; $("#f-url").value = "";
+  $("#found").textContent = "Filled from the city's record. Add the asking price, the unit sizes and the rents or gross revenue if you have them.";
+  $("#f-price").focus();
+}
+
+/* ==== search engine over every residential address in the city ==== */
+const C = { addr: 0, type: 1, units: 2, year: 3, floors: 4, m2: 5, land: 6, value: 7, tax: 8, metroName: 9, metro: 10, super: 11, grocery: 12, daycare: 13, park: 14, bixi: 15, lead: 16, permits: 17, last: 18, flags: 19, lat: 20, lon: 21 };
+const PFLAGS = ["resident", "cleaning", "paid", "limit", "none", "ev"];
+const Data = {
+  meta: null, rows: {}, loading: {},
+  async getMeta() { if (!this.meta) this.meta = await (await fetch("search/meta.json")).json(); return this.meta; },
+  async borough(b) {
+    if (this.rows[b]) return this.rows[b];
+    if (!this.loading[b]) this.loading[b] = (async () => { const m = await this.getMeta(); const rows = await (await fetch(m.boroughs[b].file)).json(); rows.forEach((r) => r.push(b)); this.rows[b] = rows; return rows; })();
+    return this.loading[b];
+  },
+  async all(onProgress) {
+    const m = await this.getMeta(), names = Object.keys(m.boroughs); let done = 0;
+    await Promise.all(names.map((b) => this.borough(b).then(() => { done++; onProgress && onProgress(done, names.length); })));
+    return names.flatMap((b) => this.rows[b]);
+  },
+};
+const S = { results: [], page: 0, per: 50, types: new Set(), park: new Set(), ran: false };
+const DIST = [["", "Any distance"], ["250", "250 m"], ["400", "400 m"], ["600", "600 m"], ["800", "800 m"], ["1000", "1 km"], ["1500", "1.5 km"], ["2000", "2 km"]];
+const SEARCH_TYPES = ["House", "Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "Condo building"];
+function splitAddr(a) { const m = String(a).match(/^(\d+)\s+(.*)$/); return m ? [+m[1], m[2]] : [null, a]; }
+async function initSearch() {
+  if (initSearch.done) return; initSearch.done = true;
+  const m = await Data.getMeta();
+  const sel = $("#s-borough");
+  sel.append(el("option", null, "All of Montreal"), ...Object.keys(m.boroughs).sort((a, b) => a.localeCompare(b, "fr")).map((b) => { const o = el("option", null, `${b} (${fmt.format(m.boroughs[b].rows)})`); o.value = b; return o; }));
+  sel.options[0].value = "";
+  SEARCH_TYPES.forEach((t) => { const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", "false"); c.addEventListener("click", () => { S.types.has(t) ? S.types.delete(t) : S.types.add(t); c.setAttribute("aria-pressed", String(S.types.has(t))); }); $("#s-types").append(c); });
+  for (const k of PLACE_KEYS) { const s = $("#s-d-" + k); DIST.forEach(([v, l]) => { const o = el("option", null, l); o.value = v; s.append(o); }); }
+  [["resident", "Resident-permit zone"], ["noresident", "No resident zone"], ["cleaning", "Street cleaning"], ["paid", "Paid parking"], ["limit", "Time limit"]].forEach(([k, l]) => {
+    const c = el("button", "chip", l); c.type = "button"; c.setAttribute("aria-pressed", "false");
+    c.addEventListener("click", () => { S.park.has(k) ? S.park.delete(k) : S.park.add(k); c.setAttribute("aria-pressed", String(S.park.has(k))); }); $("#s-park").append(c);
+  });
+}
+function readSearchForm() {
+  const v = (id) => $(id).value.trim(), n = (id) => { const x = v(id).replace(/[^\d.]/g, ""); return x ? +x : null; };
+  const f = { borough: v("#s-borough"), q: foldW(v("#s-q")), umin: n("#s-umin"), umax: n("#s-umax"), ymin: n("#s-ymin"), ymax: n("#s-ymax"),
+    ppu: n("#s-ppu"), vmin: n("#s-vmin"), vmax: n("#s-vmax"), lead: v("#s-lead"), permits: v("#s-permits"), sort: v("#s-sort"), d: {} };
+  for (const k of PLACE_KEYS) { const x = v("#s-d-" + k); if (x) f.d[k] = +x; }
+  return f;
+}
+async function runSearch() {
+  const f = readSearchForm(), btn = $("#s-go"), st = $("#s-status");
+  btn.disabled = true; btn.textContent = "Searching…";
+  try {
+    const rows = f.borough ? await Data.borough(f.borough) : await Data.all((d, t) => { st.textContent = `Loading the city's records: ${d} of ${t} boroughs…`; });
+    const ti = new Set([...S.types].map((t) => Data.meta.types.indexOf(t)));
+    const pm = PFLAGS.reduce((o, k, i) => (o[k] = 1 << i, o), {});
+    const out = rows.filter((r) => {
+      if (ti.size && !ti.has(r[C.type])) return false;
+      const u = r[C.units] || 0;
+      if (f.umin != null && u < f.umin) return false; if (f.umax != null && u > f.umax) return false;
+      if (f.ymin != null && !(r[C.year] >= f.ymin)) return false; if (f.ymax != null && !(r[C.year] <= f.ymax)) return false;
+      if (f.vmin != null && !(r[C.value] >= f.vmin)) return false; if (f.vmax != null && !(r[C.value] <= f.vmax)) return false;
+      if (f.ppu != null && !(r[C.value] && u && r[C.value] / u <= f.ppu)) return false;
+      for (const k in f.d) { const d = r[C[k]]; if (d == null || d > f.d[k]) return false; }
+      if (f.lead === "no" && r[C.lead] !== 1) return false; if (f.lead === "yes" && r[C.lead] !== 2) return false; if (f.lead === "untested" && (r[C.lead] === 1 || r[C.lead] === 2)) return false;
+      if (f.permits === "none" && r[C.permits]) return false; if (f.permits && f.permits !== "none" && !(r[C.last] >= +f.permits)) return false;
+      for (const k of S.park) { if (k === "noresident") { if (r[C.flags] & pm.resident) return false; } else if (!(r[C.flags] & pm[k])) return false; }
+      if (f.q && !foldW(r[C.addr]).includes(f.q)) return false;
+      return true;
+    });
+    const key = {
+      ppu: (r) => r[C.value] && r[C.units] ? r[C.value] / r[C.units] : Infinity, value: (r) => r[C.value] ?? Infinity, valuedesc: (r) => -(r[C.value] ?? 0),
+      metro: (r) => r[C.metro] ?? Infinity, grocery: (r) => r[C.grocery] ?? Infinity, newest: (r) => -(r[C.year] || 0), oldest: (r) => r[C.year] || 9999,
+      permits: (r) => -(r[C.permits] || 0), units: (r) => -(r[C.units] || 0),
+    }[f.sort || "ppu"];
+    out.sort((a, b) => key(a) - key(b));
+    S.results = out; S.page = 0; S.ran = true;
+    st.textContent = `${fmt.format(out.length)} propert${out.length === 1 ? "y" : "ies"} match` + (f.borough ? ` in ${f.borough}` : " in Montreal") + ".";
+    renderResults();
+    MapView.resultsChanged();
+  } catch (e) { st.textContent = "Couldn't load the city's records. Check your connection and try again."; }
+  btn.disabled = false; btn.textContent = "Search";
+}
+function renderResults() {
+  const box = $("#s-results"), r = S.results;
+  if (!S.ran) return;
+  if (!r.length) { box.replaceChildren(el("div", "empty", "Nothing matches all of these filters. Try a wider distance or fewer filters.")); return; }
+  const start = S.page * S.per, slice = r.slice(start, start + S.per);
+  const t = el("table", "res"); const th = el("thead"); const hr = el("tr");
+  ["Address", "Type", "Units", "Built", "Valuation", "Per unit", "Metro", "Grocery", "Lead", "Permits"].forEach((h) => { const c = el("th", null, h); c.scope = "col"; hr.append(c); });
+  th.append(hr); t.append(th);
+  const tb = el("tbody");
+  slice.forEach((row) => {
+    const tr = el("tr");
+    const a = el("button", "rowlink", row[C.addr]); a.type = "button";
+    const [civic, street] = splitAddr(row[C.addr]);
+    a.addEventListener("click", () => Drawer.open(civic, street));
+    const td0 = el("td"); td0.append(a, el("div", "rb", row[row.length - 1])); tr.append(td0);
+    const u = row[C.units] || 0;
+    const lead = ["Not tested", "No lead", "Lead", "Unclear"][row[C.lead] || 0];
+    tr.append(el("td", null, Data.meta.types[row[C.type]]), el("td", null, u || "—"), el("td", null, row[C.year] || "—"), el("td", null, short(row[C.value])),
+      el("td", null, row[C.value] && u ? short(row[C.value] / u) : "—"), el("td", null, row[C.metro] != null ? walkShort(row[C.metro]) : "—"),
+      el("td", null, row[C.grocery] != null ? walkShort(row[C.grocery]) : "—"), el("td", row[C.lead] === 2 ? "bad-t" : row[C.lead] === 1 ? "good-t" : null, lead),
+      el("td", null, row[C.permits] ? `${row[C.permits]} · ${row[C.last]}` : "—"));
+    tb.append(tr);
+  });
+  t.append(tb);
+  const wrap = el("div", "tablewrap"); wrap.append(t);
+  const pager = el("div", "pager");
+  const pages = Math.ceil(r.length / S.per);
+  const prev = el("button", "btn", "Previous"); prev.type = "button"; prev.disabled = S.page === 0; prev.addEventListener("click", () => { S.page--; renderResults(); $("#s-results").scrollIntoView({ block: "start" }); });
+  const next = el("button", "btn", "Next"); next.type = "button"; next.disabled = S.page >= pages - 1; next.addEventListener("click", () => { S.page++; renderResults(); $("#s-results").scrollIntoView({ block: "start" }); });
+  const copy = el("button", "btn ghost", "Copy these addresses"); copy.type = "button";
+  copy.addEventListener("click", async () => {
+    const txt = r.slice(0, 2000).map((x) => `${x[C.addr]}, ${x[x.length - 1]}`).join("\n");
+    try { await navigator.clipboard.writeText(txt); copy.textContent = `Copied ${Math.min(2000, r.length)} addresses`; } catch { copy.textContent = "Copy didn't work in this browser"; }
+    setTimeout(() => { copy.textContent = "Copy these addresses"; }, 3000);
+  });
+  const onmap = el("a", "btn", "See them on the map"); onmap.href = "#map"; onmap.addEventListener("click", () => { MapView.onlyResults = true; });
+  pager.append(prev, el("span", null, `Page ${S.page + 1} of ${pages} · ${fmt.format(r.length)} results`), next, onmap, copy);
+  box.replaceChildren(pager, wrap);
+}
+const walkShort = (m) => m < 1000 ? m + " m" : (m / 1000).toFixed(1) + " km";
+
+/* ==== the map: drawn on a canvas from open data (artifact pages can't load outside map tiles) ==== */
+const LAYERS = [
+  { id: "buildings", label: "Buildings", color: "#c9c2b4", on: true },
+  { id: "metro", label: "Metro", color: "#ffffff", on: true },
+  { id: "super", label: "Supermarkets", color: "#f472b6", on: false, shape: "square" },
+  { id: "grocery", label: "Groceries", color: "#fb923c", on: false, shape: "circle" },
+  { id: "daycare", label: "Daycares", color: "#a78bfa", on: false, shape: "diamond" },
+  { id: "park", label: "Parks", color: "#4ade80", on: false, shape: "tri" },
+  { id: "bixi", label: "Bixi", color: "#ef4444", on: false, shape: "circle" },
+  { id: "p-resident", label: "Resident-permit parking", color: "#60a5fa", on: false, park: 0 },
+  { id: "p-cleaning", label: "Street cleaning", color: "#fbbf24", on: false, park: 1 },
+  { id: "p-paid", label: "Paid parking", color: "#f472b6", on: false, park: 2 },
+  { id: "p-none", label: "No parking", color: "#fb7185", on: false, park: 4 },
+];
+const COLOR_MODES = {
+  type: { label: "Building type", bins: [["House", "#94a3b8"], ["Duplex", "#60a5fa"], ["Triplex", "#e8dcc6"], ["Fourplex", "#fbbf24"], ["Fiveplex", "#fb923c"], ["6+ units", "#f472b6"], ["Condo building", "#a78bfa"]],
+    of: (r) => r[C.type] },
+  year: { label: "Year built", bins: [["Before 1920", "#7c2d12"], ["1920–1945", "#c2410c"], ["1946–1969", "#fb923c"], ["1970–1999", "#fde68a"], ["2000 and later", "#93c5fd"], ["Unknown", "#3f3f46"]],
+    of: (r) => { const y = r[C.year]; return !y ? 5 : y < 1920 ? 0 : y < 1946 ? 1 : y < 1970 ? 2 : y < 2000 ? 3 : 4; } },
+  ppu: { label: "City valuation per unit", bins: [["Under $250K", "#4ade80"], ["$250K–350K", "#a3e635"], ["$350K–450K", "#fde68a"], ["$450K–600K", "#fb923c"], ["$600K and up", "#f43f5e"], ["No value", "#3f3f46"]],
+    of: (r) => { const v = r[C.value] && r[C.units] ? r[C.value] / r[C.units] : null; return v == null ? 5 : v < 25e4 ? 0 : v < 35e4 ? 1 : v < 45e4 ? 2 : v < 6e5 ? 3 : 4; } },
+  metro: { label: "Distance to metro", bins: [["Under 400 m", "#4ade80"], ["400–800 m", "#a3e635"], ["800 m–1.5 km", "#fde68a"], ["1.5 km and more", "#fb7185"], ["Unknown", "#3f3f46"]],
+    of: (r) => { const d = r[C.metro]; return d == null ? 4 : d < 400 ? 0 : d < 800 ? 1 : d < 1500 ? 2 : 3; } },
+  lead: { label: "Lead service line test", bins: [["Not tested", "#3f3f46"], ["No lead", "#4ade80"], ["Lead found", "#f43f5e"], ["Inconclusive", "#fbbf24"]], of: (r) => r[C.lead] || 0 },
+  permit: { label: "Most recent permit", bins: [["Since 2020", "#4ade80"], ["2010–2019", "#a3e635"], ["Before 2010", "#fbbf24"], ["None on file", "#3f3f46"]],
+    of: (r) => { const y = r[C.last]; return !y ? 3 : y >= 2020 ? 0 : y >= 2010 ? 1 : 2; } },
+};
+const MapView = {
+  inited: false, cv: null, ctx: null, w: 0, h: 0, dpr: 1, lat0: 45.538, lon0: -73.64, scale: 0.034, cx: 0, cy: 0,
+  base: null, places: null, parking: null, rows: [], mx: null, my: null, colors: null, mode: "type", onlyResults: false, focusOn: null, resultSet: null,
+  kx: Math.cos(45.55 * Math.PI / 180) * 111320, ky: 111320, raf: 0,
+  px(lon) { return (lon - this.lon0) * this.kx; }, py(lat) { return -(lat - this.lat0) * this.ky; },
+  sx(mx) { return (mx - this.cx) * this.scale + this.w / 2; }, sy(my) { return (my - this.cy) * this.scale + this.h / 2; },
+  async init() {
+    if (this.inited) { this.resize(); this.applyFocus(); return; }
+    this.inited = true;
+    this.cv = $("#mapcv"); this.ctx = this.cv.getContext("2d");
+    this.buildControls(); this.bind(); this.resize();
+    const st = $("#mapstatus");
+    st.textContent = "Loading the map…";
+    try {
+      [this.base, this.places] = await Promise.all([fetch("map/base.json").then((r) => r.json()), fetch("map/places.json").then((r) => r.json())]);
+      this.draw();
+      await Data.all((d, t) => { st.textContent = `Loading buildings: ${d} of ${t} boroughs…`; });
+      this.rows = Object.values(Data.rows).flat().filter((r) => r[C.lat] != null);
+      const n = this.rows.length; this.mx = new Float32Array(n); this.my = new Float32Array(n);
+      this.rows.forEach((r, i) => { this.mx[i] = this.px(r[C.lon]); this.my[i] = this.py(r[C.lat]); });
+      this.recolor();
+      st.textContent = `${fmt.format(n)} buildings`;
+      this.applyFocus();
+    } catch { st.textContent = "Couldn't load the map data. Reload the page to try again."; }
+  },
+  buildControls() {
+    const box = $("#maplayers");
+    LAYERS.forEach((L) => {
+      const b = el("button", "chip"); b.type = "button"; b.setAttribute("aria-pressed", String(L.on));
+      const sw = el("span", "sw"); sw.style.background = L.color; b.append(sw, L.label);
+      b.addEventListener("click", async () => {
+        L.on = !L.on; b.setAttribute("aria-pressed", String(L.on));
+        if (L.park != null && L.on && !this.parking) { $("#mapstatus").textContent = "Loading 144,000 parking signs…"; this.parking = await fetch("map/parking.json").then((r) => r.json()); $("#mapstatus").textContent = `${fmt.format(this.rows.length)} buildings`; }
+        this.legend(); this.draw();
+      });
+      box.append(b);
+    });
+    const sel = $("#mapcolor");
+    Object.entries(COLOR_MODES).forEach(([k, m]) => { const o = el("option", null, m.label); o.value = k; sel.append(o); });
+    sel.addEventListener("change", () => { this.mode = sel.value; this.recolor(); });
+    $("#maponly").addEventListener("click", (e) => { this.onlyResults = !this.onlyResults; e.currentTarget.setAttribute("aria-pressed", String(this.onlyResults)); this.legend(); this.draw(); });
+    $("#mapin").addEventListener("click", () => this.zoom(1.6, this.w / 2, this.h / 2));
+    $("#mapout").addEventListener("click", () => this.zoom(1 / 1.6, this.w / 2, this.h / 2));
+    $("#mapreset").addEventListener("click", () => { this.cx = 0; this.cy = 0; this.scale = 0.034 * Math.min(1, this.w / 1100); this.draw(); });
+    this.legend();
+  },
+  resultsChanged() { this.resultSet = new Set(S.results); if (this.inited) { $("#maponly").hidden = false; this.legend(); this.draw(); } },
+  recolor() {
+    const m = COLOR_MODES[this.mode], n = this.rows.length; this.colors = new Uint8Array(n);
+    for (let i = 0; i < n; i++) this.colors[i] = m.of(this.rows[i]);
+    this.legend(); this.draw();
+  },
+  legend() {
+    const lg = $("#maplegend"), m = COLOR_MODES[this.mode];
+    const parts = [el("h3", null, "Buildings: " + m.label.toLowerCase())];
+    const ul = el("ul");
+    if (this.onlyResults && this.resultSet) { const li = el("li"); const s = el("span", "sw"); s.style.background = "#e8dcc6"; li.append(s, `Search results (${fmt.format(this.resultSet.size)}); others dimmed`); ul.append(li); }
+    else m.bins.forEach(([l, c]) => { const li = el("li"); const s = el("span", "sw"); s.style.background = c; li.append(s, l); ul.append(li); });
+    parts.push(ul);
+    const on = LAYERS.filter((L) => L.on && L.id !== "buildings");
+    if (on.length) { const u2 = el("ul"); on.forEach((L) => { const li = el("li"); const s = el("span", "sw " + (L.shape || "dot")); s.style.background = L.color; li.append(s, L.id === "metro" ? "Metro lines and stations" : L.label); u2.append(li); }); parts.push(el("h3", null, "Layers"), u2); }
+    lg.replaceChildren(...parts);
+  },
+  resize() {
+    const r = this.cv.parentElement.getBoundingClientRect(); this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.w = r.width; this.h = r.height; this.cv.width = r.width * this.dpr; this.cv.height = r.height * this.dpr;
+    if (!this.sized) { this.scale = 0.034 * Math.min(1, this.w / 1100); this.sized = true; }
+    this.draw();
+  },
+  zoom(f, ox, oy) {
+    const s2 = Math.max(0.01, Math.min(3, this.scale * f));
+    const wx = (ox - this.w / 2) / this.scale + this.cx, wy = (oy - this.h / 2) / this.scale + this.cy;
+    this.scale = s2; this.cx = wx - (ox - this.w / 2) / s2; this.cy = wy - (oy - this.h / 2) / s2; this.draw();
+  },
+  applyFocus() {
+    if (!this.focusOn || !this.inited) return;
+    this.cx = this.px(this.focusOn.lon); this.cy = this.py(this.focusOn.lat); this.scale = Math.max(this.scale, 0.6); this.draw();
+  },
+  bind() {
+    const cv = this.cv; let drag = null; const pts = new Map(); let pinch = null, moved = false;
+    cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]); moved = false;
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: this.scale }; drag = null; } else drag = { x: e.offsetX, y: e.offsetY, cx: this.cx, cy: this.cy }; });
+    cv.addEventListener("pointermove", (e) => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.offsetX, e.offsetY]);
+      if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); this.zoom(pinch.s * d / pinch.d / this.scale, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); moved = true; return; }
+      if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; this.cx = drag.cx - dx / this.scale; this.cy = drag.cy - dy / this.scale; this.draw(); }
+    });
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { if (drag && !moved) this.pick(e.offsetX, e.offsetY); drag = null; } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY); }, { passive: false });
+    cv.addEventListener("dblclick", (e) => this.zoom(2, e.offsetX, e.offsetY));
+    cv.addEventListener("keydown", (e) => {
+      const step = 80 / this.scale, k = e.key;
+      if (k === "ArrowLeft") this.cx -= step; else if (k === "ArrowRight") this.cx += step; else if (k === "ArrowUp") this.cy -= step; else if (k === "ArrowDown") this.cy += step;
+      else if (k === "+" || k === "=") return this.zoom(1.5, this.w / 2, this.h / 2); else if (k === "-") return this.zoom(1 / 1.5, this.w / 2, this.h / 2); else return;
+      e.preventDefault(); this.draw();
+    });
+    window.addEventListener("resize", () => { if (currentView() === "map") this.resize(); });
+  },
+  draw() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.paint(); }); },
+  paint() {
+    const g = this.ctx, d = this.dpr; if (!g) return;
+    g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = "#07080a"; g.fillRect(0, 0, this.w, this.h);
+    if (!this.base) return;
+    // water-ish background for the island, then areas
+    for (const a of this.base.areas) {
+      g.beginPath();
+      for (const ring of a.rings) ring.forEach(([lo, la], i) => { const x = this.sx(this.px(lo)), y = this.sy(this.py(la)); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.fillStyle = a.city ? "#0d0e11" : "#121317"; g.fill(); g.strokeStyle = a.city ? "#1f2026" : "#2c2d35"; g.lineWidth = 1; g.stroke();
+    }
+    // buildings
+    const L = Object.fromEntries(LAYERS.map((x) => [x.id, x]));
+    if (L.buildings.on && this.mx) {
+      const m = COLOR_MODES[this.mode], s = Math.max(1, Math.min(5, this.scale * 9)), hs = s / 2, only = this.onlyResults && this.resultSet;
+      const groups = m.bins.map(() => []);
+      const dim = [];
+      for (let i = 0; i < this.mx.length; i++) {
+        const x = this.sx(this.mx[i]), y = this.sy(this.my[i]);
+        if (x < -5 || y < -5 || x > this.w + 5 || y > this.h + 5) continue;
+        if (only && !this.resultSet.has(this.rows[i])) dim.push(x, y); else groups[only ? 0 : this.colors[i]].push(x, y);
+      }
+      g.fillStyle = "#26272d"; for (let j = 0; j < dim.length; j += 2) g.fillRect(dim[j] - hs, dim[j + 1] - hs, s, s);
+      groups.forEach((arr, k) => { g.fillStyle = only ? "#e8dcc6" : m.bins[k][1]; g.globalAlpha = only ? 1 : 0.85; for (let j = 0; j < arr.length; j += 2) g.fillRect(arr[j] - hs, arr[j + 1] - hs, s, s); });
+      g.globalAlpha = 1;
+    }
+    // parking signs
+    if (this.parking) {
+      const f = this.parking.flat, r = Math.max(1.2, Math.min(3.5, this.scale * 6));
+      for (const lay of LAYERS) {
+        if (lay.park == null || !lay.on) continue; const bit = 1 << lay.park; g.fillStyle = lay.color;
+        for (let i = 0; i < f.length; i += 4) { if (!(f[i + 2] & bit)) continue; const x = this.sx(this.px((f[i + 1] - 7400000) / 1e5)), y = this.sy(this.py((f[i] + 4500000) / 1e5)); if (x < 0 || y < 0 || x > this.w || y > this.h) continue; g.fillRect(x - r / 2, y - r / 2, r, r); }
+      }
+    }
+    // borough labels
+    if (this.scale > 0.025 && this.scale < 0.5) {
+      g.font = "600 12px Inter, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(245,245,244,.55)";
+      for (const a of this.base.areas) { if (a.city || !a.rings[0]) continue; const ring = a.rings.reduce((p, q) => (q.length > p.length ? q : p)); let x = 0, y = 0; ring.forEach(([lo, la]) => { x += lo; y += la; }); g.fillText(a.name, this.sx(this.px(x / ring.length)), this.sy(this.py(y / ring.length))); }
+    }
+    // places
+    if (this.places) for (const lay of LAYERS) {
+      if (!lay.on || !this.places[lay.id]) continue; const r = Math.max(2.5, Math.min(6, this.scale * 10));
+      g.fillStyle = lay.color; g.strokeStyle = "#07080a"; g.lineWidth = 1;
+      for (const [, la, lo] of this.places[lay.id]) { const x = this.sx(this.px(lo)), y = this.sy(this.py(la)); if (x < -8 || y < -8 || x > this.w + 8 || y > this.h + 8) continue; this.mark(g, lay.shape, x, y, r); }
+    }
+    // metro
+    if (L.metro.on) {
+      g.lineCap = "round"; g.lineJoin = "round";
+      for (const ln of this.base.lines) { g.beginPath(); ln.pts.forEach(([lo, la], i) => { const x = this.sx(this.px(lo)), y = this.sy(this.py(la)); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = ln.color; g.lineWidth = Math.max(2.5, Math.min(6, this.scale * 12)); g.stroke(); }
+      const r = Math.max(3, Math.min(6, this.scale * 9));
+      g.font = "600 11px Inter, system-ui, sans-serif"; g.textAlign = "left";
+      for (const [name, la, lo] of this.base.stations) {
+        const x = this.sx(this.px(lo)), y = this.sy(this.py(la)); if (x < -20 || y < -20 || x > this.w + 20 || y > this.h + 20) continue;
+        g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#07080a"; g.stroke();
+        if (this.scale > 0.12) { g.fillStyle = "#f5f5f4"; g.fillText(name, x + r + 4, y + 4); }
+      }
+    }
+    if (this.focusOn) { const x = this.sx(this.px(this.focusOn.lon)), y = this.sy(this.py(this.focusOn.lat)); g.beginPath(); g.arc(x, y, 10, 0, 7); g.lineWidth = 3; g.strokeStyle = "#e8dcc6"; g.stroke(); }
+    // scale bar
+    const target = 100 / this.scale, nice = [50, 100, 200, 500, 1000, 2000, 5000, 10000].find((v) => v >= target * 0.6) || 10000, px = nice * this.scale;
+    g.fillStyle = "rgba(7,8,10,.7)"; g.fillRect(10, this.h - 34, px + 70, 24); g.fillStyle = "#e8dcc6"; g.fillRect(16, this.h - 20, px, 3);
+    g.font = "12px Inter, system-ui, sans-serif"; g.textAlign = "left"; g.fillStyle = "#f5f5f4"; g.fillText(nice >= 1000 ? nice / 1000 + " km" : nice + " m", px + 22, this.h - 16);
+  },
+  mark(g, shape, x, y, r) {
+    g.beginPath();
+    if (shape === "square") g.rect(x - r, y - r, r * 2, r * 2);
+    else if (shape === "diamond") { g.moveTo(x, y - r * 1.3); g.lineTo(x + r * 1.3, y); g.lineTo(x, y + r * 1.3); g.lineTo(x - r * 1.3, y); g.closePath(); }
+    else if (shape === "tri") { g.moveTo(x, y - r * 1.3); g.lineTo(x + r * 1.2, y + r); g.lineTo(x - r * 1.2, y + r); g.closePath(); }
+    else g.arc(x, y, r, 0, 7);
+    g.fill(); g.stroke();
+  },
+  pick(x, y) {
+    let best = null; const tol = 12;
+    const consider = (d, item) => { if (d <= tol && (!best || d < best.d)) best = { d, ...item }; };
+    if (this.places) for (const lay of LAYERS) { if (!lay.on || !this.places[lay.id]) continue; for (const [name, la, lo] of this.places[lay.id]) consider(Math.hypot(this.sx(this.px(lo)) - x, this.sy(this.py(la)) - y), { kind: lay.label, name }); }
+    if (LAYERS[1].on && this.base) for (const [name, la, lo] of this.base.stations) consider(Math.hypot(this.sx(this.px(lo)) - x, this.sy(this.py(la)) - y) - 3, { kind: "Metro station", name });
+    if (this.parking) { const f = this.parking.flat; for (const lay of LAYERS) { if (lay.park == null || !lay.on) continue; const bit = 1 << lay.park; for (let i = 0; i < f.length; i += 4) if (f[i + 2] & bit) consider(Math.hypot(this.sx(this.px((f[i + 1] - 7400000) / 1e5)) - x, this.sy(this.py((f[i] + 4500000) / 1e5)) - y), { kind: "Parking sign", name: this.parking.texts[f[i + 3]] }); } }
+    if (LAYERS[0].on && this.mx && (!best || best.d > 4)) {
+      const only = this.onlyResults && this.resultSet;
+      for (let i = 0; i < this.mx.length; i++) { if (only && !this.resultSet.has(this.rows[i])) continue; const d = Math.hypot(this.sx(this.mx[i]) - x, this.sy(this.my[i]) - y); if (d <= tol && (!best || d < best.d)) best = { d, row: this.rows[i] }; }
+    }
+    const pop = $("#mappop");
+    if (!best) { pop.hidden = true; return; }
+    const parts = [];
+    if (best.row) {
+      const r = best.row, u = r[C.units] || 0;
+      parts.push(el("strong", null, r[C.addr]), el("span", null, `${Data.meta.types[r[C.type]]} · ${u || "?"} unit${u === 1 ? "" : "s"} · built ${r[C.year] || "?"}`),
+        el("span", null, `City valuation ${short(r[C.value])}${u > 1 ? " · " + short(r[C.value] / u) + " per unit" : ""}`),
+        el("span", null, `Metro ${r[C.metro] != null ? walkShort(r[C.metro]) : "—"} · grocery ${r[C.grocery] != null ? walkShort(r[C.grocery]) : "—"}`));
+      const b = el("button", "btn primary", "Open the city record"); b.type = "button";
+      const [civic, street] = splitAddr(r[C.addr]); b.addEventListener("click", () => Drawer.open(civic, street)); parts.push(b);
+    } else parts.push(el("strong", null, best.name || best.kind), el("span", null, best.kind));
+    const x2 = el("button", "popx", "×"); x2.type = "button"; x2.setAttribute("aria-label", "Close"); x2.addEventListener("click", () => { pop.hidden = true; });
+    pop.replaceChildren(x2, ...parts); pop.hidden = false;
+    pop.style.left = Math.min(this.w - 270, Math.max(8, x + 12)) + "px"; pop.style.top = Math.min(this.h - 150, Math.max(8, y + 12)) + "px";
+  },
+};
 
 /* ---- wiring ---- */
 const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
@@ -1293,12 +2062,14 @@ $("#readbtn").addEventListener("click", () => {
   setNum("#f-price", draft.price); $("#f-units").value = unitsText(draft.units); setNum("#f-gross", draft.gross_income);
   setNum("#f-taxm", draft.tax_municipal); setNum("#f-taxs", draft.tax_school); $("#f-year").value = draft.year_built || "";
   setNum("#f-value", draft.value); setNum("#f-fees", draft.condo_fees); $("#f-url").value = draft.url || "";
+  $("#f-addr").value = draft.addr ? `${draft.addr.civic} ${draft.addr.street}${draft.addr.suite ? ", app. " + draft.addr.suite : ""}` : "";
+  $("#f-area").value = draft.area_m2 ? fmt.format(Math.round(draft.area_m2 * R.sqft)) : "";
   const got = ["price", "units", "gross_income", "tax_municipal", "tax_school", "year_built", "value", "borough"].filter((k) => k === "units" ? draft.units.length : draft[k]);
   $("#found").textContent = `Found ${got.length} of 8 key details. Red flags are read from the full text you pasted.`;
   ["#e-price", "#e-units"].forEach((e) => { $(e).textContent = ""; }); ["#f-price", "#f-units"].forEach((f) => $(f).removeAttribute("aria-invalid"));
   $("#step1").hidden = true; $("#step2").hidden = false; $("#f-title").focus();
 });
-$("#step2").addEventListener("submit", (e) => {
+$("#step2").addEventListener("submit", async (e) => {
   e.preventDefault();
   const price = num("#f-price"), units = parseUnits($("#f-units").value);
   const bad = [];
@@ -1308,11 +2079,45 @@ $("#step2").addEventListener("submit", (e) => {
   if (bad.length) { bad.forEach(([f, x, msg]) => { $(f).setAttribute("aria-invalid", "true"); $(x).textContent = msg; }); $(bad[0][0]).focus(); return; }
   const L = { id: "my-" + Date.now().toString(36), mine: true, title: $("#f-title").value.trim() || draft.title, type: $("#f-type").value,
     borough: $("#f-borough").value || null, price, units, gross_income: num("#f-gross"), tax_municipal: num("#f-taxm"), tax_school: num("#f-taxs"),
-    year_built: num("#f-year"), value: num("#f-value"), condo_fees: num("#f-fees"), url: $("#f-url").value.trim(), address: draft.address,
+    year_built: num("#f-year"), value: num("#f-value"), condo_fees: num("#f-fees"), url: $("#f-url").value.trim(), address: $("#f-addr").value.trim() || draft.address,
     description: (draft.description || "").slice(0, 60000) };
+  const area = num("#f-area"); if (area) L.area_m2 = area / R.sqft;
+  const sub = e.submitter || $("#step2 button[type=submit]"); sub.disabled = true; sub.textContent = "Looking up the city's records…";
+  try {
+    const pa = parseAddress($("#f-addr").value.trim().replace(/^(\d+)\s+/, "$1 "));
+    if (pa) {
+      const raw = await Rec.lookup(pa.civic, pa.street);
+      if (raw) {
+        const rec = decodeRec(raw, Rec.manifest), b = rec.b || [];
+        const suite = raw.s && pa.suite ? raw.s[pa.suite.replace(/^0+/, "")] : null;
+        L.rec = rec;
+        if (raw.near_civic) rec.matched = `No exact match for ${pa.civic} ${pa.street}: these records are for ${raw.near_civic} ${pa.street}, the closest civic number on the street (often the same building).`;
+        L.city = b[7] === "C" ? { units: null, floors: null, year: b[2], m2: suite ? suite[0] : null, value: suite ? suite[1] : null, tax: suite ? suite[2] : null, condoUnits: b[0] }
+          : { units: b[0], floors: b[1], year: b[2], m2: b[3], land: b[4], value: b[5], tax: b[6] };
+        if (raw.near_civic) L.city.approx = raw.near_civic;
+        if (!L.year_built && L.city.year && !raw.near_civic) L.year_built = L.city.year;
+        if (!L.value && L.city.value && !raw.near_civic) L.value = L.city.value;
+        if (!L.tax_municipal && L.city.tax && !raw.near_civic) L.tax_municipal = L.city.tax;
+        if (!L.borough && rec.borough) L.borough = rec.borough;
+        if (L.type === "Condo" && !L.area_m2 && L.city.m2) L.area_m2 = L.city.m2;
+      }
+    }
+  } catch {}
+  sub.disabled = false; sub.textContent = "Analyse and add";
   mine.unshift(L); saveMine(); clearFilters(); recompute();
   openAdd(false); $("#paste").value = "";
   location.hash = encodeURIComponent(L.id);
+});
+$("#s-form").addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
+$("#s-form").addEventListener("reset", () => { S.types.clear(); S.park.clear(); setTimeout(() => document.querySelectorAll("#s-form .chip").forEach((c) => c.setAttribute("aria-pressed", "false"))); });
+$("#drawerclose").addEventListener("click", () => Drawer.close());
+$("#scrim").addEventListener("click", () => Drawer.close());
+document.addEventListener("keydown", (e) => {
+  if ($("#drawer").hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); Drawer.close(); return; }
+  if (e.key === "Tab") { const f = [...$("#drawer").querySelectorAll("button, a[href], input, select, summary, [tabindex]:not([tabindex='-1'])")].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return; const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
 });
 window.addEventListener("hashchange", route);
 syncFin();

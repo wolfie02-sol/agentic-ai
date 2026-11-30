@@ -67,6 +67,46 @@ def download_taxes(dest: Path) -> None:
             print(f"  {res['name']}: {latest}, {sum(a['year'] == latest for a in acc.values()):,} accounts", flush=True)
 
 
+OPEN_DATA = {  # CKAN package -> file name; each is the dataset's CSV or JSON resource
+    "permis-construction": ("permits.csv", "CSV"),
+    "depistage-entrees-service-plomb": ("lead.csv", "CSV"),
+    "etablissements-alimentaires": ("food.csv", "CSV"),
+    "stationnement-sur-rue-signalisation-courant": ("parking_signs.csv", "CSV"),
+    "grands-parcs-parcs-d-arrondissements-et-espaces-publics": ("parks.json", "JSON"),
+    "limites-administratives-agglomeration": ("limits.geojson", "GeoJSON"),
+}
+OTHER = {"stm_gtfs.zip": "https://www.stm.info/sites/default/files/gtfs/gtfs_stm.zip",
+         "bixi.json": "https://gbfs.velobixi.com/gbfs/en/station_information.json"}
+
+
+def download_open_data(raw: Path) -> None:
+    for package, (name, fmt) in OPEN_DATA.items():
+        dest = raw / name
+        if dest.exists():
+            continue
+        meta = json.load(_open(f"https://donnees.montreal.ca/api/3/action/package_show?id={package}"))
+        res = [r for r in meta["result"]["resources"] if r.get("format") == fmt]
+        if package == "limites-administratives-agglomeration":
+            res = [r for r in res if "nad83" not in r["url"]] or res
+        print(f"Downloading {package}…", flush=True)
+        with _open(res[0]["url"]) as r, open(dest, "wb") as f:
+            shutil.copyfileobj(r, f)
+    for name, url in OTHER.items():
+        if not (raw / name).exists():
+            with _open(url) as r, open(raw / name, "wb") as f:
+                shutil.copyfileobj(r, f)
+
+
+def build_site_data(raw: Path, site: Path) -> None:
+    """Permits, lead tests, nearby places and parking for every address; then the files the site fetches."""
+    from . import export, mapdata, places, records
+    db = DATA / "market.sqlite"
+    print(records.build(db, raw / "permits.csv", raw / "lead.csv", raw / "stm_gtfs.zip"))
+    print(places.build(db, raw / "food.csv", raw / "parks.json", raw / "bixi.json", raw / "parking_signs.csv", raw / "stm_gtfs.zip"))
+    print(export.export(db, site))
+    print(mapdata.export(site, raw / "limits.geojson", raw / "stm_gtfs.zip", raw / "food.csv", raw / "parks.json", raw / "bixi.json", raw / "parking_signs.csv"))
+
+
 def main() -> None:
     raw = DATA / "raw"
     raw.mkdir(parents=True, exist_ok=True)
@@ -81,6 +121,9 @@ def main() -> None:
     print(f"Joined {stats['matched']:,} of {stats['roll']:,} roll units to a tax bill")
     (DATA / "boroughs.json").write_text(json.dumps(market.borough_stats(DATA / "market.sqlite"), ensure_ascii=False, indent=1))
     print("Wrote data/market.sqlite and data/boroughs.json")
+    download_open_data(raw)
+    build_site_data(raw, DATA.parent / "site")
+    print("Wrote site/addr, site/search and site/map")
 
 
 if __name__ == "__main__":

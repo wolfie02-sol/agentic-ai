@@ -725,6 +725,37 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
   * { animation: none !important; transition: none !important; }
   a { text-decoration: none; }
 }
+
+/* ---- clients ---- */
+.navcnt:not(:empty) { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--brick); color: #fff; font-size: 11px; font-weight: 700; }
+.chero h1 { margin: 0 0 6px; }
+.cgrid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; margin-top: 18px; align-items: start; }
+.clist { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 84px; }
+.cnew { display: flex; gap: 6px; } .cnew input { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--line2); border-radius: 999px; padding: 0 14px; background: #fff; }
+.cnew.big { margin-bottom: 8px; }
+.citem { display: grid; grid-template-columns: 36px 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid transparent; background: transparent; transition: background .15s, border-color .15s; }
+.citem:hover { background: var(--surface); } .citem.on { background: #fff; border-color: var(--line); box-shadow: var(--shadow); }
+.cav { grid-row: span 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #14b8a6, #0369a1); color: #fff; font-weight: 800; font-size: 13px; }
+.cnm { font-weight: 700; } .citem small { grid-column: 2; color: var(--muted); font-size: 12px; } .citem .acnt { grid-row: 1 / span 2; grid-column: 3; background: var(--brick); }
+.cmain { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.chead { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .chead h2 { margin: 0; font-size: 28px; }
+.cinfo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.cinfo label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; } .cinfo label.wide { grid-column: 1 / -1; }
+.cinfo input, .cinfo textarea { min-height: 40px; border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 8px 12px; background: #fff; font-size: 14.5px; color: var(--text); resize: vertical; }
+.crow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.crow > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .crow small { color: var(--muted); font-size: 12.5px; } .crow a { font-weight: 700; }
+.alerts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.alert { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--line); text-decoration: none; background: var(--surface); }
+.alert .ibadge { grid-row: span 2; } .alert b { font-size: 14px; } .alert span:last-child { color: var(--muted); font-size: 13px; }
+.alert:hover { border-color: var(--accent); }
+.cpick { position: relative; display: inline-flex; }
+.cmenu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 240px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(15, 31, 29, .08), 0 18px 40px -12px rgba(15, 31, 29, .3); display: flex; flex-direction: column; gap: 2px; }
+.cmenu > button { text-align: left; border: 0; background: transparent; padding: 9px 12px; border-radius: 9px; font-weight: 600; min-height: 40px; } .cmenu > button:hover, .cmenu > button:focus-visible { background: var(--accent-soft); color: var(--accent); }
+.cmenu .cnew { padding: 6px 4px 2px; border-top: 1px solid var(--line); margin-top: 4px; }
+.btn.done { border-color: var(--good); color: var(--good); }
+.newtag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--brick); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+#s-clientbox { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 900px) { .cgrid { grid-template-columns: 1fr; } .clist { position: static; } .cinfo { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .rank li .rbar::after { animation: none; } [data-view] *, .grid > .card { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .card:hover { transform: none; } }
 </style>
@@ -743,6 +774,7 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
       <a href="#map" data-tab="map">Map</a>
       <a href="#market" data-tab="market">Market</a>
       <a href="#listings" data-tab="listings">Listings</a>
+      <a href="#clients" data-tab="clients">Clients <span class="navcnt" id="clientcount"></span></a>
       <a href="#compare" data-tab="compare">Compare <span id="cmpcount"></span></a>
       <a href="#how" data-tab="how">How it works</a>
     </nav>
@@ -825,6 +857,9 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
       <p class="err" id="landq-err" role="alert"></p>
     </section>
   </section>
+
+  <!-- CLIENTS -->
+  <section id="v-clients" class="page" data-view="clients" hidden></section>
 
   <!-- RESEARCH HOME -->
   <section id="v-home" class="page" data-view="home" hidden>
@@ -1015,6 +1050,7 @@ table.res tbody tr { transition: background .12s; } table.res tbody tr:hover { b
         <details class="acc"><summary><span>Street parking out front</span><span class="acnt"></span></summary><fieldset class="accbody"><legend class="sr">Street parking out front</legend><div class="chips" id="s-park" role="group" aria-label="Parking rules"></div></fieldset></details>
         <label for="s-sort">Sort by</label>
         <select id="s-sort"><option value="ppu">Lowest valuation per unit</option><option value="value">Lowest valuation</option><option value="valuedesc">Highest valuation</option><option value="metro">Closest to metro</option><option value="grocery">Closest to groceries</option><option value="newest">Newest buildings</option><option value="oldest">Oldest buildings</option><option value="units">Most units</option><option value="permits">Most permits</option><option value="vsnbr">Most below neighbours</option><option value="growth">Fastest valuation growth</option><option value="walk">Best walk score</option><option value="reno">Most renovation nearby</option><option value="bus">Most buses</option><option value="blue">Closest to the future Blue line</option></select>
+        <div class="savebox" id="s-clientbox"></div>
         <div class="savebox"><label for="s-name">Save these filters as</label><div class="actions"><input id="s-name" type="text" placeholder="e.g. Value-add triplexes near metro"><button class="btn" id="s-save" type="button">Save</button></div></div>
         <div class="savedwrap" hidden><span class="lbl">Saved searches</span><div class="chips" id="s-saved"></div></div>
         <div class="actions sfoot"><button class="btn primary" id="s-go" type="submit">Search</button><button class="btn ghost" id="s-reset" type="reset">Clear</button></div>
@@ -1748,7 +1784,7 @@ function renderDetail(id) {
   const broDl = el("button", "btn", "Download brochure"); broDl.type = "button"; broDl.hidden = true;
   broDl.addEventListener("click", async () => offerDownload(`${(L.title || "listing").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "listing"} - brochure.html`, await brochureHTML(r), broDl));
   capReady.then((c) => { broDl.hidden = !c.downloads; });
-  act.append(bro, broDl);
+  act.append(bro, broDl, clientPicker("Save for a client", (c, btn) => addListingToClient(c, L, btn)));
   const sheet = el("button", "btn", "Download deal sheet"); sheet.type = "button";
   sheet.addEventListener("click", () => offerDownload(`${(L.title || "listing").replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || "listing"} - deal sheet.html`, dealSheetHTML(r), sheet));
   const copy = el("button", "btn", "Copy summary"); copy.type = "button";
@@ -1951,7 +1987,7 @@ function renderMarket() {
 function currentView() { const v = document.querySelector("[data-view]:not([hidden])"); return v ? v.dataset.view : "listings"; }
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
-  const view = !h || h === "welcome" ? "landing" : h === "home" ? "home" : ["compare", "market", "how", "search", "map", "listings"].includes(h) ? h : parseAddrHash(h) ? "report" : byId(h) ? "detail" : "home";
+  const view = !h || h === "welcome" ? "landing" : h === "home" ? "home" : ["compare", "market", "how", "search", "map", "listings", "clients"].includes(h) ? h : parseAddrHash(h) ? "report" : byId(h) ? "detail" : "home";
   const prev = currentView();
   document.querySelectorAll("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== view; });
   const tab = view === "detail" ? "listings" : view === "report" ? "home" : view;
@@ -1960,6 +1996,7 @@ function route() {
   if (view === "report") renderReport(h);
   if (view === "home") renderHome();
   if (view === "landing") renderLanding();
+  if (view === "clients") renderClients();
   if (view === "compare") { renderCompare(); scrollTo(0, 0); }
   if (view === "search") initSearch();
   if (view === "map") requestAnimationFrame(() => MapView.init());
@@ -2356,6 +2393,7 @@ async function runSearch() {
     renderResults();
     MapView.resultsChanged();
     renderActiveChips($("#s-active"), searchActive(), searchChanged); countSearchGroups();
+    afterClientRun();
   } catch (e) { st.textContent = "Couldn't load the city's records. Check your connection and try again."; }
   btn.disabled = false; btn.textContent = "Search";
 }
@@ -2373,7 +2411,7 @@ function renderResults() {
     const a = el("button", "rowlink", row[C.addr]); a.type = "button";
     const [civic, street] = splitAddr(row[C.addr]);
     a.addEventListener("click", () => Drawer.open(civic, street));
-    const td0 = el("td"); td0.append(a, el("div", "rb", row[row.length - 1])); tr.append(td0);
+    const td0 = el("td"); td0.append(a); if (S.fresh && S.fresh.has(row[C.addr])) td0.append(el("span", "newtag", "New")); td0.append(el("div", "rb", row[row.length - 1])); tr.append(td0);
     const u = row[C.units] || 0;
     const lead = ["Not tested", "No lead", "Lead", "Unclear"][row[C.lead] || 0];
     tr.append(el("td", null, Data.meta.types[row[C.type]]), el("td", null, u || "—"), el("td", null, row[C.year] || "—"), el("td", null, short(row[C.value])),
@@ -3642,6 +3680,7 @@ async function renderReport(h) {
   MAPS(rec, rec.address).forEach(([label, href]) => { const a = el("a", "btn"); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.innerHTML = esc(label) + " " + ICON.ext; act.append(a); });
   const dl = el("button", "btn ghost", "Download report"); dl.type = "button"; dl.hidden = true; capReady.then((c) => { dl.hidden = !c.downloads; });
   dl.addEventListener("click", () => offerDownload(`${(rec.address || "property").replace(/[^\w\- ]+/g, "").slice(0, 60)} - property report.html`, reportHTML(rec, type, row), dl));
+  act.append(clientPicker("Save for a client", (c, btn) => addPropToClient(c, rec, addrHash(p.civic, p.skey), btn)));
   const prn = el("button", "btn", "Client report (print or PDF)"); prn.type = "button"; prn.addEventListener("click", () => printReport(act));
   act.append(prn, dl);
   left.append(act); head.append(left);
@@ -4201,6 +4240,191 @@ async function brochure(r, btn) {
   } catch { const c = await capReady; if (c.downloads) offerDownload(`${(r.listing.title || "listing").replace(/[^\w\- ]+/g, "").slice(0, 60)} - brochure.html`, html, btn); }
 }
 
+
+/* ==== clients: each with their own searches, saved properties, listings and alerts ==== */
+const Clients = {
+  list: store.get("clients") || [], cur: null, synced: false,
+  save(c) {
+    if (c) { c.updatedAt = new Date().toISOString(); const i = this.list.findIndex((x) => x.id === c.id); if (i < 0) this.list.unshift(c); else this.list[i] = c; }
+    store.set("clients", this.list);
+    if (c && Cap.db && Cap.me) { try { Cap.db.collection("data/users/" + Cap.me).doc("client-" + c.id).set(JSON.parse(JSON.stringify(c))); } catch {} }
+    updateClientBadge();
+  },
+  remove(c) {
+    this.list = this.list.filter((x) => x.id !== c.id); store.set("clients", this.list);
+    if (Cap.db && Cap.me) { try { Cap.db.collection("data/users/" + Cap.me).doc("client-" + c.id).delete(); } catch {} }
+    updateClientBadge();
+  },
+  get(id) { return this.list.find((x) => x.id === id); },
+  // private to this person: data/users/<id>/ is readable by nobody else
+  async sync() {
+    const c = await capReady; if (!c.db || !c.me || this.synced) return; this.synced = true;
+    try {
+      const timer = setTimeout(() => {}, 10000);
+      c.db.collection("data/users/" + c.me).onSnapshot((snap) => {
+        clearTimeout(timer);
+        snap.docs.forEach((d) => { const v = d.data(); if (!v || !v.id || !String(d.id).startsWith("client-")) return;
+          const mine = this.get(v.id); if (!mine || (v.updatedAt || "") > (mine.updatedAt || "")) { if (mine) Object.assign(mine, v); else this.list.push(v); } });
+        store.set("clients", this.list); updateClientBadge(); if (currentView() === "clients") renderClients();
+      }, () => {});
+    } catch {}
+  },
+};
+const newClient = (name) => ({ id: Date.now().toString(36), name, contact: "", budget: "", wants: "", notes: "", searches: [], props: [], listings: [], createdAt: new Date().toISOString() });
+function snapOf(rec) {
+  const b = rec.b || [], f = rec.flags || {};
+  return { permits: rec.permitCount || 0, last: rec.permits && rec.permits[0] ? rec.permits[0][0] : null, lastWhat: rec.permits && rec.permits[0] ? rec.permits[0][2] : null,
+    value: b[5] || null, lead: rec.lead ? rec.lead[0] : null, bb: (f.bb || [])[0] || null, fire: (f.fire || []).length, sal: (f.sal || []).length };
+}
+function diffSnap(a, b) {
+  const out = [];
+  if (!a || !b) return out;
+  if (b.permits > a.permits) out.push(["permit", `New building permit${b.last ? " (" + b.last + ")" : ""}${b.lastWhat ? ": " + b.lastWhat : ""}`]);
+  if (a.value && b.value && a.value !== b.value) out.push(["value", `City valuation changed: ${money(a.value)} → ${money(b.value)}`]);
+  if (b.lead !== a.lead && b.lead) out.push(["lead", `Lead test result: ${b.lead === "no" ? "no lead" : b.lead === "yes" ? "lead found" : "inconclusive"}`]);
+  if (b.bb && b.bb !== a.bb) out.push(["risk", `Bed bugs declared (${b.bb})`]);
+  if (b.fire > a.fire) out.push(["risk", "New fire call at the address"]);
+  if (b.sal > a.sal) out.push(["risk", "New salubrity inspection"]);
+  return out;
+}
+async function checkClient(c) {
+  const alerts = [];
+  for (const p of c.props) {
+    const a = parseAddrHash(p.h); if (!a) continue;
+    try { const res = await Rec.lookupKey(a.civic, a.skey); if (!res.rec) continue; const now = snapOf(decodeRec(res.rec, await Rec.man()));
+      diffSnap(p.snap, now).forEach(([k, t]) => alerts.push({ kind: k, text: t, h: p.h, label: p.label }));
+      p.now = now; } catch {}
+  }
+  c.alerts = alerts; c.checkedAt = new Date().toISOString();
+  return alerts;
+}
+function updateClientBadge() {
+  const n = Clients.list.reduce((a, c) => a + (c.alerts ? c.alerts.length : 0) + c.searches.reduce((x, s) => x + (s.fresh || 0), 0), 0);
+  const b = $("#clientcount"); if (b) { b.textContent = n ? String(n) : ""; b.setAttribute("aria-label", n ? `${n} updates` : ""); }
+}
+/* add the current property, listing or search to a client */
+function clientPicker(label, onPick) {
+  const w = el("span", "cpick"); const btn = el("button", "btn", label); btn.type = "button"; btn.setAttribute("aria-haspopup", "true"); btn.setAttribute("aria-expanded", "false");
+  const menu = el("div", "cmenu"); menu.hidden = true;
+  const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  const fill = () => {
+    menu.replaceChildren(...Clients.list.map((c) => { const b = el("button", null, c.name); b.type = "button"; b.addEventListener("click", () => { close(); onPick(c, btn); }); return b; }));
+    const add = el("form", "cnew"); const i = el("input"); i.placeholder = "New client's name"; i.setAttribute("aria-label", "New client's name"); const ok = el("button", "btn primary", "Add"); ok.type = "submit";
+    add.append(i, ok); add.addEventListener("submit", (e) => { e.preventDefault(); const nm = i.value.trim(); if (!nm) return i.focus(); const c = newClient(nm); Clients.save(c); close(); onPick(c, btn); });
+    menu.append(add);
+  };
+  btn.addEventListener("click", () => { const open = menu.hidden; if (open) fill(); menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open) (menu.querySelector("button") || menu.querySelector("input")).focus(); });
+  menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { close(); btn.focus(); } });
+  document.addEventListener("click", (e) => { if (!w.contains(e.target)) close(); });
+  w.append(btn, menu); return w;
+}
+function flash(btn, text) { const t = btn.textContent; btn.textContent = text; btn.classList.add("done"); setTimeout(() => { btn.textContent = t; btn.classList.remove("done"); }, 2200); }
+function addPropToClient(c, rec, h, btn) {
+  if (c.props.some((p) => p.h === h)) return flash(btn, `Already in ${c.name}'s list`);
+  c.props.unshift({ h, label: rec.address, snap: snapOf(rec), addedAt: new Date().toISOString().slice(0, 10) }); Clients.save(c); flash(btn, `Saved for ${c.name}`);
+}
+function addListingToClient(c, L, btn) {
+  if (c.listings.includes(L.id)) return flash(btn, `Already in ${c.name}'s list`);
+  c.listings.unshift(L.id); Clients.save(c); flash(btn, `Saved for ${c.name}`);
+}
+function addSearchToClient(c, btn) {
+  const s = Object.assign({ name: ($("#s-name").value.trim() || searchActive().map((x) => x[0]).slice(0, 3).join(", ") || "All properties").slice(0, 80), at: new Date().toISOString().slice(0, 10) }, Saved.current());
+  if (S.area) s.area = S.area;
+  s.seen = S.ran ? S.results.slice(0, 5000).map((x) => x[C.addr]) : null;
+  c.searches.unshift(s); Clients.save(c); flash(btn, `Saved for ${c.name}`);
+}
+/* run a client's search and point out what is new since last time */
+async function runClientSearch(c, s) {
+  location.hash = "search"; await initSearch(); resetSearchForm();
+  S.area = s.area || null; S.clientRun = { c, s };
+  Saved.apply(s);
+}
+function afterClientRun() {
+  const run = S.clientRun; if (!run) return; S.clientRun = null;
+  const seen = new Set(run.s.seen || []), fresh = run.s.seen ? S.results.filter((x) => !seen.has(x[C.addr])) : [];
+  S.fresh = new Set(fresh.map((x) => x[C.addr]));
+  run.s.seen = S.results.slice(0, 5000).map((x) => x[C.addr]); run.s.fresh = 0; run.s.lastRun = new Date().toISOString().slice(0, 10); Clients.save(run.c);
+  const st = $("#s-status"); st.textContent += ` ${run.c.name}'s search` + (run.s.seen && seen.size ? (fresh.length ? `: ${fresh.length} new since last time, marked New.` : ": nothing new since last time.") : ": first run, results saved.");
+  if (fresh.length) { S.results = [...fresh, ...S.results.filter((x) => !S.fresh.has(x[C.addr]))]; renderResults(); }
+}
+
+function renderClients() {
+  Clients.sync();
+  const v = $("#v-clients"), list = Clients.list;
+  if (!Clients.cur || !Clients.get(Clients.cur)) Clients.cur = list[0] ? list[0].id : null;
+  const side = el("aside", "clist");
+  const add = el("form", "cnew big"); const ni = el("input"); ni.placeholder = "New client's name"; ni.setAttribute("aria-label", "New client's name"); const nb = el("button", "btn primary", "Add client"); nb.type = "submit";
+  add.append(ni, nb); add.addEventListener("submit", (e) => { e.preventDefault(); const nm = ni.value.trim(); if (!nm) return ni.focus(); const c = newClient(nm); Clients.save(c); Clients.cur = c.id; renderClients(); });
+  side.append(add);
+  list.forEach((c) => {
+    const b = el("button", "citem" + (c.id === Clients.cur ? " on" : "")); b.type = "button";
+    const n = (c.alerts || []).length + c.searches.reduce((x, s) => x + (s.fresh || 0), 0);
+    b.append(el("span", "cav", c.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()), el("span", "cnm", c.name), el("small", null, `${c.searches.length} searches · ${c.props.length + c.listings.length} saved`));
+    if (n) b.append(el("span", "acnt", String(n)));
+    b.addEventListener("click", () => { Clients.cur = c.id; renderClients(); }); side.append(b);
+  });
+  const main = el("div", "cmain");
+  const c = Clients.get(Clients.cur);
+  if (!c) {
+    main.append(el("div", "empty", "Add your first client on the left. Then use “Save for a client” on a search, a property report or a listing."));
+  } else {
+    const head = el("div", "chead"); const h1 = el("h2", null, c.name);
+    const del = el("button", "btn ghost danger", "Delete client"); del.type = "button";
+    del.addEventListener("click", () => { if (del.dataset.sure) { Clients.remove(c); Clients.cur = null; renderClients(); } else { del.dataset.sure = "1"; del.textContent = "Click again to delete"; setTimeout(() => { del.textContent = "Delete client"; delete del.dataset.sure; }, 3000); } });
+    head.append(h1, del); main.append(head);
+    const info = el("div", "cinfo");
+    [["contact", "Phone or email"], ["budget", "Budget"], ["wants", "Looking for"], ["notes", "Notes"]].forEach(([k, l]) => {
+      const lb = el("label", k === "notes" || k === "wants" ? "wide" : null, l); const i = el(k === "notes" ? "textarea" : "input"); i.value = c[k] || ""; if (k === "notes") i.rows = 3;
+      i.addEventListener("change", () => { c[k] = i.value.trim(); Clients.save(c); }); lb.append(i); info.append(lb);
+    });
+    main.append(info);
+    // updates
+    const up = panel("Updates", null, true); const ul = el("div", "alerts"); up.append(ul);
+    const chk = el("button", "btn", "Check for updates"); chk.type = "button";
+    const showAlerts = () => {
+      const a = c.alerts || [], fresh = c.searches.filter((s) => s.fresh);
+      ul.replaceChildren(); if (!a.length && !fresh.length) ul.append(el("p", "sub", c.checkedAt ? `Nothing new since ${c.checkedAt.slice(0, 10)}.` : "Press “Check for updates” to compare saved properties with the latest records."));
+      a.forEach((x) => { const r = el("a", "alert " + x.kind); r.href = "#" + x.h; r.append(badge(x.kind === "permit" ? "file" : x.kind === "value" ? "tag" : x.kind === "lead" ? "shield" : "shield", x.kind === "risk" ? "brick" : x.kind === "value" ? "sky" : "teal"), el("b", null, x.label), el("span", null, x.text)); ul.append(r); });
+    };
+    chk.addEventListener("click", async () => { chk.disabled = true; chk.textContent = "Checking…"; await checkClient(c); Clients.save(c); showAlerts(); chk.disabled = false; chk.textContent = "Check for updates"; updateClientBadge(); });
+    const seenB = el("button", "btn ghost", "Mark as seen"); seenB.type = "button";
+    seenB.addEventListener("click", () => { c.props.forEach((p) => { if (p.now) p.snap = p.now; }); c.alerts = []; Clients.save(c); showAlerts(); });
+    up.append(chk, seenB, el("p", "hint", "Compares each saved property with the city's latest records: new permits, valuation changes, lead tests, bed bugs and fire calls. Saved searches show what's new each time you run them."));
+    showAlerts(); main.append(up);
+    // searches
+    const ps = panel(`Searches (${c.searches.length})`, null, true);
+    if (!c.searches.length) ps.append(el("p", "sub", "Set filters on Find properties, then “Save for a client”."));
+    c.searches.forEach((s, i) => {
+      const row = el("div", "crow"); const t = el("div"); t.append(el("b", null, s.name), el("small", null, `Saved ${s.at}${s.lastRun ? " · last run " + s.lastRun : ""}${s.seen ? " · " + fmt.format(s.seen.length) + " matches" : ""}`));
+      const go = el("button", "btn primary", "Run"); go.type = "button"; go.addEventListener("click", () => runClientSearch(c, s));
+      const x = el("button", "btn ghost", "Remove"); x.type = "button"; x.addEventListener("click", () => { c.searches.splice(i, 1); Clients.save(c); renderClients(); });
+      row.append(t, go, x); ps.append(row);
+    });
+    main.append(ps);
+    // properties and listings
+    const pp = panel(`Saved properties (${c.props.length + c.listings.length})`, null, true);
+    if (!c.props.length && !c.listings.length) pp.append(el("p", "sub", "Use “Save for a client” on a property report or a listing."));
+    c.props.forEach((p, i) => {
+      const row = el("div", "crow"); const a = el("a", null, p.label); a.href = "#" + p.h; const t = el("div"); t.append(a, el("small", null, `Saved ${p.addedAt}${p.snap && p.snap.value ? " · city valuation " + money(p.snap.value) : ""}`));
+      const x = el("button", "btn ghost", "Remove"); x.type = "button"; x.addEventListener("click", () => { c.props.splice(i, 1); Clients.save(c); renderClients(); });
+      row.append(t, x); pp.append(row);
+    });
+    c.listings.forEach((id, i) => {
+      const r = byId(id); const row = el("div", "crow"); const t = el("div");
+      if (r) { const a = el("a", null, r.listing.title); a.href = "#" + encodeURIComponent(id); t.append(a, el("small", null, `Listing · ${money(r.n.price)} · score ${r.score}`)); } else t.append(el("b", null, "Listing removed"), el("small", null, id));
+      const x = el("button", "btn ghost", "Remove"); x.type = "button"; x.addEventListener("click", () => { c.listings.splice(i, 1); Clients.save(c); renderClients(); });
+      row.append(t);
+      if (r) { const bro = el("button", "btn", "Brochure"); bro.type = "button"; bro.addEventListener("click", () => brochure(r, bro)); row.append(bro); }
+      row.append(x); pp.append(row);
+    });
+    main.append(pp);
+  }
+  const intro = el("div", "chero"); intro.append(el("h1", null, "Clients"), el("p", "explain", "Keep each buyer's searches, saved properties and listings together, and see what changed since you last looked."));
+  const grid = el("div", "cgrid"); grid.append(side, main);
+  v.replaceChildren(intro, grid);
+}
+function renderClientsBadgeOnly() { updateClientBadge(); if (currentView() === "clients") { const cur = document.activeElement; renderClients(); } }
+
 /* ---- wiring ---- */
 const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
 const LTYPES = ["House", "Condo", "Loft / Studio", "Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "Intergenerational", "Mobile home", "Hobby farm", "Cottage", "Land"];
@@ -4224,6 +4448,8 @@ for (const o of $("#maxp").options) if (o.value) o.textContent = "Up to " + shor
 $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(); });
 $("#clear").addEventListener("click", clearFilters);
 $("#allfilt").addEventListener("click", () => toggleLF());
+$("#s-clientbox").append(el("span", "lbl", "Save these filters for a client"), clientPicker("Choose a client", (c, btn) => addSearchToClient(c, btn)));
+updateClientBadge(); capReady.then(() => Clients.sync());
 { const _paint = MapView.paint; MapView.paint = function () { _paint.call(this); Area.paint(this); }; }
 $("#areadraw").addEventListener("click", async () => {
   if (Area.drawing) return Area.clear();

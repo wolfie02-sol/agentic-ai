@@ -7,8 +7,8 @@ import json
 import time
 from pathlib import Path
 
-from .agents import analyse
-from .rules import MARKET_RENT, NEW_LEASE_PREMIUM, TAL_GUIDELINE, VACANCY_RATE, WELCOME_TAX, Assumptions
+from .agents import RED_FLAGS, analyse
+from .rules import COMPARATIVE_FACTOR, MARKET_RENT, NEW_LEASE_PREMIUM, TAL_GUIDELINE, VACANCY_RATE, WELCOME_TAX, Assumptions
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -30,6 +30,13 @@ def build(listing_files: list[Path], out: Path, db_path: Path, boroughs_path: Pa
         "built": time.strftime("%Y-%m-%d"),
         "listings": results,
         "boroughs": boroughs,
+        "rules": {  # the browser runs the same agents on pasted listings
+            "market_rent": MARKET_RENT, "premium": NEW_LEASE_PREMIUM, "tal": TAL_GUIDELINE, "vacancy": a.vacancy,
+            "welcome": [[u if u != float("inf") else 1e15, r] for u, r in WELCOME_TAX[max(y for y in WELCOME_TAX if y <= a.purchase_year)]],
+            "factor": COMPARATIVE_FACTOR.get(a.purchase_year, 1.0), "school": a.school_tax_rate, "insurance": a.insurance_per_unit,
+            "maintenance": a.maintenance_pct, "management": a.management_pct, "closing": a.closing_costs_pct,
+            "flags": [[sev, pat, msg] for sev, pat, msg in RED_FLAGS],
+        },
         "finance": {"rate": a.mortgage_rate, "down": a.down_payment, "amort": a.amortization_years},
         "assumptions": {
             "Mortgage rate": f"{a.mortgage_rate:.2%} fixed, {a.amortization_years}-year amortization",

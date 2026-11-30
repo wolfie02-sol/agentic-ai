@@ -55,3 +55,10 @@ def test_more_units_than_roll_is_flagged():
     six = next(e for e in examples if e["id"] == "ex-villeray-sixplex")
     r = analyse(six, db_path=ROOT / "data" / "market.sqlite", boroughs=BOROUGHS)
     assert any("legal" in c["text"].lower() for c in r["cons"])
+
+
+def test_foundation_feature_is_not_a_red_flag():
+    r = analyse(base(description="Fondation: béton coulé. Toiture: bardeaux d'asphalte."), boroughs=BOROUGHS)
+    assert not any("foundation" in c["text"].lower() for c in r["cons"])
+    r = analyse(base(description="Some foundation cracks in the basement."), boroughs=BOROUGHS)
+    assert any("foundation" in c["text"].lower() for c in r["cons"])

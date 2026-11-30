@@ -66,6 +66,31 @@ input::placeholder { color: var(--faint); }
 .resultline { display: flex; justify-content: space-between; gap: 12px; margin: 14px 2px 10px; color: var(--faint); font-size: 13px; }
 .linkbtn { background: none; border: 0; color: var(--accent); padding: 4px; min-height: 32px; }
 
+.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.btn.primary:hover { background: #d4d4d8; }
+.btn.danger { color: var(--bad); }
+header .btn.primary { margin-left: auto; }
+.addpanel { margin-top: 10px; padding: 18px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface); }
+.addpanel h2 { margin: 0 0 10px; font-size: 17px; }
+.howto { margin: 0 0 12px; padding-left: 20px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+kbd { font: 600 12px var(--font); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--text); }
+.lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 8px; padding: 10px; font: 14px/1.5 var(--font); resize: vertical; }
+.err { color: var(--bad); font-size: 13px; margin: 4px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.help { color: var(--muted); margin: 0 0 12px; }
+.formgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
+.formgrid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.formgrid input, .formgrid select { width: 100%; background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; min-height: 40px; padding: 8px 10px; color: var(--text); }
+.formgrid input[aria-invalid="true"] { border-color: var(--bad); }
+.hint { color: var(--faint); font-size: 12px; }
+.found { color: var(--faint); font-size: 13px; margin: 12px 0 0; }
+.tag.yours { color: var(--accent); border-color: var(--accent); vertical-align: 2px; }
+.dactions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.dactions .addr { color: var(--muted); font-size: 13.5px; margin-right: auto; overflow-wrap: anywhere; }
+a.btn { color: var(--text); text-decoration: none; }
+
 /* list + detail */
 .split { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .list { display: flex; flex-direction: column; gap: 6px; }
@@ -145,6 +170,8 @@ dl.assume dd { margin: 0; }
   .detail { position: static; padding: 16px; }
   .split.show-detail .list, #p-listings.detail-mode .stats, #p-listings.detail-mode .toolbar, #p-listings.detail-mode .finance, #p-listings.detail-mode .resultline { display: none; }
   .filtbtn { display: inline-flex; }
+  header .btn.primary { margin-left: 0; width: 100%; justify-content: center; min-height: 44px; }
+  .formgrid input, .formgrid select, textarea { font-size: 16px; }
   .more { display: none; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
   .more.open { display: flex; }
   .stats { gap: 8px 20px; }
@@ -164,6 +191,7 @@ dl.assume dd { margin: 0; }
   <header>
     <h1>Montreal Plex Finder</h1>
     <span class="pill">Example listings</span>
+    <button class="btn primary" id="addbtn" type="button" aria-expanded="false" aria-controls="addpanel">+ Add a Centris listing</button>
   </header>
   <p class="lede">Five analysis agents read each listing, check the building against the city's records and score it on cash flow, price and risk. These examples use real buildings with made-up prices and rents; addresses are hidden.</p>
 
@@ -203,6 +231,35 @@ dl.assume dd { margin: 0; }
       <p>Cash flow, cash needed, debt coverage and scores update as you type. 20% down is the minimum for a rental you don't live in; 5% if you live in one unit of a 1 to 4 unit plex.</p>
     </div>
 
+    <section class="addpanel" id="addpanel" aria-labelledby="addtitle" hidden>
+      <h2 id="addtitle">Add a Centris listing</h2>
+      <div id="step1">
+        <ol class="howto"><li>Open the listing on centris.ca.</li><li>Press <kbd>Ctrl</kbd>+<kbd>A</kbd> to select the whole page, then <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy.</li><li>Click in the box below and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. French or English both work.</li></ol>
+        <label for="paste" class="lbl">Listing text</label>
+        <textarea id="paste" rows="7" placeholder="Triplex à vendre&#10;Montréal (Rosemont/La Petite-Patrie)&#10;849 000 $&#10;Unités résidentielles 1 x 4 ½, 2 x 5 ½&#10;Revenus bruts potentiels 45 600 $ …" aria-describedby="paste-err"></textarea>
+        <p class="err" id="paste-err" role="alert"></p>
+        <div class="actions"><button class="btn primary" id="readbtn" type="button">Read listing</button><button class="btn" id="cancel1" type="button">Cancel</button></div>
+      </div>
+      <form id="step2" hidden novalidate>
+        <p class="help">Here's what the listing reader found. Fix anything that's wrong or missing, then analyse it.</p>
+        <div class="formgrid">
+          <label>Name<input id="f-title" type="text" autocomplete="off"></label>
+          <label>Type<select id="f-type"></select></label>
+          <label>Borough<select id="f-borough"></select></label>
+          <label>Asking price ($) *<input id="f-price" type="text" inputmode="numeric" aria-describedby="e-price"><span class="err" id="e-price"></span></label>
+          <label>Units *<input id="f-units" type="text" placeholder="1 x 4½, 2 x 5½" aria-describedby="h-units e-units"><span class="hint" id="h-units">Count x rooms. A 4½ has 2 bedrooms, a 5½ has 3.</span><span class="err" id="e-units"></span></label>
+          <label>Gross revenue per year ($)<input id="f-gross" type="text" inputmode="numeric" aria-describedby="h-gross"><span class="hint" id="h-gross">Leave empty if the listing doesn't say.</span></label>
+          <label>Municipal tax per year ($)<input id="f-taxm" type="text" inputmode="numeric"></label>
+          <label>School tax per year ($)<input id="f-taxs" type="text" inputmode="numeric"></label>
+          <label>Year built<input id="f-year" type="text" inputmode="numeric"></label>
+          <label>City valuation ($)<input id="f-value" type="text" inputmode="numeric"></label>
+          <label>Condo fees per month ($)<input id="f-fees" type="text" inputmode="numeric"></label>
+          <label>Centris link<input id="f-url" type="url" placeholder="https://www.centris.ca/…" autocomplete="off"></label>
+        </div>
+        <p class="found" id="found"></p>
+        <div class="actions"><button class="btn primary" type="submit">Analyse and add</button><button class="btn" id="back1" type="button">Back</button></div>
+      </form>
+    </section>
     <div class="resultline"><span id="count" aria-live="polite"></span><button class="linkbtn" id="clear" hidden>Clear filters</button></div>
     <div class="split" id="split">
       <div class="list" id="list"></div>
@@ -286,6 +343,159 @@ function analyse(r) {
 }
 const grade = (s) => s >= 65 ? ["good", "Strong", "Worth a closer look"] : s >= 35 ? ["ok", "Fair", "Possible, with work"] : ["bad", "Weak", "Likely a pass"];
 
+/* ---- the agents, in the browser, for pasted listings (same rules as mtlre/agents.py) ---- */
+const R = DATA.rules;
+const fold = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const ROOMS_RE = /(\d+)\s*(?:x\s*)?(\d)\s*(?:½|1\/2|\.5)/gi;
+function parseAmount(t) {
+  const m = String(t).match(/(\d[\d\s  ,]*\d|\d)(?:[.,]\d{2})?\s*\$|\$\s*(\d[\d,]*)/);
+  if (!m) return null;
+  const raw = m[1] || m[2] || "";
+  return raw ? +raw.replace(/\D/g, "") : null;
+}
+function parseUnits(t) {
+  const units = [];
+  for (const m of String(t).matchAll(ROOMS_RE)) {
+    const count = +m[1], rooms = +m[2] + 0.5;
+    if (count >= 1 && count <= 30 && rooms >= 1 && rooms <= 9) for (let i = 0; i < count; i++) units.push({ bedrooms: Math.max(0, Math.round(rooms - 2.5)), rent: null });
+  }
+  return units;
+}
+const unitsText = (units) => {
+  const by = {}; units.forEach((u) => { const k = u.bedrooms + 2.5; by[k] = (by[k] || 0) + 1; });
+  return Object.entries(by).map(([k, c]) => `${c} x ${Math.floor(k)}½`).join(", ");
+};
+const plexType = (n) => ({ 1: "House", 2: "Duplex", 3: "Triplex", 4: "Fourplex", 5: "Fiveplex" })[n] || (n >= 6 ? "6+ units" : "Other");
+const TYPE_WORDS = [[/quintuplex|5[- ]?plex/, "Fiveplex"], [/quadruplex|4[- ]?plex|fourplex/, "Fourplex"], [/triplex/, "Triplex"], [/duplex/, "Duplex"],
+  [/condo|appartement|apartment|copropriete/, "Condo"], [/maison|house|bungalow|cottage|plain-pied/, "House"]];
+const FIELDS = {
+  price: [/prix demand[ée]/, /asking price/, /^prix\b/, /^price\b/],
+  gross_income: [/revenus? bruts? potentiels?/, /potential gross revenue/, /gross revenue/],
+  tax_municipal: [/taxes? municipales?/, /municipal tax/, /^municipales?\s*\(\d{4}\)/, /^municipal\s*\(\d{4}\)/],
+  tax_school: [/taxes? scolaires?/, /school tax/, /^scolaires?\s*\(\d{4}\)/, /^school\s*\(\d{4}\)/],
+  year_built: [/ann[ée]e de construction/, /year built/],
+  condo_fees: [/frais de copropri[ée]t[ée]/, /frais de condo/, /condo(?:minium)? fees/],
+};
+const NOT_PRICE = /[ée]valuation|assessment|revenu|revenue|tax|terrain|b[âa]timent|building|total|frais|fees|hypoth|mortgage|paiement|payment|mensualit|lot\b|superficie|area/i;
+function boroughKeys() {
+  return Object.keys(DATA.boroughs).map((b) => {
+    let k = fold(b.split("–")[0]).replace(/[^a-z0-9]+/g, " ").trim().replace(/^(le|la|l) /, "");
+    return [b, k];
+  });
+}
+function findBorough(text) {
+  const norm = (s) => " " + fold(s).replace(/[^a-z0-9]+/g, " ") + " ";
+  const keys = boroughKeys();
+  const paren = String(text).match(/montr[ée]al\s*\(([^)]+)\)/i);
+  if (paren) { const t = norm(paren[1]); const hit = keys.find(([, k]) => t.includes(" " + k + " ")); if (hit) return hit[0]; }
+  const head = norm(String(text).slice(0, 800));
+  let best = null, pos = Infinity;
+  for (const [b, k] of keys) { const i = head.indexOf(" " + k + " "); if (i >= 0 && i < pos) { pos = i; best = b; } }
+  return best;
+}
+function readCentris(text) {
+  const out = { description: text };
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  lines.forEach((line, i) => {
+    const low = line.toLowerCase();
+    for (const [key, pats] of Object.entries(FIELDS)) {
+      if (out[key] != null || !pats.some((p) => p.test(low))) continue;
+      const win = lines.slice(i, i + 2).join(" ");
+      if (key === "year_built") { const y = win.match(/(1[89]\d\d|20\d\d)/); if (y) out[key] = +y[1]; }
+      else { const v = parseAmount(win); if (v) out[key] = v; }
+    }
+    if (out.value == null && /[ée]valuation municipale|municipal assessment/i.test(line)) {
+      for (const l2 of lines.slice(i, i + 10)) if (/^total\b/i.test(l2)) { const j = lines.indexOf(l2, i); const v = parseAmount(lines.slice(j, j + 2).join(" ")); if (v) { out.value = v; break; } }
+    }
+  });
+  if (out.price == null) for (const line of lines) { if (NOT_PRICE.test(line)) continue; const v = parseAmount(line); if (v && v >= 50000) { out.price = v; break; } }
+  if (out.condo_fees && out.condo_fees > 2000) out.condo_fees = Math.round(out.condo_fees / 12);  // a yearly figure
+  const units = parseUnits(text);
+  const head = fold(lines.slice(0, 12).join(" "));
+  const tw = TYPE_WORDS.find(([re]) => re.test(head));
+  out.type = tw ? tw[1] : units.length ? plexType(units.length) : "";
+  if (!units.length) { const n = { House: 1, Condo: 1, Duplex: 2, Triplex: 3, Fourplex: 4, Fiveplex: 5 }[out.type]; if (n) for (let i = 0; i < n; i++) units.push({ bedrooms: 2, rent: null }); }
+  out.units = units;
+  out.borough = findBorough(text) || "";
+  const url = text.match(/https?:\/\/(?:www\.)?centris\.ca\/[^\s"'<>]+/i);
+  if (url) out.url = url[0];
+  const addr = lines.find((l) => /montr[ée]al/i.test(l) && /\d/.test(l) && l.length < 160);
+  out.title = (out.type ? out.type : "Listing") + (out.borough ? " in " + out.borough : "");
+  out.address = addr || "";
+  return out;
+}
+function welcomeTax(base) {
+  let owed = 0, lower = 0;
+  for (const [upper, rate] of R.welcome) { if (base <= lower) break; owed += (Math.min(base, upper) - lower) * rate; lower = upper; }
+  return Math.round(owed * 100) / 100;
+}
+const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
+function runAgents(L) {
+  const pros = [], cons = [], notes = [], n = {};
+  const units = L.units.length ? L.units : [{ bedrooms: 2, rent: null }];
+  n.units = units.length; n.price = +L.price || 0;
+  // revenue analyst
+  const stated = +L.gross_income || 0, known = units.some((u) => u.rent);
+  let current = 0, mkTotal = 0, vacant = 0, below = 0, vacRent = 0;
+  for (const u of units) {
+    const mkt = R.market_rent[Math.min(u.bedrooms ?? 2, 4)] ?? R.market_rent[2], ask = mkt * (1 + R.premium);
+    mkTotal += ask;
+    if (u.rent) { current += u.rent; if (u.rent < mkt * 0.8) below++; }
+    else if (!stated) { current += ask; if (known) { vacant++; vacRent += ask; } }
+  }
+  if (stated && !known) { current = stated / 12; notes.push("Rents taken from the listing's stated gross income."); }
+  else if (!stated && !known) notes.push("The listing gives no rents or gross revenue, so every unit is counted at today's asking rents. Real rents are probably lower: add the gross revenue for a truer picture.");
+  n.rent_month = Math.round(current); n.gross_year = Math.round(current * 12);
+  n.gross_next_year = Math.round(current * 12 * (1 + R.tal)); n.market_gross_year = Math.round(mkTotal * 12);
+  n.rent_upside_pct = current ? r1((mkTotal / current - 1) * 100) : null;
+  if (vacant) pros.push(`${vacant} vacant unit${vacant > 1 ? "s" : ""}: you set the rent (about ${money(vacRent / vacant)}/month at today's asking rents)`);
+  if (stated && n.rent_upside_pct > 15) pros.push(`Rents are about ${Math.round(n.rent_upside_pct)}% below market: upside as tenants leave`);
+  // cash-flow analyst (financing is redone live by analyse())
+  const value = +L.value || null, kindTax = plexType(units.length);
+  n.welcome_tax = welcomeTax(Math.max(n.price, (value || 0) * R.factor));
+  n.closing_costs = Math.round(n.price * R.closing);
+  let taxM = +L.tax_municipal || 0;
+  if (!taxM) { taxM = (value || n.price) * (DATA.boroughs[L.borough]?.[kindTax]?.tax_rate ?? 0.0085); notes.push("Municipal tax estimated from the borough's average rate."); }
+  const taxS = +L.tax_school || (value || n.price) * R.school;
+  const gross = n.gross_year;
+  const exp = { "Condo fees": (+L.condo_fees || 0) * 12, Vacancy: gross * R.vacancy, "Municipal tax": taxM, "School tax": taxS,
+    Insurance: R.insurance * units.length, Maintenance: gross * R.maintenance, Management: gross * R.management };
+  n.expenses = Object.fromEntries(Object.entries(exp).filter(([, v]) => v).map(([k, v]) => [k, Math.round(v)]));
+  const noi = gross - Object.values(exp).reduce((a, b) => a + b, 0);
+  n.noi = Math.round(noi);
+  n.cap_rate = n.price ? r2(noi / n.price * 100) : null;
+  n.grm = gross ? r1(n.price / gross) : null;
+  n.price_per_unit = Math.round(n.price / units.length);
+  if (n.cap_rate >= 5.5) pros.push(`Strong cap rate: ${n.cap_rate}% (Montreal plexes often trade around 4-5%)`);
+  else if (n.cap_rate != null && n.cap_rate < 3.5) cons.push({ severity: 2, text: `Low cap rate: ${n.cap_rate}%, the rents don't support the price` });
+  // risk inspector
+  const text = String(L.description || "");
+  for (const [sev, pat, msg] of R.flags) if (new RegExp(pat, "i").test(text)) cons.push({ severity: sev, text: msg });
+  const y = +L.year_built;
+  if (y && y < 1940) cons.push({ severity: 1, text: `Built in ${y}: check the plumbing for lead service lines (common in Montreal before 1970), the wiring and the insulation` });
+  else if (y && y < 1970) cons.push({ severity: 1, text: `Built in ${y}: check for a lead water service line (Montreal is replacing them) and older wiring` });
+  if (value && n.price) {
+    const ratio = n.price / value; n.price_to_city_value = r2(ratio);
+    if (ratio <= 1) pros.push(`Asking price is at or below the city's valuation (${money(value)}): rare in Montreal`);
+    else if (ratio >= 1.6) cons.push({ severity: 1, text: `Asking price is ${ratio.toFixed(1)}x the city's valuation (${money(value)})` });
+  }
+  notes.push("Pasted listings are checked in your browser without the city's full roll, so the legal-unit check is skipped. Compare the unit count with the city's record before an offer.");
+  // neighbourhood analyst
+  const kind = L.type === "Condo" ? "Condo" : plexType(units.length);
+  const st = DATA.boroughs[L.borough]?.[kind];
+  if (st && n.price) {
+    const ppu = n.price / units.length, med = st.median_value_per_unit * R.factor;
+    n.borough_median_per_unit = Math.round(med); n.vs_borough_pct = r1((ppu / med - 1) * 100);
+    if (ppu <= st.p25_value_per_unit * R.factor * 1.15) pros.push(`Cheap for ${L.borough}: ${money(ppu)} per unit vs a typical ${money(med)} for a ${kind.toLowerCase()} there`);
+    else if (ppu >= st.p75_value_per_unit * R.factor * 1.4) cons.push({ severity: 1, text: `Expensive for ${L.borough}: ${money(ppu)} per unit vs a typical ${money(med)}` });
+  } else if (!L.borough) notes.push("No Montreal borough found, so there's no price comparison.");
+  return { listing: L, roll: { value, year_built: y || null, units: null, tax: +L.tax_municipal || null }, numbers: n, pros, cons, notes, score: 0 };
+}
+
+/* ---- your pasted listings, kept in this browser ---- */
+let mine = store.get("mine") || [];
+const saveMine = () => store.set("mine", mine);
+
 /* ---- state ---- */
 const state = { q: "", types: new Set(), cfOnly: false, maxp: "", sort: "score", selected: null };
 let rows = [];
@@ -324,7 +534,8 @@ function rowEl(r) {
   const badge = el("span", "badge " + g); badge.append(String(r.score), el("small", null, word));
   badge.setAttribute("aria-label", `Score ${r.score}, ${word}`);
   const body = el("span");
-  body.append(el("h3", null, r.listing.title), el("span", "sub", [r.listing.type, r.listing.borough].filter(Boolean).join(" · ")));
+  const h3 = el("h3", null, r.listing.title); if (r.listing.mine) h3.append(" ", el("span", "tag yours", "Yours"));
+  body.append(h3, el("span", "sub", [r.listing.type, r.listing.borough].filter(Boolean).join(" · ")));
   const figs = el("span", "figs");
   const f = (label, val, cls) => { const s = el("span"); const v = el("b", cls || null, val); s.append(v, " " + label); figs.append(s); };
   f("", short(r.n.price));
@@ -352,7 +563,19 @@ function renderDetail(r) {
   const head = el("div", "dhead");
   head.append(el("h2", null, L.title), el("span", "sub", [L.type, L.borough].filter(Boolean).join(" · ")));
   if (L.example) head.append(el("span", "tag", "Example"));
+  if (L.mine) head.append(el("span", "tag yours", "Yours"));
   head.append(el("span", "price", money(n.price)));
+  const actions = el("div", "dactions");
+  if (L.mine) {
+    if (L.address) actions.append(el("span", "addr", L.address));
+    if (/^https:\/\/(www\.)?centris\.ca\//i.test(L.url || "")) { const a = el("a", "btn", "Open on Centris ↗"); a.href = L.url; a.target = "_blank"; a.rel = "noopener"; actions.append(a); }
+    const rm = el("button", "btn danger", "Remove"); rm.type = "button";
+    rm.addEventListener("click", () => {
+      if (rm.dataset.armed) { mine = mine.filter((x) => x.id !== L.id); saveMine(); state.selected = null; recompute(); location.hash = "listings"; }
+      else { rm.dataset.armed = "1"; rm.textContent = "Click again to remove"; setTimeout(() => { delete rm.dataset.armed; rm.textContent = "Remove"; }, 4000); }
+    });
+    actions.append(rm);
+  }
 
   const v = el("div", "verdict " + g);
   const badge = el("span", "badge " + g, String(r.score));
@@ -396,13 +619,13 @@ function renderDetail(r) {
       ["Cash flow", money(n.cash_flow_month * 12), "total"]]),
     table("Buying it", [["Down payment (" + Math.round(fin.down * 100) + "%)", money(n.down_payment)], ["Welcome tax", money(n.welcome_tax)], ["Closing costs", money(n.closing_costs)],
       ["Cash needed", money(n.cash_needed), "total"], ["Mortgage / month", money(n.mortgage_month)], ["Cash-on-cash return", pct(n.cash_on_cash)]]),
-    table("City record", [["Units on record", roll.units ?? "—"], ["Year built", roll.year_built ?? "—"], ["Floors", roll.floors ?? "—"],
+    table(L.mine ? "From the listing" : "City record", [["Units on record", roll.units ?? "—"], ["Year built", roll.year_built ?? "—"], ["Floors", roll.floors ?? "—"],
       ["City valuation " + (roll.tax_year || ""), money(roll.value)], ["Municipal tax " + (roll.tax_year || ""), money(roll.tax)],
       ["Price ÷ valuation", n.price_to_city_value == null ? "—" : n.price_to_city_value.toFixed(2) + "×"]]),
   );
   money_.append(tables);
   if (r.notes.length) { const ul = el("ul", "notes"); r.notes.forEach((x) => ul.append(el("li", null, x))); money_.append(ul); }
-  d.replaceChildren(back, head, v, m, probs, goods, money_);
+  d.replaceChildren(back, head, ...(actions.children.length ? [actions] : []), v, m, probs, goods, money_);
 }
 
 function renderList() {
@@ -420,7 +643,7 @@ function renderList() {
   renderDetail(rows.find((r) => r.listing.id === state.selected));
 }
 
-function recompute() { rows = DATA.listings.map(analyse); renderStats(); renderList(); }
+function recompute() { rows = [...mine.map(runAgents), ...DATA.listings].map(analyse); renderStats(); renderList(); }
 
 function clearFilters() {
   state.q = ""; state.types.clear(); state.cfOnly = false; state.maxp = "";
@@ -458,7 +681,7 @@ function renderMarket() {
 /* ---- routing: #listings, #market, #how, or a listing id ---- */
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
-  const isListing = DATA.listings.some((r) => r.listing.id === h);
+  const isListing = rows.some((r) => r.listing.id === h);
   const tab = h === "market" || h === "how" ? h : "listings";
   document.querySelectorAll('[role="tab"]').forEach((a) => a.setAttribute("aria-selected", String(a.id === "tab-" + tab)));
   for (const id of ["listings", "market", "how"]) $("#p-" + id).hidden = id !== tab;
@@ -497,6 +720,50 @@ function readFin() {
 }
 ["rate", "down", "amort"].forEach((id) => $("#" + id).addEventListener("input", readFin));
 $("#finreset").addEventListener("click", () => { fin = Object.assign({}, FIN0); store.set("fin", null); syncFinInputs(); recompute(); });
+/* ---- paste flow ---- */
+const TYPES = ["Duplex", "Triplex", "Fourplex", "Fiveplex", "6+ units", "House", "Condo"];
+$("#f-type").append(...TYPES.map((t) => el("option", null, t)));
+$("#f-borough").append(el("option", null, ""), ...Object.keys(DATA.boroughs).sort((a, b) => a.localeCompare(b, "fr")).map((b) => el("option", null, b)));
+$("#f-borough").options[0].textContent = "Outside the city / not sure";
+let draft = null;
+const num = (id) => { const v = $(id).value.replace(/[^\d]/g, ""); return v ? +v : null; };
+const setNum = (id, v) => { $(id).value = v ? fmt.format(v) : ""; };
+function openAdd(open) {
+  $("#addpanel").hidden = !open; $("#addbtn").setAttribute("aria-expanded", String(open));
+  if (open) { $("#step1").hidden = false; $("#step2").hidden = true; $("#paste-err").textContent = ""; $("#paste").focus(); }
+}
+$("#addbtn").addEventListener("click", () => { if ($("#p-listings").hidden || $("#split").classList.contains("show-detail")) location.hash = "listings"; openAdd($("#addpanel").hidden); });
+$("#cancel1").addEventListener("click", () => openAdd(false));
+$("#back1").addEventListener("click", () => { $("#step2").hidden = true; $("#step1").hidden = false; $("#paste").focus(); });
+$("#readbtn").addEventListener("click", () => {
+  const text = $("#paste").value.trim();
+  if (text.length < 20) { $("#paste-err").textContent = "Paste the listing's text first: select the whole Centris page with Ctrl+A, copy, and paste it here."; $("#paste").focus(); return; }
+  draft = readCentris(text);
+  $("#f-title").value = draft.title; $("#f-type").value = draft.type || "Triplex"; $("#f-borough").value = draft.borough || "";
+  setNum("#f-price", draft.price); $("#f-units").value = unitsText(draft.units); setNum("#f-gross", draft.gross_income);
+  setNum("#f-taxm", draft.tax_municipal); setNum("#f-taxs", draft.tax_school); $("#f-year").value = draft.year_built || "";
+  setNum("#f-value", draft.value); setNum("#f-fees", draft.condo_fees); $("#f-url").value = draft.url || "";
+  const got = ["price", "units", "gross_income", "tax_municipal", "tax_school", "year_built", "value", "borough"].filter((k) => k === "units" ? draft.units.length : draft[k]);
+  $("#found").textContent = `Found ${got.length} of 8 key details. Red flags are read from the full text you pasted.`;
+  ["#e-price", "#e-units"].forEach((e) => { $(e).textContent = ""; }); ["#f-price", "#f-units"].forEach((f) => $(f).removeAttribute("aria-invalid"));
+  $("#step1").hidden = true; $("#step2").hidden = false; $("#f-title").focus();
+});
+$("#step2").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const price = num("#f-price"), units = parseUnits($("#f-units").value);
+  const bad = [];
+  if (!price || price < 10000) bad.push(["#f-price", "#e-price", "Type the asking price, for example 849000."]);
+  if (!units.length) bad.push(["#f-units", "#e-units", "Type the units like Centris does, for example 1 x 4½, 2 x 5½."]);
+  ["#f-price", "#f-units"].forEach((f) => $(f).removeAttribute("aria-invalid")); ["#e-price", "#e-units"].forEach((x) => { $(x).textContent = ""; });
+  if (bad.length) { bad.forEach(([f, x, msg]) => { $(f).setAttribute("aria-invalid", "true"); $(x).textContent = msg; }); $(bad[0][0]).focus(); return; }
+  const L = { id: "my-" + Date.now().toString(36), mine: true, title: $("#f-title").value.trim() || draft.title, type: $("#f-type").value,
+    borough: $("#f-borough").value || null, price, units, gross_income: num("#f-gross"), tax_municipal: num("#f-taxm"), tax_school: num("#f-taxs"),
+    year_built: num("#f-year"), value: num("#f-value"), condo_fees: num("#f-fees"), url: $("#f-url").value.trim(), address: draft.address,
+    description: (draft.description || "").slice(0, 60000) };
+  mine.unshift(L); saveMine(); clearFilters(); recompute();
+  openAdd(false); $("#paste").value = "";
+  location.hash = L.id; state.selected = L.id; renderList();
+});
 window.addEventListener("hashchange", route);
 syncFinInputs();
 recompute();

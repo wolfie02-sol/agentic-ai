@@ -60,8 +60,8 @@ class ListingReader:
     FIELDS = {
         "price": [r"prix demand[ée]", r"asking price", r"^prix", r"price"],
         "gross_income": [r"revenus? bruts? potentiels?", r"potential gross revenue", r"gross revenue"],
-        "tax_municipal": [r"taxes? municipales?", r"municipal tax"],
-        "tax_school": [r"taxes? scolaires?", r"school tax"],
+        "tax_municipal": [r"taxes? municipales?", r"municipal tax", r"^municipales?\s*\(\d{4}\)", r"^municipal\s*\(\d{4}\)"],
+        "tax_school": [r"taxes? scolaires?", r"school tax", r"^scolaires?\s*\(\d{4}\)", r"^school\s*\(\d{4}\)"],
         "year_built": [r"ann[ée]e de construction", r"year built"],
     }
 
@@ -168,7 +168,7 @@ class CostAnalyst:
         if listing.get("condo_fees"):
             return float(listing["condo_fees"])
         text = " ".join(str(listing.get(k) or "") for k in ("description", "text"))
-        m = re.search(r"(?:frais de (?:condo|copropri[ée]t[ée])|condo fees)[^\d]{0,20}(\d[\d\s,]*)", text, re.I)
+        m = re.search(r"(?:frais de (?:condo|copropri[ée]t[ée])|condo(?:minium)? fees)[^\d]{0,20}(\d[\d\s,]*)", text, re.I)
         return float(re.sub(r"[^\d]", "", m.group(1))) if m else 0.0
 
     def run(self, ctx: Context) -> None:
@@ -231,7 +231,7 @@ RED_FLAGS = [
     (3, r"sans garantie l[ée]gale|without (?:a )?legal warranty|aux risques et p[ée]rils", "Sold without legal warranty: you take on any hidden defects"),
     (3, r"pyrite|pyrrhotite", "Pyrite mentioned: can lift and crack foundations and slabs; very costly"),
     (3, r"vermiculite|amiante|asbestos", "Possible asbestos or vermiculite: needs testing, costly to remove"),
-    (2, r"fondation|foundation|fissure|crack", "Foundation or cracks mentioned: get a structural inspection"),
+    (2, r"fissur|crack|(?:probl[eè]mes?|travaux) (?:de |à la |a la )?fondation|fondation [àa] refaire|foundation (?:issue|problem|repair|work)", "Foundation or cracks mentioned: get a structural inspection"),
     (2, r"infiltration|d[ée]g[âa]ts? d'eau|water damage|moisissure|mou?ld", "Water infiltration or mould mentioned"),
     (2, r"fil(?:age)? (?:d')?alumini?um|aluminum wiring|knob|fusibles|fuses", "Old wiring (aluminum, knob-and-tube or fuses): insurers may refuse or charge more"),
     (2, r"r[ée]servoir (?:d'|à )?(?:huile|mazout)|oil tank", "Oil tank mentioned: insurers and lenders often require removal"),
